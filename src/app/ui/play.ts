@@ -104,6 +104,8 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
   const hintUsed = () => hintLevel > 0;
   // 키보드 커서 칸(core/keynav.ts): 지도에 초점이 있을 때만 보인다. 문제가 바뀌면 처음 자리로
   let cursor: string | null = null;
+  /** 키보드로 만지는 중일 때만 커서(파란 테두리)를 보인다. 손가락·마우스로 눌러 지도에 초점이 간 것만으로는 보이지 않는다 — 정답·표시 칸으로 오해한다(2026-11-23 사용자 지적) */
+  let kbd = false;
   let scope: string[] = [];
   let fitBox: Box | null = null;          // 지금 문제의 기본 보기(과·화면 범위)
   let screenKey: string | null = null;   // 지역 전체를 묻는 판에서 지금 보이는 화면
@@ -411,7 +413,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     curIsles = (scr ? scr.insets : wide ? wholeView(place.region).isles : place.lesson.insets) ?? [];
     map.setIsles(curIsles);
     // 키보드로 풀고 있으면(지도에 초점) 새 문제의 커서를 바로 보인다
-    if (document.activeElement === ui.mapHost) { cursor = placeCursor(); showCursor(true); }
+    if (kbd && document.activeElement === ui.mapHost) { cursor = placeCursor(); showCursor(true); }
     // 섬 상자 격자에서는 본 지도를 숨기고 끌기·확대를 막는다 — '끌어서 옮기고, 휠로 확대해요' 안내를 감춘다(자리는 두어 배치가 출렁이지 않게)
     ui.help.classList.toggle('off', map.isIsleGrid());
     // 이번 과 밖에서 이미 칠한 곳은 흐린 이름으로(길잡이). 지역 전체를 묻는 판에는 과 밖이 없다.
@@ -485,12 +487,19 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
   /** 커서 칸을 지도에 그리고(초점이 지도에 있을 때만) 읽기 자리에 몇 번째 칸인지 알린다 — 이름은 말하지 않는다(찾기 문제의 답이 되므로) */
   function showCursor(announce: boolean) {
     if (!map) return;
-    const on = document.activeElement === ui.mapHost && !!cursor;
+    const on = kbd && document.activeElement === ui.mapHost && !!cursor;
     map.setCursor(on ? cursor : null);
     const sr = root.querySelector<HTMLElement>('.pl-sr');
     if (on && announce && sr) sr.textContent = L.cursorAt(scope.indexOf(cursor!) + 1, scope.length);
   }
-  ui.mapHost.addEventListener('focus', () => { if (!cursor) cursor = placeCursor(); showCursor(false); });
+  // 초점이 키보드(Tab)로 왔을 때만 커서를 보인다(:focus-visible). 누르기(손가락·마우스)로 온 초점은 커서 없이 둔다
+  ui.mapHost.addEventListener('focus', () => {
+    try { kbd = ui.mapHost.matches(':focus-visible'); } catch { kbd = false; }
+    if (!kbd) return;
+    if (!cursor) cursor = placeCursor();
+    showCursor(false);
+  });
+  ui.mapHost.addEventListener('pointerdown', () => { kbd = false; map?.setCursor(null); });
   ui.mapHost.addEventListener('blur', () => map?.setCursor(null));
 
   /** 판정 뒤 이 칸들이 보이게(좁은 화면은 단추 띠가 늘어 지도 칸이 줄어든 뒤에 잰다) */
@@ -666,8 +675,10 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
       // 지도에 초점: 화살표 = 커서 칸 옮기기, Enter·Space = 커서 칸 누르기(만나기는 테두리 친 칸에서 시작)
       if (document.activeElement === ui.mapHost && q && map) {
         const a = arrowOf(e.key);
-        if (a) { cursor = moveCursor(ctx.reg, cursor ?? placeCursor()!, scope, a); showCursor(true); return true; }
+        if (a) { kbd = true; cursor = moveCursor(ctx.reg, cursor ?? placeCursor()!, scope, a); showCursor(true); return true; }
         if ((e.key === 'Enter' || e.key === ' ') && !root.querySelector('[data-pact="next"]')) {
+          // 커서가 안 보이는 상태(눌러서 초점이 온 뒤)에서는 안 보이는 칸을 답으로 내지 않고, 먼저 커서를 보인다
+          if (!kbd) { kbd = true; cursor = placeCursor(); showCursor(true); return true; }
           const id = cursor ?? placeCursor();
           if (id) onTap({ type: 'cell', id });
           return true;
