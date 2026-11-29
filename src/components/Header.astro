@@ -110,7 +110,13 @@ const all = [study, review, blank, ...maps, ...more, other];
     /* 지역 허브가 열여섯 곳으로 늘어(2026-11-19) 목록이 길어지면 화면 안에서 스크롤 */
     max-height: calc(100vh - 88px); overflow-y: auto; overscroll-behavior: contain;
   }
-  .menu ul { right: -8px; top: calc(100% + 4px); }
+  /* 아이폰 사파리의 100vh 는 위아래 막대가 접힌 큰 화면 높이라 막대가 펼쳐진 평소에는 목록 아래가 화면 밖으로 밀린다(2026-11-30 제보). 보이는 높이(dvh)를 쓴다.
+     @supports 로 나눈 건 압축기가 앞의 vh 줄을 지워 dvh 를 모르는 브라우저가 높이 제한을 통째로 잃기 때문 */
+  @supports (height: 100dvh) {
+    .menu ul, .drop ul { max-height: calc(100dvh - 88px); }
+  }
+  /* 폰 메뉴: 사파리 아래쪽 도구 막대가 목록 위에 떠 맨 아래 칸을 가린다 → 끝까지 스크롤하면 막대 위로 올라오게 아래 여백(약 막대 높이 + 틈) */
+  .menu ul { right: -8px; top: calc(100% + 4px); padding-bottom: calc(var(--sp-2) + 80px + env(safe-area-inset-bottom, 0px)); }
   .menu li a, .drop li a {
     display: flex; align-items: center; min-height: 48px; padding: 0 var(--sp-4);
     color: var(--ink); text-decoration: none; font-size: var(--fs-16);
