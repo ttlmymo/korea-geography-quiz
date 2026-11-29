@@ -50,14 +50,14 @@ export function printMapOf(key: string, lesson?: number): PrintMap {
 /** 정답표·화면에 쓰는 말 */
 export const PRINT_TEXT = {
   ko: {
-    print: '인쇄하기', optNumbers: '번호 표시', optAnswers: '정답표 포함', optBlanks: '답 쓰는 칸 포함', blanks: '답 쓰는 칸', lessonMaps: '과별 백지도', wholeMap: '지역 전체 백지도', ctxLesson: '회색 칸은 이번 과가 아닌 곳이에요.',
+    print: '인쇄하기', saveHint: "파일로 받으려면 인쇄 창에서 'PDF로 저장'을 고르세요.", optNumbers: '번호 표시', optAnswers: '정답표 포함', optBlanks: '답 쓰는 칸 포함', blanks: '답 쓰는 칸', lessonMaps: '과별 백지도', wholeMap: '지역 전체 백지도', ctxLesson: '회색 칸은 이번 과가 아닌 곳이에요.',
     who: '이름', date: '날짜', answers: '정답표', no: '번호', name: '이름',
     mapSuffix: '백지도', answerSuffix: '정답표',
     ctx: '회색 땅은 이웃 지역이에요.', insetNote: '점선 상자는 멀리 떨어진 섬을 옮겨 그린 거예요.', tightNote: '칸이 좁아 번호가 작게 들어간 곳이 있어요.',
     src: (repo: string) => `경계: 통계청 SGIS(공공누리 제1유형), ${repo}(CC BY 4.0) 정리본을 채움지도가 단순화함 · 2026년 10월 1일 기준 · chaeumjido.co.kr`,
   },
   en: {
-    print: 'Print', optNumbers: 'Show numbers', optAnswers: 'Include answer key', optBlanks: 'Include answer lines', blanks: 'Answer lines', lessonMaps: 'Blank maps by lesson', wholeMap: 'Blank map of the whole region', ctxLesson: 'Gray areas are not in this lesson.',
+    print: 'Print', saveHint: 'To get a file, choose “Save as PDF” in the print dialog.', optNumbers: 'Show numbers', optAnswers: 'Include answer key', optBlanks: 'Include answer lines', blanks: 'Answer lines', lessonMaps: 'Blank maps by lesson', wholeMap: 'Blank map of the whole region', ctxLesson: 'Gray areas are not in this lesson.',
     who: 'Name', date: 'Date', answers: 'Answer key', no: 'No.', name: 'Name',
     mapSuffix: 'blank map', answerSuffix: 'answer key',
     ctx: 'Gray areas are neighboring regions.', insetNote: 'The dashed box shows a distant island moved next to the map.', tightNote: 'A few cells are small, so their numbers are printed smaller.',

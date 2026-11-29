@@ -1,5 +1,5 @@
 ---
-// 백지도 인쇄 목록(/blank-map/, R1): 전국 시·도와 지역별 시·군·구 백지도로 가는 길. noindex(절충안 — 쪽마다 설명 글이 생기면 골라 색인으로 바꾼다)
+// 백지도 다운로드 목록(/blank-map/, R1 — 11-30 이름을 '인쇄'에서 '다운로드'로: 인쇄하거나 'PDF로 저장'): 전국 시·도와 지역별 시·군·구 백지도로 가는 길. noindex(절충안 — 쪽마다 설명 글이 생기면 골라 색인으로 바꾼다)
 import Base from '../../layouts/Base.astro';
 import { href } from '../../lib/paths';
 import { region } from '../../lib/geo';
@@ -12,13 +12,13 @@ const nameOf = (k: string) => { const row = sidoOf(k)!; return row.parts ? row.f
 const countOf = (k: string) => region(k).items.length;
 const koreaCount = printMapOf(KOREA_KEY).cells.length;
 ---
-<Base noindex alternate={{ ko: '/blank-map/', en: '/en/blank-map/' }} title="백지도 인쇄 – 채움지도" description="전국 시·도와 지역별 시·군·구 백지도를 번호가 붙은 문제지와 정답표로 A4 세로에 인쇄할 수 있어요. 교실과 집에서 지도 공부 활동지로 쓰세요.">
+<Base noindex alternate={{ ko: '/blank-map/', en: '/en/blank-map/' }} title="백지도 다운로드 – 채움지도" description="전국 시·도와 지역별 시·군·구 백지도를 번호가 붙은 문제지와 정답표로 A4 세로에 인쇄하거나 PDF 파일로 저장할 수 있어요. 교실과 집에서 지도 공부 활동지로 쓰세요.">
   <div class="wrap page">
     <nav class="crumb" aria-label="현재 위치"><a href={href('/')}>홈</a> › 백지도</nav>
     <div class="d-head">
-      <h1 class="d-title">백지도 인쇄</h1>
+      <h1 class="d-title">백지도 다운로드</h1>
     </div>
-    <p class="lead">칸마다 번호를 붙인 문제지와 번호에 맞는 이름을 적은 정답표를 A4 세로 두 장으로 인쇄해요. 번호를 빼고 인쇄하면 이름을 써 넣는 백지도가 돼요.</p>
+    <p class="lead">칸마다 번호를 붙인 문제지와 정답표를 A4 세로로 받아요. 인쇄하거나, 인쇄 창에서 '<strong>PDF로 저장</strong>'을 골라 파일로 저장할 수 있어요. 번호를 빼고 받으면 이름을 써 넣는 백지도가 돼요.</p>
     <section class="d-sec">
       <h2>전국</h2>
       <ul>

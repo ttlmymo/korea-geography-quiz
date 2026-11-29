@@ -32,6 +32,7 @@ const src = T.src(boundarySourceRepo());
 <div class="pdoc" data-numbers="1" data-blanks="1" data-answers="1">
   <div class="ptools" data-ptools hidden>
     <button class="btn" type="button" data-print>{T.print}</button>
+    <span class="psave">{T.saveHint}</span>
     <label class="popt"><input type="checkbox" data-opt="numbers" checked /> {T.optNumbers}</label>
     <label class="popt"><input type="checkbox" data-opt="blanks" checked /> {T.optBlanks}</label>
     <label class="popt"><input type="checkbox" data-opt="answers" checked /> {T.optAnswers}</label>
@@ -100,6 +101,7 @@ const src = T.src(boundarySourceRepo());
 
 <style>
   .ptools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-6); }
+  .psave { font-size: var(--fs-14); line-height: 1.5; color: var(--ink-3); }
   .popt { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--tap-min); font-size: var(--fs-16); cursor: pointer; }
   .popt input { width: 24px; height: 24px; accent-color: var(--ink); }
 
