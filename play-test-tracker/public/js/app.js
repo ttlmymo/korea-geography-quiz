@@ -1,0 +1,856 @@
+// 테스트 현황판 화면. 모든 데이터는 서버(/api)에서 받고, 로그인한 팀원만 볼 수 있다.
+import { closedTestProgress, testerDays, todayStr } from './progress.js';
+
+const $root = document.getElementById('app');
+
+const S = {
+  config: null,
+  me: null,
+  credential: null, // 구글 로그인 정보(초대 코드 넣을 때 다시 보낸다)
+  devEmail: '', // 내 컴퓨터 시험용
+  pendingEmail: '',
+  apps: null,
+  detail: null,
+  team: null,
+  playApps: null,
+  newInvite: null,
+  flash: null,
+  busy: false,
+};
+
+// ───────── 작은 도구 ─────────
+const esc = (s) =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+function fmtDate(s) {
+  if (!s) return '';
+  const [y, m, d] = s.split('-').map(Number);
+  const thisYear = new Date().getFullYear();
+  return y === thisYear ? `${m}월 ${d}일` : `${y}년 ${m}월 ${d}일`;
+}
+
+function fmtTime(iso) {
+  if (!iso) return '';
+  const t = new Date(iso);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${fmtDate(todayStr(t))} ${p(t.getHours())}:${p(t.getMinutes())}`;
+}
+
+const pct = (x, digits = 2) => (x == null || Number.isNaN(x) ? '–' : `${(x * 100).toFixed(digits)}%`);
+
+const TRACK_LABEL = { production: '프로덕션', beta: '공개 테스트', alpha: '비공개 테스트', internal: '내부 테스트' };
+const trackLabel = (t) => TRACK_LABEL[t] || `비공개 테스트 · ${t}`;
+const TRACK_ORDER = (t) => ({ internal: 0, alpha: 1, beta: 3, production: 4 })[t] ?? 2;
+
+const STATUS = {
+  completed: ['출시됨', 'ok'],
+  inProgress: ['단계적 출시 중', 'info'],
+  halted: ['중지됨', 'bad'],
+  draft: ['초안', 'muted'],
+};
+function statusChip(status, fraction) {
+  const [label, tone] = STATUS[status] || [status || '알 수 없음', 'muted'];
+  const f = status === 'inProgress' && fraction != null ? ` ${Math.round(fraction * 100)}%` : '';
+  return `<span class="chip ${tone}">${esc(label + f)}</span>`;
+}
+
+// 사용자 인식 기준 '나쁜 동작' 기준선(Android vitals)
+const CRASH_LIMIT = 0.0109;
+const ANR_LIMIT = 0.0047;
+
+function setFlash(text, tone = 'info') {
+  S.flash = { text, tone };
+  clearTimeout(setFlash.t);
+  setFlash.t = setTimeout(() => {
+    S.flash = null;
+    render();
+  }, 6000);
+}
+
+// ───────── 서버 부르기 ─────────
+async function api(path, { method = 'GET', body } = {}) {
+  const res = await fetch(`/api${path}`, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+    credentials: 'same-origin',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || `요청이 실패했어요 (${res.status}).`);
+    err.status = res.status;
+    err.data = data;
+    if (res.status === 401 && data.code === 'LOGIN') {
+      S.me = null;
+    }
+    throw err;
+  }
+  return data;
+}
+
+async function run(fn) {
+  if (S.busy) return;
+  S.busy = true;
+  render();
+  try {
+    await fn();
+  } catch (e) {
+    setFlash(e.message, 'bad');
+  } finally {
+    S.busy = false;
+    render();
+  }
+}
+
+// ───────── 길 ─────────
+function route() {
+  const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  if (parts[0] === 'app' && parts[1]) return { name: 'app', pkg: parts[1], tab: parts[2] || 'summary' };
+  if (parts[0] === 'team') return { name: 'team' };
+  if (parts[0] === 'me') return { name: 'me' };
+  return { name: 'home' };
+}
+let lastRoute = null;
+
+async function loadRoute() {
+  if (!S.me) return render();
+  const r = route();
+  const prev = lastRoute;
+  lastRoute = r;
+  try {
+    if (r.name === 'home') S.apps = (await api('/apps')).apps;
+    // 다른 앱이거나 다른 화면에서 들어왔을 때만 새로 받는다(탭만 바꿀 때는 그대로)
+    if (r.name === 'app' && (prev?.name !== 'app' || S.detail?.app.packageName !== r.pkg)) {
+      S.detail = null;
+      render();
+      S.detail = await api(`/apps/${encodeURIComponent(r.pkg)}`);
+    }
+    if (r.name === 'team' && S.me.role === 'owner') S.team = await api('/team');
+  } catch (e) {
+    setFlash(e.message, 'bad');
+  }
+  render();
+}
+
+// ───────── 구글 로그인 ─────────
+function loadGis() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('구글 로그인을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'));
+    document.head.append(s);
+  });
+}
+
+async function mountGoogleButton() {
+  const el = document.getElementById('gbtn');
+  if (!el || !S.config?.clientId) return;
+  try {
+    await loadGis();
+    window.google.accounts.id.initialize({ client_id: S.config.clientId, callback: (r) => signIn({ credential: r.credential }), ux_mode: 'popup' });
+    window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ko', width: 260 });
+  } catch (e) {
+    el.textContent = e.message;
+  }
+}
+
+function signIn(who) {
+  S.credential = who.credential || null;
+  S.devEmail = who.devEmail || '';
+  return run(async () => {
+    try {
+      const r = await api('/session', { method: 'POST', body: who });
+      S.me = r.me;
+      S.pendingEmail = '';
+      await loadRoute();
+    } catch (e) {
+      if (e.data?.code === 'NEED_INVITE') {
+        S.pendingEmail = e.data.email;
+        return;
+      }
+      throw e;
+    }
+  });
+}
+
+// ───────── 화면 조각 ─────────
+function header(title, { back } = {}) {
+  const owner = S.me?.role === 'owner';
+  return `
+  <header class="top">
+    ${back ? `<a class="icon-btn" href="${back}" aria-label="뒤로">‹</a>` : '<span class="logo" aria-hidden="true"></span>'}
+    <h1>${esc(title)}</h1>
+    <nav>
+      ${owner ? '<a class="link" href="#/team">팀</a>' : ''}
+      <a class="link" href="#/me">내 계정</a>
+    </nav>
+  </header>`;
+}
+
+function flashBar() {
+  if (!S.flash) return '';
+  return `<div class="flash ${S.flash.tone}" role="status">${esc(S.flash.text)}</div>`;
+}
+
+function progressCard(rule, testers, { compact = false, pkg } = {}) {
+  const p = closedTestProgress(testers, rule);
+  const testerPct = Math.min(100, (p.count / p.required) * 100);
+  const dayPct = Math.min(100, (p.daysDone / p.days) * 100);
+  let headline;
+  if (p.ready) headline = `<b class="ok-text">조건 채움</b> · ${fmtDate(p.eligibleDate)}부터 프로덕션 신청 가능`;
+  else if (p.need > 0) headline = `테스터 <b>${p.need}명</b> 더 필요`;
+  else headline = `<b>${p.daysLeft}일</b> 남음 · ${fmtDate(p.eligibleDate)}에 채워져요`;
+  if (compact) {
+    return `<div class="mini-progress">
+      <div class="bar"><i style="width:${p.need > 0 ? testerPct : dayPct}%"></i></div>
+      <span>${headline}</span>
+    </div>`;
+  }
+  return `
+  <section class="card">
+    <h2>프로덕션 신청 조건 <small>테스터 ${p.required}명 · ${p.days}일 연속</small></h2>
+    <p class="headline">${headline}</p>
+    <div class="meter"><span>참여 중인 테스터</span><b>${p.count} / ${p.required}명</b></div>
+    <div class="bar"><i style="width:${testerPct}%"></i></div>
+    <div class="meter"><span>${p.since ? `${fmtDate(p.since)}부터` : '인원이 차면 세기 시작'}</span><b>${p.daysDone} / ${p.days}일</b></div>
+    <div class="bar"><i style="width:${dayPct}%"></i></div>
+    <p class="hint">팀이 <a href="#/app/${encodeURIComponent(pkg)}/testers">테스터</a>에 기록한 참여 날짜로 계산한 예상이에요. 공식 값은 Play Console 대시보드에서 확인해 주세요.</p>
+  </section>`;
+}
+
+function playError(cache, kind) {
+  const c = cache?.[kind];
+  if (!c?.error) return '';
+  return `<div class="flash bad small">가져오지 못했어요: ${esc(c.error)}${c.data ? ' (전에 받은 값을 보여 줘요)' : ''}</div>`;
+}
+
+function chart(rows, key, sub, limit, label) {
+  if (!rows?.length) return `<p class="empty">${esc(label)} 데이터가 아직 없어요. 사용자가 적으면 Google 이 값을 보여 주지 않기도 해요.</p>`;
+  const W = 320;
+  const H = 120;
+  const pad = 6;
+  const vals = rows.flatMap((r) => [r[key], r[sub]]).filter((v) => v != null);
+  const max = Math.max(limit * 1.3, ...vals) || 0.01;
+  const x = (i) => pad + (i * (W - pad * 2)) / Math.max(1, rows.length - 1);
+  const y = (v) => H - pad - (v / max) * (H - pad * 2);
+  const line = (k) =>
+    rows
+      .map((r, i) => (r[k] == null ? null : `${x(i).toFixed(1)},${y(r[k]).toFixed(1)}`))
+      .filter(Boolean)
+      .join(' ');
+  const last = rows[rows.length - 1];
+  const bad = (last[sub] ?? 0) > limit;
+  return `
+  <figure class="chart">
+    <figcaption>
+      <span>${esc(label)}</span>
+      <b class="${bad ? 'bad-text' : 'ok-text'}">${pct(last[sub])}</b>
+    </figcaption>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)} 최근 ${rows.length}일">
+      <line x1="${pad}" x2="${W - pad}" y1="${y(limit)}" y2="${y(limit)}" class="limit"/>
+      <polyline points="${line(key)}" class="series2"/>
+      <polyline points="${line(sub)}" class="series1"/>
+    </svg>
+    <div class="axis"><span>${fmtDate(rows[0].date)}</span><span>${fmtDate(last.date)}</span></div>
+    <div class="legend"><span class="k1">사용자 인식</span><span class="k2">전체</span><span class="k3">나쁜 동작 기준 ${pct(limit)}</span></div>
+  </figure>`;
+}
+
+function stars(n) {
+  return `<span class="stars" aria-label="별 ${n}개">${'★'.repeat(n)}${'☆'.repeat(Math.max(0, 5 - n))}</span>`;
+}
+
+// ───────── 화면 ─────────
+function viewLoading() {
+  return '<div class="center"><div class="spinner" aria-label="불러오는 중"></div></div>';
+}
+
+function viewNotReady() {
+  return `<div class="center narrow">
+    <span class="logo big" aria-hidden="true"></span>
+    <h1>테스트 현황판</h1>
+    <p>서버 설정이 아직 끝나지 않았어요. 주인이 OWNER_EMAIL 과 GOOGLE_CLIENT_ID 를 넣어야 해요.</p>
+  </div>`;
+}
+
+function viewLogin() {
+  const dev = S.config?.devLogin
+    ? `<form data-form="dev-login" class="dev">
+        <p class="hint">내 컴퓨터 시험용 로그인(배포한 서버에서는 보이지 않아요)</p>
+        <input name="email" type="email" placeholder="owner@example.com" required>
+        <button class="btn">이 이메일로 들어가기</button>
+      </form>`
+    : '';
+  return `<div class="center narrow">
+    <span class="logo big" aria-hidden="true"></span>
+    <h1>테스트 현황판</h1>
+    <p>Play Console 에 올린 앱의 테스트 진행 상황을 팀이 함께 봐요.<br>초대받은 사람만 들어올 수 있어요.</p>
+    ${flashBar()}
+    <div id="gbtn" class="gbtn"></div>
+    ${dev}
+  </div>`;
+}
+
+function viewJoin() {
+  return `<div class="center narrow">
+    <span class="logo big" aria-hidden="true"></span>
+    <h1>초대 코드 넣기</h1>
+    <p><b>${esc(S.pendingEmail)}</b> 계정은 아직 팀에 없어요.<br>주인에게 받은 초대 코드를 넣어 주세요.</p>
+    ${flashBar()}
+    <form data-form="join" class="join">
+      <input name="code" class="code-input" placeholder="ABCD-EFGH" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" required>
+      <button class="btn primary" ${S.busy ? 'disabled' : ''}>들어가기</button>
+    </form>
+    <button class="link" data-act="other-account">다른 계정으로 로그인</button>
+  </div>`;
+}
+
+function viewHome() {
+  const owner = S.me.role === 'owner';
+  const apps = S.apps;
+  let list;
+  if (!apps) list = viewLoading();
+  else if (!apps.length)
+    list = `<p class="empty">${owner ? '아래에서 볼 앱을 등록해 주세요.' : '주인이 아직 앱을 등록하지 않았어요.'}</p>`;
+  else
+    list = apps
+      .map((a) => {
+        const s = a.summary;
+        const tracks = s.tracks
+          .sort((x, y) => TRACK_ORDER(x.track) - TRACK_ORDER(y.track))
+          .map((t) => `<li><span>${esc(trackLabel(t.track))}</span> <b>${esc(t.name)}</b> ${statusChip(t.status, t.userFraction)}</li>`)
+          .join('');
+        return `<a class="card app-card" href="#/app/${encodeURIComponent(a.packageName)}/summary">
+          <div class="app-title"><h2>${esc(a.displayName)}</h2><small>${esc(a.packageName)}</small></div>
+          ${progressCard(a.rule, a.testers, { compact: true })}
+          ${tracks ? `<ul class="track-mini">${tracks}</ul>` : ''}
+          <div class="stats">
+            <span>크래시 <b class="${s.crashRate > CRASH_LIMIT ? 'bad-text' : ''}">${pct(s.crashRate)}</b></span>
+            <span>ANR <b class="${s.anrRate > ANR_LIMIT ? 'bad-text' : ''}">${pct(s.anrRate)}</b></span>
+            <span>리뷰 <b>${s.reviewCount}</b></span>
+          </div>
+          <small class="muted">${s.fetchedAt ? `${fmtTime(s.fetchedAt)} 기준` : '아직 가져오지 않았어요'}${s.hasError ? ' · <span class="bad-text">가져오기 오류</span>' : ''}</small>
+        </a>`;
+      })
+      .join('');
+
+  const add = owner
+    ? `<section class="card">
+        <h2>앱 등록 <small>주인만</small></h2>
+        <button class="btn" data-act="load-play-apps" ${S.busy ? 'disabled' : ''}>Play Console 에서 앱 목록 불러오기</button>
+        ${
+          S.playApps
+            ? `<ul class="pick">${
+                S.playApps
+                  .filter((p) => !(apps || []).some((a) => a.packageName === p.packageName))
+                  .map(
+                    (p) => `<li><span><b>${esc(p.displayName)}</b><small>${esc(p.packageName)}</small></span>
+                      <button class="btn small" data-act="add-app" data-pkg="${esc(p.packageName)}" data-name="${esc(p.displayName)}">등록</button></li>`,
+                  )
+                  .join('') || '<li class="muted">더 등록할 앱이 없어요.</li>'
+              }</ul>`
+            : ''
+        }
+        <form data-form="add-app" class="row">
+          <input name="packageName" placeholder="패키지 이름 (com.example.app)" required>
+          <input name="displayName" placeholder="표시 이름(선택)">
+          <button class="btn">직접 등록</button>
+        </form>
+      </section>`
+    : '';
+
+  return `${header('테스트 현황판')}${flashBar()}<main class="wrap">${list}${add}</main>`;
+}
+
+const TABS = [
+  ['summary', '요약'],
+  ['tracks', '트랙'],
+  ['testers', '테스터'],
+  ['vitals', '안정성'],
+  ['reviews', '리뷰·의견'],
+];
+
+function viewApp(r) {
+  const d = S.detail;
+  if (!d) return `${header('불러오는 중', { back: '#/' })}${flashBar()}${viewLoading()}`;
+  const pkgEnc = encodeURIComponent(d.app.packageName);
+  const fetched = ['tracks', 'reviews', 'vitals'].map((k) => d.play?.[k]?.fetchedAt).filter(Boolean).sort().pop();
+  const tabs = TABS.map(
+    ([id, label]) => `<a href="#/app/${pkgEnc}/${id}" class="${r.tab === id ? 'on' : ''}" ${r.tab === id ? 'aria-current="page"' : ''}>${label}</a>`,
+  ).join('');
+  const body = { summary: tabSummary, tracks: tabTracks, testers: tabTesters, vitals: tabVitals, reviews: tabReviews }[r.tab] || tabSummary;
+  return `${header(d.app.displayName, { back: '#/' })}
+  <div class="subbar">
+    <small>${esc(d.app.packageName)} · ${fetched ? `${fmtTime(fetched)} 기준` : '아직 가져오지 않았어요'}</small>
+    <button class="btn small" data-act="refresh" ${S.busy ? 'disabled' : ''}>${S.busy ? '가져오는 중…' : '새로 가져오기'}</button>
+  </div>
+  <nav class="tabs">${tabs}</nav>
+  ${flashBar()}
+  <main class="wrap">${body(d)}</main>`;
+}
+
+function tabSummary(d) {
+  const tracks = (d.play.tracks?.data || [])
+    .slice()
+    .sort((a, b) => TRACK_ORDER(a.track) - TRACK_ORDER(b.track))
+    .map((t) => {
+      const rel = t.releases?.[t.releases.length - 1];
+      return `<li><span>${esc(trackLabel(t.track))}</span>${rel ? `<b>${esc(rel.name || rel.versionCodes?.join(', '))}</b> ${statusChip(rel.status, rel.userFraction)}` : '<span class="muted">출시 없음</span>'}</li>`;
+    })
+    .join('');
+  const v = d.play.vitals?.data;
+  const lastCrash = v?.crash?.[v.crash.length - 1];
+  const lastAnr = v?.anr?.[v.anr.length - 1];
+  const reviews = d.play.reviews?.data || [];
+  const avg = reviews.length ? (reviews.reduce((s, x) => s + x.stars, 0) / reviews.length).toFixed(1) : '–';
+  return `
+  ${progressCard(d.app.rule, d.testers, { pkg: d.app.packageName })}
+  <section class="card">
+    <h2>트랙</h2>
+    ${playError(d.play, 'tracks')}
+    ${tracks ? `<ul class="kv">${tracks}</ul>` : '<p class="empty">트랙 정보가 아직 없어요.</p>'}
+  </section>
+  <section class="card">
+    <h2>안정성 <small>최근 하루, 사용자 인식 기준</small></h2>
+    ${playError(d.play, 'vitals')}
+    <div class="big-stats">
+      <div><span>크래시율</span><b class="${(lastCrash?.userPerceivedCrashRate ?? 0) > CRASH_LIMIT ? 'bad-text' : ''}">${pct(lastCrash?.userPerceivedCrashRate)}</b></div>
+      <div><span>ANR율</span><b class="${(lastAnr?.userPerceivedAnrRate ?? 0) > ANR_LIMIT ? 'bad-text' : ''}">${pct(lastAnr?.userPerceivedAnrRate)}</b></div>
+      <div><span>문제 종류</span><b>${v?.issues?.length ?? '–'}</b></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>리뷰·의견</h2>
+    <div class="big-stats">
+      <div><span>쌓인 리뷰</span><b>${reviews.length}</b></div>
+      <div><span>평균 별점</span><b>${avg}</b></div>
+      <div><span>팀 메모</span><b>${d.notes.length}</b></div>
+    </div>
+  </section>`;
+}
+
+function tabTracks(d) {
+  const tracks = (d.play.tracks?.data || []).slice().sort((a, b) => TRACK_ORDER(a.track) - TRACK_ORDER(b.track));
+  if (!tracks.length) return `${playError(d.play, 'tracks')}<p class="empty">트랙 정보가 아직 없어요. '새로 가져오기'를 눌러 보세요.</p>`;
+  return (
+    playError(d.play, 'tracks') +
+    tracks
+      .map((t) => {
+        const rels = (t.releases || [])
+          .slice()
+          .reverse()
+          .map((rel) => {
+            const notes = rel.releaseNotes || [];
+            const note = notes.find((n) => n.language?.startsWith('ko')) || notes[0];
+            return `<li class="release">
+              <div><b>${esc(rel.name || '(이름 없음)')}</b> ${statusChip(rel.status, rel.userFraction)}</div>
+              <small class="muted">버전 코드 ${esc((rel.versionCodes || []).join(', ') || '–')}</small>
+              ${note ? `<p class="note">${esc(note.text)}</p>` : ''}
+            </li>`;
+          })
+          .join('');
+        const groups =
+          t.googleGroups === undefined || t.track === 'production'
+            ? ''
+            : t.googleGroups === null
+              ? '<p class="hint">이 트랙의 테스터 목록은 API 로 볼 수 없어요.</p>'
+              : `<p class="hint">테스터 그룹: ${t.googleGroups.length ? t.googleGroups.map(esc).join(', ') : '없음(이메일 목록으로 관리하면 API 에 보이지 않아요)'}</p>`;
+        return `<section class="card"><h2>${esc(trackLabel(t.track))}</h2>${rels ? `<ul class="releases">${rels}</ul>` : '<p class="empty">출시 없음</p>'}${groups}</section>`;
+      })
+      .join('') +
+    '<p class="hint">검토 중·거부됨 같은 심사 상태는 API 가 알려 주지 않아서 Play Console 에서 확인해야 해요.</p>'
+  );
+}
+
+function tabTesters(d) {
+  const today = todayStr();
+  const rows = d.testers
+    .slice()
+    .sort((a, b) => (a.leftDate ? 1 : 0) - (b.leftDate ? 1 : 0) || a.optedInDate.localeCompare(b.optedInDate))
+    .map(
+      (t) => `<li class="tester ${t.leftDate ? 'left' : ''}">
+        <div class="who"><b>${esc(t.name || t.email)}</b>${t.name && t.email ? `<small>${esc(t.email)}</small>` : ''}</div>
+        <span class="days">${t.leftDate ? `${fmtDate(t.leftDate)} 나감` : `${testerDays(t, today)}일째`}</span>
+        <label class="date">참여 <input type="date" value="${esc(t.optedInDate)}" max="${today}" data-change="tester-date" data-id="${esc(t.id)}" aria-label="${esc(t.name || t.email)} 참여 날짜"></label>
+        <span class="actions">
+          ${t.leftDate ? `<button class="btn small" data-act="tester-back" data-id="${esc(t.id)}">복귀</button>` : `<button class="btn small" data-act="tester-left" data-id="${esc(t.id)}">나감</button>`}
+          <button class="btn small ghost" data-act="tester-del" data-id="${esc(t.id)}" aria-label="${esc(t.name || t.email)} 기록 삭제">삭제</button>
+        </span>
+      </li>`,
+    )
+    .join('');
+  return `
+  ${progressCard(d.app.rule, d.testers, { pkg: d.app.packageName })}
+  <section class="card">
+    <h2>테스터 기록 <small>${d.testers.filter((t) => !t.leftDate).length}명 참여 중</small></h2>
+    <p class="hint">Play Console API 는 테스터 한 명 한 명의 참여 여부를 알려 주지 않아요. 테스터가 참여한 날과 나간 날을 팀이 같이 기록해 주세요.</p>
+    ${rows ? `<ul class="testers">${rows}</ul>` : '<p class="empty">기록된 테스터가 없어요.</p>'}
+  </section>
+  <section class="card">
+    <h2>테스터 추가</h2>
+    <form data-form="add-tester" class="row">
+      <input name="name" placeholder="이름">
+      <input name="email" type="email" placeholder="이메일">
+      <input name="optedInDate" type="date" value="${today}" max="${today}" required>
+      <button class="btn">추가</button>
+    </form>
+    <details>
+      <summary>여러 명 한꺼번에</summary>
+      <form data-form="bulk-testers">
+        <textarea name="lines" rows="5" placeholder="한 줄에 한 명: 이름, 이메일&#10;김하늘, sky@example.com&#10;tester2@example.com"></textarea>
+        <div class="row"><label>참여 날짜 <input name="optedInDate" type="date" value="${today}" max="${today}" required></label><button class="btn">모두 추가</button></div>
+      </form>
+    </details>
+  </section>
+  <section class="card">
+    <h2>조건 바꾸기</h2>
+    <form data-form="rule" class="row">
+      <label>테스터 <input name="required" type="number" min="1" max="1000" value="${d.app.rule.required}"> 명</label>
+      <label>기간 <input name="days" type="number" min="1" max="365" value="${d.app.rule.days}"> 일</label>
+      <button class="btn">저장</button>
+    </form>
+    <p class="hint">Google 정책이 바뀌면 여기서 숫자를 맞춰 주세요.</p>
+  </section>`;
+}
+
+function tabVitals(d) {
+  const v = d.play.vitals?.data;
+  const issues = (v?.issues || [])
+    .map(
+      (i) => `<li>
+        <div><span class="chip ${i.type === 'ANR' ? 'info' : 'bad'}">${i.type === 'ANR' ? 'ANR' : '크래시'}</span> <b>${esc(i.cause || '(원인 미상)')}</b></div>
+        <small class="muted">${esc(i.location || '')}</small>
+        <small>보고 ${i.reports}건 · 사용자 ${i.users}명${i.lastVersion ? ` · 마지막 버전 코드 ${esc(i.lastVersion)}` : ''}${i.uri ? ` · <a href="${esc(i.uri)}" target="_blank" rel="noopener">Play Console 에서 보기</a>` : ''}</small>
+      </li>`,
+    )
+    .join('');
+  return `
+  ${playError(d.play, 'vitals')}
+  ${(v?.warnings || []).map((w) => `<div class="flash bad small">${esc(w)}</div>`).join('')}
+  <section class="card">
+    <h2>크래시·ANR <small>최근 28일</small></h2>
+    ${chart(v?.crash, 'crashRate', 'userPerceivedCrashRate', CRASH_LIMIT, '크래시율')}
+    ${chart(v?.anr, 'anrRate', 'userPerceivedAnrRate', ANR_LIMIT, 'ANR율')}
+  </section>
+  <section class="card">
+    <h2>많이 난 문제</h2>
+    ${issues ? `<ul class="issues">${issues}</ul>` : '<p class="empty">보고된 문제가 없어요.</p>'}
+  </section>`;
+}
+
+function tabReviews(d) {
+  const today = todayStr();
+  const notes = d.notes
+    .map(
+      (n) => `<li><div><b>${fmtDate(n.date)}</b> <small class="muted">${esc(n.author)}</small>
+        <button class="btn small ghost" data-act="note-del" data-id="${esc(n.id)}">삭제</button></div><p>${esc(n.text)}</p></li>`,
+    )
+    .join('');
+  const reviews = (d.play.reviews?.data || [])
+    .map(
+      (rv) => `<li>
+        <div>${stars(rv.stars)} <small class="muted">${esc(rv.author)} · ${fmtTime(rv.modified)}${rv.version ? ` · ${esc(rv.version)}` : ''}${rv.device ? ` · ${esc(rv.device)}` : ''}</small></div>
+        <p>${esc(rv.text)}</p>
+        ${rv.reply ? `<p class="reply">답글: ${esc(rv.reply)}</p>` : ''}
+      </li>`,
+    )
+    .join('');
+  return `
+  <section class="card">
+    <h2>테스터 의견 메모</h2>
+    <p class="hint">비공개 테스트 의견(비공개 피드백)은 API 로 받을 수 없어요. 받은 의견을 팀이 여기에 적어 두세요.</p>
+    <form data-form="add-note">
+      <textarea name="text" rows="3" placeholder="누가, 무엇을 말했는지" required></textarea>
+      <div class="row"><input name="date" type="date" value="${today}" max="${today}" required><button class="btn">메모 남기기</button></div>
+    </form>
+    ${notes ? `<ul class="notes">${notes}</ul>` : ''}
+  </section>
+  <section class="card">
+    <h2>Play 리뷰 <small>${(d.play.reviews?.data || []).length}개</small></h2>
+    ${playError(d.play, 'reviews')}
+    <p class="hint">API 는 최근 일주일 안에 쓰인 리뷰만 줘서, 가져올 때마다 쌓아 둬요.</p>
+    ${reviews ? `<ul class="reviews">${reviews}</ul>` : '<p class="empty">아직 리뷰가 없어요.</p>'}
+  </section>`;
+}
+
+function viewTeam() {
+  if (S.me.role !== 'owner') return `${header('팀', { back: '#/' })}<main class="wrap"><p class="empty">주인만 볼 수 있어요.</p></main>`;
+  const t = S.team;
+  if (!t) return `${header('팀', { back: '#/' })}${viewLoading()}`;
+  const inv = S.newInvite
+    ? `<div class="invite-box">
+        <p>이 코드를 개발자에게 전해 주세요. <b>${fmtTime(S.newInvite.expiresAt)}</b>까지 한 번만 쓸 수 있어요.${S.newInvite.forEmail ? `<br><b>${esc(S.newInvite.forEmail)}</b> 계정만 쓸 수 있어요.` : ''}</p>
+        <div class="code">${esc(S.newInvite.code)}</div>
+        <div class="row center-row">
+          <button class="btn primary" data-act="copy-invite">복사</button>
+          ${navigator.share ? '<button class="btn" data-act="share-invite">공유</button>' : ''}
+        </div>
+      </div>`
+    : '';
+  const members = t.members
+    .map(
+      (m) => `<li><span><b>${esc(m.name || m.email)}</b><small>${esc(m.email)} · ${fmtTime(m.joinedAt)} 들어옴</small></span>
+        <button class="btn small ghost" data-act="remove-member" data-email="${esc(m.email)}">내보내기</button></li>`,
+    )
+    .join('');
+  const STATUS_TXT = { active: ['쓸 수 있음', 'ok'], used: ['사용됨', 'muted'], expired: ['기한 지남', 'muted'] };
+  const invites = t.invites
+    .map((i) => {
+      const [label, tone] = STATUS_TXT[i.status];
+      return `<li><span><span class="code-line"><b class="mono">${esc(i.code)}</b> <span class="chip ${tone}">${label}</span></span>
+        <small>${i.note ? `${esc(i.note)} · ` : ''}${i.forEmail ? `${esc(i.forEmail)} 전용 · ` : ''}${i.status === 'used' ? `${esc(i.usedBy)}` : `${fmtTime(i.expiresAt)}까지`}</small></span>
+        ${i.status === 'active' ? `<button class="btn small ghost" data-act="del-invite" data-code="${esc(i.code)}">취소</button>` : ''}</li>`;
+    })
+    .join('');
+  return `${header('팀', { back: '#/' })}${flashBar()}
+  <main class="wrap">
+    <section class="card">
+      <h2>팀원 <small>주인 + ${t.members.length} / ${t.max}명</small></h2>
+      <ul class="pick">
+        <li><span><b>나(주인)</b><small>${esc(t.owner)}</small></span></li>
+        ${members}
+      </ul>
+    </section>
+    <section class="card">
+      <h2>초대 코드 만들기 <small>남은 자리 ${t.seatsLeft}</small></h2>
+      ${inv}
+      ${
+        t.seatsLeft > 0
+          ? `<form data-form="invite">
+              <input name="note" placeholder="메모(예: 민수 님)" maxlength="80">
+              <input name="forEmail" type="email" placeholder="받는 사람 구글 이메일(선택)" aria-describedby="for-email-hint">
+              <p class="hint" id="for-email-hint">이메일을 넣으면 그 구글 계정만 이 코드를 쓸 수 있어요. 코드가 다른 사람에게 새어도 안전해요.</p>
+              <button class="btn primary" ${S.busy ? 'disabled' : ''}>초대 코드 만들기</button>
+            </form>`
+          : '<p class="hint">자리가 없어요. 쓰지 않은 코드를 취소하거나 팀원을 내보내면 자리가 생겨요.</p>'
+      }
+    </section>
+    <section class="card">
+      <h2>만든 초대 코드</h2>
+      ${invites ? `<ul class="pick">${invites}</ul>` : '<p class="empty">아직 없어요.</p>'}
+    </section>
+  </main>`;
+}
+
+function viewMe() {
+  return `${header('내 계정', { back: '#/' })}${flashBar()}
+  <main class="wrap">
+    <section class="card">
+      <h2>로그인한 계정</h2>
+      <p><b>${esc(S.me.email)}</b> <span class="chip ${S.me.role === 'owner' ? 'ok' : 'info'}">${S.me.role === 'owner' ? '주인' : '팀원'}</span></p>
+      <button class="btn" data-act="logout">로그아웃</button>
+    </section>
+    <section class="card">
+      <h2>앱처럼 쓰기</h2>
+      <p class="hint">안드로이드 크롬: 메뉴 ⋮ → '홈 화면에 추가'. 아이폰 사파리: 공유 → '홈 화면에 추가'.</p>
+    </section>
+  </main>`;
+}
+
+// ───────── 그리기 ─────────
+function render() {
+  let html;
+  if (!S.config) html = viewLoading();
+  else if (!S.me && !S.config.ready) html = viewNotReady();
+  else if (!S.me && S.pendingEmail) html = viewJoin();
+  else if (!S.me) html = viewLogin();
+  else {
+    const r = route();
+    html = r.name === 'app' ? viewApp(r) : r.name === 'team' ? viewTeam() : r.name === 'me' ? viewMe() : viewHome();
+  }
+  const focusedName = document.activeElement?.name;
+  $root.innerHTML = html;
+  if (!S.me && !S.pendingEmail) mountGoogleButton();
+  if (focusedName) $root.querySelector(`[name="${focusedName}"]`)?.focus();
+}
+
+// ───────── 누르기·보내기 ─────────
+const pkgPath = () => `/apps/${encodeURIComponent(S.detail.app.packageName)}`;
+
+$root.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  const id = el.dataset.id;
+  const actions = {
+    'other-account': () => {
+      S.pendingEmail = '';
+      S.credential = null;
+      S.devEmail = '';
+      render();
+    },
+    logout: () =>
+      run(async () => {
+        await api('/logout', { method: 'POST' });
+        window.google?.accounts?.id?.disableAutoSelect?.();
+        S.me = null;
+        S.apps = S.detail = S.team = S.playApps = null;
+        location.hash = '#/';
+      }),
+    refresh: () =>
+      run(async () => {
+        const r = await api(`${pkgPath()}/refresh`, { method: 'POST' });
+        S.detail = r;
+        setFlash(r.throttled ? '방금 가져왔어요. 2분 뒤에 다시 할 수 있어요.' : '새로 가져왔어요.', r.throttled ? 'info' : 'ok');
+      }),
+    'load-play-apps': () =>
+      run(async () => {
+        S.playApps = (await api('/play-apps')).apps;
+      }),
+    'add-app': () =>
+      run(async () => {
+        await api('/apps', { method: 'POST', body: { packageName: el.dataset.pkg, displayName: el.dataset.name } });
+        S.apps = (await api('/apps')).apps;
+        setFlash('등록했어요.', 'ok');
+      }),
+    'tester-left': () =>
+      run(async () => {
+        S.detail = await api(`${pkgPath()}/testers/${id}`, { method: 'PATCH', body: { leftDate: todayStr() } });
+      }),
+    'tester-back': () =>
+      run(async () => {
+        S.detail = await api(`${pkgPath()}/testers/${id}`, { method: 'PATCH', body: { leftDate: '' } });
+      }),
+    'tester-del': () =>
+      confirm('이 테스터 기록을 지울까요?') &&
+      run(async () => {
+        S.detail = await api(`${pkgPath()}/testers/${id}`, { method: 'DELETE' });
+      }),
+    'note-del': () =>
+      confirm('이 메모를 지울까요?') &&
+      run(async () => {
+        S.detail = await api(`${pkgPath()}/notes/${id}`, { method: 'DELETE' });
+      }),
+    'copy-invite': async () => {
+      try {
+        await navigator.clipboard.writeText(S.newInvite.code);
+        setFlash('복사했어요.', 'ok');
+      } catch {
+        setFlash('복사하지 못했어요. 코드를 길게 눌러 복사해 주세요.', 'bad');
+      }
+      render();
+    },
+    'share-invite': () =>
+      navigator
+        .share({ text: `테스트 현황판 초대 코드: ${S.newInvite.code}\n${location.origin}\n구글 계정으로 로그인한 뒤 이 코드를 넣어 주세요. ${fmtTime(S.newInvite.expiresAt)}까지 한 번만 쓸 수 있어요.` })
+        .catch(() => {}),
+    'del-invite': () =>
+      run(async () => {
+        S.team = await api(`/invites/${encodeURIComponent(el.dataset.code)}`, { method: 'DELETE' });
+        if (S.newInvite?.code === el.dataset.code) S.newInvite = null;
+      }),
+    'remove-member': () =>
+      confirm(`${el.dataset.email} 님을 팀에서 내보낼까요? 바로 로그아웃되고 다시 들어오려면 새 초대 코드가 필요해요.`) &&
+      run(async () => {
+        S.team = await api(`/members/${encodeURIComponent(el.dataset.email)}`, { method: 'DELETE' });
+      }),
+  };
+  if (actions[act]) {
+    ev.preventDefault();
+    actions[act]();
+  }
+});
+
+$root.addEventListener('change', (ev) => {
+  const el = ev.target.closest('[data-change]');
+  if (el?.dataset.change === 'tester-date' && el.value) {
+    run(async () => {
+      S.detail = await api(`${pkgPath()}/testers/${el.dataset.id}`, { method: 'PATCH', body: { optedInDate: el.value } });
+    });
+  }
+});
+
+$root.addEventListener('submit', (ev) => {
+  const form = ev.target.closest('form[data-form]');
+  if (!form) return;
+  ev.preventDefault();
+  const f = Object.fromEntries(new FormData(form));
+  const kind = form.dataset.form;
+  if (kind === 'dev-login') return signIn({ devEmail: f.email });
+  if (kind === 'join')
+    return run(async () => {
+      try {
+        const r = await api('/join', { method: 'POST', body: { code: f.code, credential: S.credential, devEmail: S.devEmail || undefined } });
+        S.me = r.me;
+        S.pendingEmail = '';
+        setFlash('팀에 들어왔어요. 환영해요!', 'ok');
+        await loadRoute();
+      } catch (e) {
+        if (e.status === 401) {
+          S.pendingEmail = '';
+          throw new Error('로그인 시간이 지났어요. 다시 로그인한 뒤 코드를 넣어 주세요.');
+        }
+        throw e;
+      }
+    });
+  if (kind === 'add-app')
+    return run(async () => {
+      await api('/apps', { method: 'POST', body: f });
+      S.apps = (await api('/apps')).apps;
+      setFlash('등록했어요.', 'ok');
+    });
+  if (kind === 'add-tester')
+    return run(async () => {
+      S.detail = await api(`${pkgPath()}/testers`, { method: 'POST', body: f });
+      setFlash('추가했어요.', 'ok');
+    });
+  if (kind === 'bulk-testers')
+    return run(async () => {
+      const testers = String(f.lines)
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((l) => {
+          const parts = l.split(/[,\t]/).map((s) => s.trim());
+          const email = parts.find((p) => p.includes('@')) || '';
+          const name = parts.find((p) => p && !p.includes('@')) || '';
+          return { name, email, optedInDate: f.optedInDate };
+        });
+      if (!testers.length) throw new Error('한 줄에 한 명씩 넣어 주세요.');
+      S.detail = await api(`${pkgPath()}/testers`, { method: 'POST', body: { testers } });
+      setFlash(`${testers.length}명을 추가했어요.`, 'ok');
+    });
+  if (kind === 'rule')
+    return run(async () => {
+      S.detail = await api(`${pkgPath()}/rule`, { method: 'PUT', body: { required: Number(f.required), days: Number(f.days) } });
+      setFlash('저장했어요.', 'ok');
+    });
+  if (kind === 'add-note')
+    return run(async () => {
+      S.detail = await api(`${pkgPath()}/notes`, { method: 'POST', body: f });
+    });
+  if (kind === 'invite')
+    return run(async () => {
+      S.newInvite = await api('/invites', { method: 'POST', body: f });
+      S.team = await api('/team');
+    });
+});
+
+window.addEventListener('hashchange', () => {
+  S.flash = null;
+  loadRoute();
+});
+
+// ───────── 시작 ─────────
+(async () => {
+  render();
+  try {
+    S.config = await api('/config');
+    try {
+      S.me = (await api('/me')).me;
+    } catch {
+      S.me = null;
+    }
+  } catch (e) {
+    S.config = { ready: false };
+    setFlash(e.message, 'bad');
+  }
+  await loadRoute();
+})();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}

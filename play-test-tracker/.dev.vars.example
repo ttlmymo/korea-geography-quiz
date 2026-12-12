@@ -1,0 +1,4 @@
+# 내 컴퓨터에서 실제 구글 데이터로 시험할 때: 이 파일을 .dev.vars 로 복사해 채운다(.dev.vars 는 올리지 않는다)
+OWNER_EMAIL=내구글계정@gmail.com
+GOOGLE_CLIENT_ID=1234567890-xxxx.apps.googleusercontent.com
+GOOGLE_SERVICE_ACCOUNT_JSON={"type":"service_account","client_email":"...","private_key":"-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n","token_uri":"https://oauth2.googleapis.com/token"}

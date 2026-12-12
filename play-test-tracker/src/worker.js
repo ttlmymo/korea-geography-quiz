@@ -1,0 +1,565 @@
+// 테스트 현황판 서버(Cloudflare Workers).
+// - /api/* 만 여기서 처리하고, 나머지(화면 파일)는 public/ 에서 그대로 나간다.
+// - 들어올 수 있는 사람: 주인(OWNER_EMAIL) + 초대 코드로 들어온 개발자 MAX_MEMBERS 명(기본 3명).
+// - Play Console 데이터는 서비스 계정으로 읽어 D1 에 담아 두고, 6시간마다 저절로 새로 가져온다.
+
+import { verifyIdToken, serviceAccountToken, b64url } from './google.js';
+import * as play from './play.js';
+import { makeDemoWorkspace } from './demo.js';
+
+const COOKIE = 'ptt_session';
+const SESSION_DAYS = 30;
+const INVITE_DAYS = 7;
+const MAX_JOIN_FAILURES = 10; // 한 시간에 틀릴 수 있는 횟수
+const REFRESH_GAP_MS = 2 * 60 * 1000; // 너무 자주 새로 고치지 않게
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 헷갈리는 0·O·1·I 빼고 32자
+const KINDS = ['tracks', 'reviews', 'vitals'];
+
+export class HttpError extends Error {
+  constructor(status, message, extra = {}) {
+    super(message);
+    this.status = status;
+    this.extra = extra;
+  }
+}
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers },
+  });
+}
+
+const nowIso = () => new Date().toISOString();
+const isoAfterDays = (n) => new Date(Date.now() + n * 86400000).toISOString();
+
+async function sha256hex(s) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function newInviteCode() {
+  // 256 은 32 로 나누어떨어져서 치우침이 없다
+  return [...crypto.getRandomValues(new Uint8Array(8))].map((x) => ALPHABET[x % 32]).join('');
+}
+export const normalizeCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+export const formatCode = (c) => `${c.slice(0, 4)}-${c.slice(4)}`;
+
+const ownerEmail = (env) => String(env.OWNER_EMAIL || '').trim().toLowerCase();
+const maxMembers = (env) => Number(env.MAX_MEMBERS || 3);
+
+// ───────── 입력 확인 ─────────
+const PKG_RE = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const str = (v, max) => String(v ?? '').trim().slice(0, max);
+function date(v, { optional = false } = {}) {
+  const s = String(v ?? '').trim();
+  if (!s && optional) return '';
+  if (!DATE_RE.test(s)) throw new HttpError(400, '날짜는 YYYY-MM-DD 형식으로 넣어 주세요.');
+  return s;
+}
+const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+
+async function readJson(req) {
+  if (!(req.headers.get('Content-Type') || '').includes('application/json')) throw new HttpError(415, 'JSON 으로 보내 주세요.');
+  try {
+    return await req.json();
+  } catch {
+    throw new HttpError(400, '보낸 내용을 읽지 못했어요.');
+  }
+}
+
+// ───────── 누가 들어왔나 ─────────
+function devLoginAllowed(env, url) {
+  return env.DEV_LOGIN === '1' && ['localhost', '127.0.0.1'].includes(url.hostname);
+}
+
+/** 구글 로그인 정보(credential)로 사람을 확인한다. 내 컴퓨터에서 시험할 때만 devEmail 을 받는다. */
+async function identify(body, env, url) {
+  if (body.devEmail && devLoginAllowed(env, url)) {
+    const email = str(body.devEmail, 200).toLowerCase();
+    if (!isEmail(email)) throw new HttpError(400, '이메일 형식이 아니에요.');
+    return { email, name: email.split('@')[0] };
+  }
+  try {
+    return await verifyIdToken(body.credential, env.GOOGLE_CLIENT_ID);
+  } catch (e) {
+    throw new HttpError(401, e.message);
+  }
+}
+
+async function roleOf(env, email) {
+  if (!email) return null;
+  if (email === ownerEmail(env)) return 'owner';
+  const m = await env.DB.prepare('SELECT email FROM members WHERE email = ?').bind(email).first();
+  return m ? 'member' : null;
+}
+
+function sessionCookie(value, url, maxAge) {
+  const secure = url.protocol === 'https:' ? '; Secure' : '';
+  return `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
+}
+
+async function startSession(env, url, email) {
+  const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  await env.DB.prepare('INSERT INTO sessions (token_hash, email, created_at, expires_at) VALUES (?, ?, ?, ?)')
+    .bind(await sha256hex(token), email, nowIso(), isoAfterDays(SESSION_DAYS))
+    .run();
+  return sessionCookie(token, url, SESSION_DAYS * 86400);
+}
+
+function readCookie(req) {
+  const m = /(?:^|;\s*)ptt_session=([^;]+)/.exec(req.headers.get('Cookie') || '');
+  return m ? m[1] : null;
+}
+
+async function currentUser(req, env) {
+  const token = readCookie(req);
+  if (!token) return null;
+  const hash = await sha256hex(token);
+  const s = await env.DB.prepare('SELECT email, expires_at FROM sessions WHERE token_hash = ?').bind(hash).first();
+  if (!s || s.expires_at < nowIso()) return null;
+  const role = await roleOf(env, s.email);
+  if (!role) {
+    // 팀에서 빠진 사람의 로그인은 지운다
+    await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(hash).run();
+    return null;
+  }
+  return { email: s.email, role };
+}
+
+function meView(user, env) {
+  return { email: user.email, role: user.role, owner: ownerEmail(env) };
+}
+
+// ───────── 로그인 · 초대 ─────────
+async function postSession(req, env, url) {
+  const body = await readJson(req);
+  const user = await identify(body, env, url);
+  const role = await roleOf(env, user.email);
+  if (!role) throw new HttpError(403, '아직 팀에 없는 계정이에요. 받은 초대 코드를 넣어 주세요.', { code: 'NEED_INVITE', email: user.email });
+  if (role === 'member' && user.name) {
+    await env.DB.prepare('UPDATE members SET name = ? WHERE email = ?').bind(user.name, user.email).run();
+  }
+  const cookie = await startSession(env, url, user.email);
+  return json({ me: meView({ email: user.email, role }, env) }, 200, { 'Set-Cookie': cookie });
+}
+
+async function postJoin(req, env, url) {
+  const body = await readJson(req);
+  const user = await identify(body, env, url);
+  const existing = await roleOf(env, user.email);
+  if (existing) {
+    const cookie = await startSession(env, url, user.email);
+    return json({ me: meView({ email: user.email, role: existing }, env) }, 200, { 'Set-Cookie': cookie });
+  }
+
+  const hourAgo = new Date(Date.now() - 3600_000).toISOString();
+  const fails = await env.DB.prepare('SELECT COUNT(*) AS n FROM join_failures WHERE email = ? AND at > ?').bind(user.email, hourAgo).first();
+  if ((fails?.n || 0) >= MAX_JOIN_FAILURES) throw new HttpError(429, '초대 코드를 너무 많이 틀렸어요. 한 시간 뒤에 다시 해 주세요.');
+
+  const code = normalizeCode(body.code);
+  const inv = code.length === 8 ? await env.DB.prepare('SELECT * FROM invites WHERE code = ?').bind(code).first() : null;
+  const bad = !inv || inv.used_by || inv.expires_at < nowIso() || (inv.for_email && inv.for_email !== user.email);
+  if (bad) {
+    await env.DB.prepare('INSERT INTO join_failures (email, at) VALUES (?, ?)').bind(user.email, nowIso()).run();
+    throw new HttpError(400, '초대 코드가 맞지 않거나, 이미 쓰였거나, 기한이 지났어요. 코드를 준 사람에게 확인해 주세요.');
+  }
+
+  const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM members').first();
+  if ((count?.n || 0) >= maxMembers(env)) throw new HttpError(409, '팀 자리가 다 찼어요. 주인에게 문의해 주세요.');
+
+  // 같은 코드를 두 사람이 동시에 쓰지 못하게 '아직 안 쓴 것만' 바꾼다
+  const claim = await env.DB.prepare('UPDATE invites SET used_by = ?, used_at = ? WHERE code = ? AND used_by IS NULL')
+    .bind(user.email, nowIso(), code)
+    .run();
+  if (!claim.meta?.changes) throw new HttpError(400, '이 초대 코드는 방금 다른 사람이 썼어요.');
+
+  await env.DB.prepare('INSERT INTO members (email, name, joined_at, invite_code) VALUES (?, ?, ?, ?)')
+    .bind(user.email, user.name || '', nowIso(), code)
+    .run();
+  await env.DB.prepare('DELETE FROM join_failures WHERE email = ?').bind(user.email).run();
+  const cookie = await startSession(env, url, user.email);
+  return json({ me: meView({ email: user.email, role: 'member' }, env), joined: true }, 200, { 'Set-Cookie': cookie });
+}
+
+async function postLogout(req, env, url) {
+  const token = readCookie(req);
+  if (token) await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256hex(token)).run();
+  return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie('', url, 0) });
+}
+
+// ───────── 팀 관리(주인만) ─────────
+function requireOwner(me) {
+  if (me.role !== 'owner') throw new HttpError(403, '주인만 할 수 있어요.');
+}
+
+async function activeInviteCount(env) {
+  const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM invites WHERE used_by IS NULL AND expires_at > ?').bind(nowIso()).first();
+  return r?.n || 0;
+}
+
+async function getTeam(env) {
+  const members = (await env.DB.prepare('SELECT email, name, joined_at FROM members ORDER BY joined_at').all()).results;
+  const invites = (
+    await env.DB.prepare('SELECT * FROM invites ORDER BY created_at DESC LIMIT 30').all()
+  ).results.map((i) => ({
+    code: formatCode(i.code),
+    note: i.note,
+    forEmail: i.for_email || '',
+    createdAt: i.created_at,
+    expiresAt: i.expires_at,
+    usedBy: i.used_by || '',
+    usedAt: i.used_at || '',
+    status: i.used_by ? 'used' : i.expires_at < nowIso() ? 'expired' : 'active',
+  }));
+  const active = invites.filter((i) => i.status === 'active').length;
+  return {
+    owner: ownerEmail(env),
+    max: maxMembers(env),
+    seatsLeft: Math.max(0, maxMembers(env) - members.length - active),
+    members: members.map((m) => ({ email: m.email, name: m.name, joinedAt: m.joined_at })),
+    invites,
+  };
+}
+
+async function postInvite(req, env) {
+  const body = await readJson(req);
+  const forEmail = str(body.forEmail, 200).toLowerCase();
+  if (forEmail && !isEmail(forEmail)) throw new HttpError(400, '받는 사람 이메일 형식이 아니에요.');
+  const members = (await env.DB.prepare('SELECT COUNT(*) AS n FROM members').first())?.n || 0;
+  if (members + (await activeInviteCount(env)) >= maxMembers(env)) {
+    throw new HttpError(409, `자리가 없어요. 주인 말고 ${maxMembers(env)}명까지예요. 쓰지 않은 초대 코드를 지우거나 멤버를 내보낸 뒤 다시 만들어 주세요.`);
+  }
+  let code = newInviteCode();
+  for (let i = 0; i < 3 && (await env.DB.prepare('SELECT code FROM invites WHERE code = ?').bind(code).first()); i++) code = newInviteCode();
+  const expiresAt = isoAfterDays(INVITE_DAYS);
+  await env.DB.prepare('INSERT INTO invites (code, note, for_email, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(code, str(body.note, 80), forEmail || null, nowIso(), expiresAt)
+    .run();
+  return json({ code: formatCode(code), expiresAt, forEmail });
+}
+
+// ───────── Play 데이터 ─────────
+function settle(p) {
+  return p.status === 'fulfilled' ? { data: p.value } : { error: p.reason?.message || String(p.reason) };
+}
+
+async function fetchPlay(env, pkg) {
+  if (env.PLAY_SOURCE === 'demo') {
+    const ws = makeDemoWorkspace();
+    const c = ws.cache[pkg] || ws.cache[ws.apps[0].packageName];
+    return { tracks: { data: c.tracks.data }, reviews: { data: c.reviews.data }, vitals: { data: c.vitals.data } };
+  }
+  const token = await serviceAccountToken(env);
+  const r = await Promise.allSettled([play.getTracks(token, pkg), play.getReviews(token, pkg), play.getVitals(token, pkg)]);
+  return { tracks: settle(r[0]), reviews: settle(r[1]), vitals: settle(r[2]) };
+}
+
+async function loadCache(env, pkg) {
+  const rows = (await env.DB.prepare('SELECT kind, data, error, fetched_at FROM play_cache WHERE package_name = ?').bind(pkg).all()).results;
+  const out = {};
+  for (const r of rows) out[r.kind] = { data: r.data ? JSON.parse(r.data) : null, error: r.error || '', fetchedAt: r.fetched_at };
+  return out;
+}
+
+export async function refreshApp(env, pkg, { force = false } = {}) {
+  const old = await loadCache(env, pkg);
+  const last = Math.max(0, ...KINDS.map((k) => Date.parse(old[k]?.fetchedAt || 0) || 0));
+  if (!force && Date.now() - last < REFRESH_GAP_MS) return { throttled: true };
+
+  let result;
+  try {
+    result = await fetchPlay(env, pkg);
+  } catch (e) {
+    result = Object.fromEntries(KINDS.map((k) => [k, { error: e.message }]));
+  }
+  // 리뷰는 API 가 최근 일주일 것만 주므로 전에 받은 것과 합쳐 쌓는다
+  if (result.reviews.data) {
+    const map = new Map((old.reviews?.data || []).map((r) => [r.id, r]));
+    for (const r of result.reviews.data) map.set(r.id, r);
+    result.reviews.data = [...map.values()].sort((a, b) => (b.modified || '').localeCompare(a.modified || '')).slice(0, 500);
+  }
+  const at = nowIso();
+  for (const kind of KINDS) {
+    const r = result[kind];
+    // 실패하면 전에 받은 값은 남겨 두고 오류만 적는다
+    const data = r.data !== undefined ? r.data : (old[kind]?.data ?? null);
+    await env.DB.prepare(
+      'INSERT INTO play_cache (package_name, kind, data, error, fetched_at) VALUES (?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(package_name, kind) DO UPDATE SET data = excluded.data, error = excluded.error, fetched_at = excluded.fetched_at',
+    )
+      .bind(pkg, kind, data == null ? null : JSON.stringify(data), r.error || null, at)
+      .run();
+  }
+  return { throttled: false };
+}
+
+function playSummary(cache) {
+  const tracks = (cache.tracks?.data || [])
+    .filter((t) => t.releases?.length)
+    .map((t) => {
+      const rel = t.releases[t.releases.length - 1];
+      return { track: t.track, name: rel.name || (rel.versionCodes || []).join(', '), status: rel.status, userFraction: rel.userFraction ?? null };
+    });
+  const lastOf = (a) => (a && a.length ? a[a.length - 1] : null);
+  const crash = lastOf(cache.vitals?.data?.crash);
+  const anr = lastOf(cache.vitals?.data?.anr);
+  const fetched = KINDS.map((k) => cache[k]?.fetchedAt).filter(Boolean).sort();
+  return {
+    tracks,
+    crashRate: crash?.userPerceivedCrashRate ?? null,
+    anrRate: anr?.userPerceivedAnrRate ?? null,
+    reviewCount: cache.reviews?.data?.length || 0,
+    fetchedAt: fetched[fetched.length - 1] || '',
+    hasError: KINDS.some((k) => cache[k]?.error),
+  };
+}
+
+const testerView = (t) => ({
+  id: t.id,
+  name: t.name,
+  email: t.email,
+  optedInDate: t.opted_in_date,
+  leftDate: t.left_date,
+  note: t.note,
+  updatedBy: t.updated_by,
+  updatedAt: t.updated_at,
+});
+
+async function getApp(env, pkg) {
+  const app = await env.DB.prepare('SELECT * FROM apps WHERE package_name = ?').bind(pkg).first();
+  if (!app) throw new HttpError(404, '등록되지 않은 앱이에요.');
+  return app;
+}
+
+async function appDetail(env, pkg) {
+  const app = await getApp(env, pkg);
+  const testers = (await env.DB.prepare('SELECT * FROM testers WHERE package_name = ? ORDER BY opted_in_date, name').bind(pkg).all()).results;
+  const notes = (await env.DB.prepare('SELECT * FROM notes WHERE package_name = ? ORDER BY date DESC, created_at DESC').bind(pkg).all()).results;
+  return {
+    app: { packageName: app.package_name, displayName: app.display_name, rule: { required: app.rule_required, days: app.rule_days } },
+    testers: testers.map(testerView),
+    notes: notes.map((n) => ({ id: n.id, date: n.date, text: n.text, author: n.author, createdAt: n.created_at })),
+    play: await loadCache(env, pkg),
+  };
+}
+
+async function listAppsWithSummary(env) {
+  const apps = (await env.DB.prepare('SELECT * FROM apps ORDER BY added_at').all()).results;
+  const out = [];
+  for (const a of apps) {
+    const testers = (await env.DB.prepare('SELECT opted_in_date, left_date FROM testers WHERE package_name = ?').bind(a.package_name).all()).results;
+    out.push({
+      packageName: a.package_name,
+      displayName: a.display_name,
+      rule: { required: a.rule_required, days: a.rule_days },
+      testers: testers.map((t) => ({ optedInDate: t.opted_in_date, leftDate: t.left_date })),
+      summary: playSummary(await loadCache(env, a.package_name)),
+    });
+  }
+  return out;
+}
+
+async function addTester(env, pkg, t, me) {
+  const name = str(t.name, 80);
+  const email = str(t.email, 200);
+  if (!name && !email) throw new HttpError(400, '이름이나 이메일 가운데 하나는 넣어 주세요.');
+  await env.DB.prepare(
+    'INSERT INTO testers (id, package_name, name, email, opted_in_date, left_date, note, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  )
+    .bind(crypto.randomUUID(), pkg, name, email, date(t.optedInDate), date(t.leftDate, { optional: true }), str(t.note, 500), me.email, nowIso())
+    .run();
+}
+
+async function seedDemoManual(env, pkg, me) {
+  const ws = makeDemoWorkspace();
+  const m = ws.manual[pkg];
+  if (!m) return;
+  for (const t of m.testers) await addTester(env, pkg, t, me);
+  for (const n of m.notes) {
+    await env.DB.prepare('INSERT INTO notes (id, package_name, date, text, author, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(crypto.randomUUID(), pkg, n.date, n.text, me.email, nowIso())
+      .run();
+  }
+}
+
+// ───────── 길 찾기 ─────────
+async function handleApi(req, env) {
+  const url = new URL(req.url);
+  const path = url.pathname.replace(/^\/api/, '').replace(/\/+$/, '') || '/';
+  const method = req.method;
+
+  if (method !== 'GET' && method !== 'HEAD') {
+    const origin = req.headers.get('Origin');
+    if (origin && origin !== url.origin) throw new HttpError(403, '다른 사이트에서 온 요청은 받지 않아요.');
+  }
+
+  // 로그인 없이 되는 것
+  if (path === '/config' && method === 'GET') {
+    return json({
+      clientId: env.GOOGLE_CLIENT_ID || '',
+      devLogin: devLoginAllowed(env, url),
+      ready: !!(env.GOOGLE_CLIENT_ID || devLoginAllowed(env, url)) && !!ownerEmail(env),
+    });
+  }
+  if (path === '/session' && method === 'POST') return postSession(req, env, url);
+  if (path === '/join' && method === 'POST') return postJoin(req, env, url);
+  if (path === '/logout' && method === 'POST') return postLogout(req, env, url);
+
+  const me = await currentUser(req, env);
+  if (!me) throw new HttpError(401, '로그인이 필요해요.', { code: 'LOGIN' });
+
+  if (path === '/me' && method === 'GET') return json({ me: meView(me, env) });
+
+  // 팀(주인만)
+  if (path === '/team' && method === 'GET') {
+    requireOwner(me);
+    return json(await getTeam(env));
+  }
+  if (path === '/invites' && method === 'POST') {
+    requireOwner(me);
+    return postInvite(req, env);
+  }
+  let m = path.match(/^\/invites\/([^/]+)$/);
+  if (m && method === 'DELETE') {
+    requireOwner(me);
+    await env.DB.prepare('DELETE FROM invites WHERE code = ? AND used_by IS NULL').bind(normalizeCode(decodeURIComponent(m[1]))).run();
+    return json(await getTeam(env));
+  }
+  m = path.match(/^\/members\/([^/]+)$/);
+  if (m && method === 'DELETE') {
+    requireOwner(me);
+    const email = decodeURIComponent(m[1]).toLowerCase();
+    await env.DB.prepare('DELETE FROM members WHERE email = ?').bind(email).run();
+    await env.DB.prepare('DELETE FROM sessions WHERE email = ?').bind(email).run();
+    return json(await getTeam(env));
+  }
+
+  // 앱
+  if (path === '/apps' && method === 'GET') return json({ apps: await listAppsWithSummary(env) });
+  if (path === '/play-apps' && method === 'GET') {
+    requireOwner(me);
+    if (env.PLAY_SOURCE === 'demo') return json({ apps: makeDemoWorkspace().apps });
+    try {
+      return json({ apps: await play.listApps(await serviceAccountToken(env)) });
+    } catch (e) {
+      throw new HttpError(502, e.message);
+    }
+  }
+  if (path === '/apps' && method === 'POST') {
+    requireOwner(me);
+    const body = await readJson(req);
+    const pkg = str(body.packageName, 200);
+    if (!PKG_RE.test(pkg)) throw new HttpError(400, '패키지 이름이 올바르지 않아요. 예: com.example.myapp');
+    const exists = await env.DB.prepare('SELECT package_name FROM apps WHERE package_name = ?').bind(pkg).first();
+    if (exists) throw new HttpError(409, '이미 등록된 앱이에요.');
+    await env.DB.prepare('INSERT INTO apps (package_name, display_name, added_by, added_at) VALUES (?, ?, ?, ?)')
+      .bind(pkg, str(body.displayName, 80) || pkg, me.email, nowIso())
+      .run();
+    if (env.PLAY_SOURCE === 'demo') await seedDemoManual(env, pkg, me);
+    await refreshApp(env, pkg, { force: true });
+    return json(await appDetail(env, pkg));
+  }
+
+  m = path.match(/^\/apps\/([^/]+)(\/.*)?$/);
+  if (m) {
+    const pkg = decodeURIComponent(m[1]);
+    const sub = m[2] || '';
+    await getApp(env, pkg);
+
+    if (sub === '' && method === 'GET') return json(await appDetail(env, pkg));
+    if (sub === '' && method === 'DELETE') {
+      requireOwner(me);
+      for (const t of ['apps', 'play_cache', 'testers', 'notes']) {
+        await env.DB.prepare(`DELETE FROM ${t} WHERE package_name = ?`).bind(pkg).run();
+      }
+      return json({ ok: true });
+    }
+    if (sub === '/refresh' && method === 'POST') {
+      const r = await refreshApp(env, pkg);
+      return json({ ...(await appDetail(env, pkg)), throttled: r.throttled });
+    }
+    if (sub === '/rule' && method === 'PUT') {
+      const body = await readJson(req);
+      const required = Math.round(Number(body.required));
+      const days = Math.round(Number(body.days));
+      if (!(required >= 1 && required <= 1000 && days >= 1 && days <= 365)) throw new HttpError(400, '인원은 1~1000명, 기간은 1~365일로 넣어 주세요.');
+      await env.DB.prepare('UPDATE apps SET rule_required = ?, rule_days = ? WHERE package_name = ?').bind(required, days, pkg).run();
+      return json(await appDetail(env, pkg));
+    }
+    if (sub === '/testers' && method === 'POST') {
+      const body = await readJson(req);
+      const list = Array.isArray(body.testers) ? body.testers : [body];
+      if (list.length > 200) throw new HttpError(400, '한 번에 200명까지 넣을 수 있어요.');
+      for (const t of list) await addTester(env, pkg, t, me);
+      return json(await appDetail(env, pkg));
+    }
+    let mm = sub.match(/^\/testers\/([^/]+)$/);
+    if (mm && method === 'PATCH') {
+      const body = await readJson(req);
+      const t = await env.DB.prepare('SELECT * FROM testers WHERE id = ? AND package_name = ?').bind(mm[1], pkg).first();
+      if (!t) throw new HttpError(404, '없는 테스터예요.');
+      await env.DB.prepare('UPDATE testers SET name = ?, email = ?, opted_in_date = ?, left_date = ?, note = ?, updated_by = ?, updated_at = ? WHERE id = ?')
+        .bind(
+          'name' in body ? str(body.name, 80) : t.name,
+          'email' in body ? str(body.email, 200) : t.email,
+          'optedInDate' in body ? date(body.optedInDate) : t.opted_in_date,
+          'leftDate' in body ? date(body.leftDate, { optional: true }) : t.left_date,
+          'note' in body ? str(body.note, 500) : t.note,
+          me.email,
+          nowIso(),
+          t.id,
+        )
+        .run();
+      return json(await appDetail(env, pkg));
+    }
+    if (mm && method === 'DELETE') {
+      await env.DB.prepare('DELETE FROM testers WHERE id = ? AND package_name = ?').bind(mm[1], pkg).run();
+      return json(await appDetail(env, pkg));
+    }
+    if (sub === '/notes' && method === 'POST') {
+      const body = await readJson(req);
+      const text = str(body.text, 2000);
+      if (!text) throw new HttpError(400, '내용을 넣어 주세요.');
+      await env.DB.prepare('INSERT INTO notes (id, package_name, date, text, author, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(crypto.randomUUID(), pkg, date(body.date), text, me.email, nowIso())
+        .run();
+      return json(await appDetail(env, pkg));
+    }
+    mm = sub.match(/^\/notes\/([^/]+)$/);
+    if (mm && method === 'DELETE') {
+      await env.DB.prepare('DELETE FROM notes WHERE id = ? AND package_name = ?').bind(mm[1], pkg).run();
+      return json(await appDetail(env, pkg));
+    }
+  }
+
+  throw new HttpError(404, '없는 주소예요.');
+}
+
+export async function refreshAll(env) {
+  const apps = (await env.DB.prepare('SELECT package_name FROM apps').all()).results;
+  for (const a of apps) await refreshApp(env, a.package_name, { force: true });
+  // 오래된 로그인·실패 기록 정리
+  await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(nowIso()).run();
+  await env.DB.prepare('DELETE FROM join_failures WHERE at < ?').bind(new Date(Date.now() - 86400000).toISOString()).run();
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname.startsWith('/api/')) {
+      try {
+        return await handleApi(req, env);
+      } catch (e) {
+        if (e instanceof HttpError) return json({ error: e.message, ...e.extra }, e.status);
+        console.error(e);
+        return json({ error: `서버 오류가 났어요: ${e.message}` }, 500);
+      }
+    }
+    return env.ASSETS.fetch(req);
+  },
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(refreshAll(env));
+  },
+};
