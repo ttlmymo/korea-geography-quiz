@@ -5,6 +5,7 @@
 
 import { csvObjects, num, decodeText } from './csv.js';
 import { unzip } from './zip.js';
+import { admobSummary, admobForApp } from './admob.js';
 
 const KEEP_MONTHS = 13;
 const pad = (n) => String(n).padStart(2, '0');
@@ -272,8 +273,14 @@ export async function syncRevenue(db, source, { now = new Date(), maxGroups = 6 
 const MONTH_RE = /^\d{4}-\d{2}$/;
 
 export async function revenueForApp(db, pkg, wantMonth) {
+  // 달 고르기는 인앱 판매가 있는 달과 애드몹 광고 수입이 있는 달을 합친 목록에서
   const months = (
-    await db.prepare('SELECT DISTINCT substr(date, 1, 7) AS m FROM revenue_daily WHERE package_name = ? ORDER BY m DESC').bind(pkg).all()
+    await db
+      .prepare(
+        'SELECT DISTINCT substr(date, 1, 7) AS m FROM revenue_daily WHERE package_name = ?1 UNION SELECT DISTINCT substr(date, 1, 7) AS m FROM admob_daily WHERE package_name = ?1 ORDER BY m DESC',
+      )
+      .bind(pkg)
+      .all()
   ).results.map((r) => r.m);
   const month = MONTH_RE.test(wantMonth || '') && months.includes(wantMonth) ? wantMonth : months[0] || '';
   const daily = month
@@ -298,10 +305,12 @@ export async function revenueForApp(db, pkg, wantMonth) {
       .bind(pkg)
       .all()
   ).results;
-  return { months, month, daily, products, monthly };
+  // 인앱 판매 기록이 한 번이라도 있는 앱인지(광고만 있는 앱이면 화면이 빈 인앱 칸을 줄인다)
+  const hasInApp = monthly.length > 0 || !!(await db.prepare('SELECT 1 AS x FROM revenue_daily WHERE package_name = ? LIMIT 1').bind(pkg).first());
+  return { months, month, daily, products, monthly, hasInApp, admob: await admobForApp(db, pkg, month) };
 }
 
-/** 홈 화면용: 가장 최근 달의 통화별 순매출(판매 보고서)과 가장 최근 실수령(수익 보고서) */
+/** 홈 화면용: 가장 최근 달의 통화별 순매출(판매 보고서)과 가장 최근 실수령(수익 보고서), 가장 최근 달의 광고 예상 수입(애드몹) */
 export async function revenueSummary(db, pkg) {
   const latest = (await db.prepare('SELECT MAX(substr(date, 1, 7)) AS m FROM revenue_daily WHERE package_name = ?').bind(pkg).first())?.m;
   const sales = latest
@@ -318,5 +327,5 @@ export async function revenueSummary(db, pkg) {
   const earnings = lastEarn
     ? (await db.prepare('SELECT currency, net FROM revenue_monthly WHERE package_name = ? AND month = ? ORDER BY net DESC').bind(pkg, lastEarn).all()).results
     : [];
-  return { salesMonth: latest || '', sales, earningsMonth: lastEarn || '', earnings };
+  return { salesMonth: latest || '', sales, earningsMonth: lastEarn || '', earnings, ...(await admobSummary(db, pkg)) };
 }

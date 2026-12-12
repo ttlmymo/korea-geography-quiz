@@ -10,7 +10,8 @@
     "test": "node --test \"tests/*.test.mjs\"",
     "db:revenue": "wrangler d1 execute play-test-tracker --remote --file=revenue-tables.sql && wrangler d1 execute play-test-tracker --remote --file=revenue-upgrade.sql",
     "db:member-apps": "wrangler d1 execute play-test-tracker --remote --file=member-apps-upgrade.sql",
-    "db:invite-revenue": "wrangler d1 execute play-test-tracker --remote --file=invite-revenue-upgrade.sql"
+    "db:invite-revenue": "wrangler d1 execute play-test-tracker --remote --file=invite-revenue-upgrade.sql",
+    "db:admob": "wrangler d1 execute play-test-tracker --remote --file=admob-tables.sql"
   },
   "devDependencies": {
     "wrangler": "4.173.1"

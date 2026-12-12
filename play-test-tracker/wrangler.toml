@@ -1,5 +1,6 @@
 # 테스트 현황판 — Cloudflare Workers 설정
-# 비밀값(OWNER_EMAIL, GOOGLE_CLIENT_ID, GOOGLE_SERVICE_ACCOUNT_JSON)은 여기에 쓰지 말고
+# 비밀값(OWNER_EMAIL, GOOGLE_CLIENT_ID, GOOGLE_SERVICE_ACCOUNT_JSON, PLAY_REPORTS_BUCKET,
+# 애드몹용 ADMOB_CLIENT_ID·ADMOB_CLIENT_SECRET·ADMOB_REFRESH_TOKEN)은 여기에 쓰지 말고
 #   npx wrangler secret put 이름
 # 으로 넣는다. 이 저장소는 공개 저장소다.
 name = "play-test-tracker"

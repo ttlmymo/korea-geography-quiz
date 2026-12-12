@@ -389,6 +389,10 @@ function revenueLine(rv) {
     const top = rv.earnings[0];
     parts.push(`<span>${monthLabel(rv.earningsMonth)} 실수령 <b>${money(top.net, top.currency)}</b></span>`);
   } else parts.push('<span>실수령 <b>–</b></span>');
+  if (rv.admob?.length) {
+    const top = rv.admob[0];
+    parts.push(`<span>${monthLabel(rv.admobMonth)} 광고 <b>${money(top.earnings, top.currency)}</b></span>`);
+  }
   return `<div class="stats revenue-line">${parts.join('')}</div>`;
 }
 
@@ -536,11 +540,13 @@ function summaryRevenue(d) {
   const more = (list) => (list.length > 1 ? `<small class="muted">외 ${list.length - 1}개 통화</small>` : '');
   const box = (label, list) =>
     list.length ? `<div><span>${label}</span><b>${money(list[0].net, list[0].currency)}</b>${more(list)}</div>` : `<div><span>${label}</span><b>–</b></div>`;
+  const ads = (rv.admob || []).map((x) => ({ net: x.earnings, currency: x.currency }));
   const body =
-    rv.sales.length || rv.earnings.length
-      ? `<div class="big-stats two">
+    rv.sales.length || rv.earnings.length || ads.length
+      ? `<div class="big-stats${ads.length ? '' : ' two'}">
           ${box(rv.salesMonth ? `${monthLabel(rv.salesMonth)} 매출` : '매출', rv.sales)}
           ${box(rv.earningsMonth ? `${monthLabel(rv.earningsMonth)} 실수령` : '실수령', rv.earnings)}
+          ${ads.length ? box(`${monthLabel(rv.admobMonth)} 광고`, ads) : ''}
         </div>`
       : '<p class="empty">아직 수입 기록이 없어요.</p>';
   return `<section class="card">
@@ -683,12 +689,13 @@ function tabReviews(d) {
   </section>`;
 }
 
-function dailyBars(daily, currency, month) {
+function dailyBars(daily, currency, month, { value = (d) => d.gross - d.refunded, label = '일별 매출' } = {}) {
   const [y, m] = month.split('-').map(Number);
   const days = new Date(y, m, 0).getDate();
-  const byDay = new Map(daily.filter((d) => d.currency === currency).map((d) => [Number(d.date.slice(8, 10)), d.gross - d.refunded]));
+  const byDay = new Map(daily.filter((d) => d.currency === currency).map((d) => [Number(d.date.slice(8, 10)), value(d)]));
   const vals = Array.from({ length: days }, (_, i) => byDay.get(i + 1) ?? null);
-  const max = Math.max(1, ...vals.filter((v) => v != null));
+  // 1 보다 작은 금액(광고 수입 몇십 센트)도 제 높이로 그리게, 기준은 실제 최고값(모두 0 이하일 때만 1)
+  const max = Math.max(0, ...vals.filter((v) => v != null)) || 1;
   const W = 320;
   const H = 110;
   const bw = W / days;
@@ -700,20 +707,20 @@ function dailyBars(daily, currency, month) {
     })
     .join('');
   return `<figure class="chart bars">
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${monthLabel(month)} 일별 매출(${currency})">${bars}</svg>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${monthLabel(month)} ${label}(${currency})">${bars}</svg>
     <div class="axis"><span>1일</span><span>최고 ${money(max, currency)}</span><span>${days}일</span></div>
   </figure>`;
 }
 
-function monthBars(rows) {
+function monthBars(rows, { value = (r) => r.net, label = '월별 실수령' } = {}) {
   if (rows.length < 2) return '';
-  const list = rows.slice().reverse();
-  const max = Math.max(1, ...list.map((r) => r.net));
+  const list = rows.slice().reverse().map((r) => ({ ...r, net: value(r) }));
+  const max = Math.max(0, ...list.map((r) => r.net)) || 1;
   const W = 320;
   const H = 90;
   const bw = W / list.length;
   return `<figure class="chart bars">
-    <svg viewBox="0 0 ${W} ${H + 16}" role="img" aria-label="월별 실수령">
+    <svg viewBox="0 0 ${W} ${H + 16}" role="img" aria-label="${label}">
       ${list
         .map((r, i) => {
           const h = Math.max(1, (Math.max(0, r.net) / max) * (H - 6));
@@ -740,6 +747,18 @@ function tabRevenue(d) {
         ${owner ? `<button class="btn small" data-act="revenue-sync" ${S.busy ? 'disabled' : ''}>보고서 가져오기</button>` : ''}
       </div>
       ${st.error ? `<div class="flash bad small">재무 보고서를 가져오지 못했어요: ${esc(st.error)}</div>` : ''}`;
+
+  // 애드몹 광고 수입(이 앱에 광고 기록이 있거나 받다가 오류가 났을 때만)
+  const ad = st.admob || {};
+  const hasAds = rv.admob.monthly.length > 0;
+  const adStatus =
+    ad.configured && (hasAds || ad.error)
+      ? `<div class="subnote">
+          <small class="muted">${ad.syncedAt ? `애드몹 ${fmtTime(ad.syncedAt)}에 확인 · 6시간마다 새로 받아요` : '아직 애드몹 수입을 가져오지 않았어요'}</small>
+          ${owner && !st.configured ? `<button class="btn small" data-act="revenue-sync" ${S.busy ? 'disabled' : ''}>가져오기</button>` : ''}
+        </div>
+        ${ad.error ? `<div class="flash bad small">애드몹 수입을 가져오지 못했어요: ${esc(ad.error)}</div>` : ''}`
+      : '';
 
   // 판매(그 달)
   let sales = '<p class="empty">이 앱의 판매 기록이 아직 없어요.</p>';
@@ -799,10 +818,45 @@ function tabRevenue(d) {
     )
     .join('');
 
-  return `
-  ${statusBox}
-  <section class="card">
-    <h2>${rv.month ? `${monthLabel(rv.month)} 판매` : '판매'} <small>환불 뺀 결제 금액(세금 포함)</small>${monthPicker}</h2>
+  // 광고 수입(애드몹). 통화가 여럿이면 가장 최근 달의 첫 통화만
+  let ads = '';
+  if (hasAds) {
+    const cur = rv.admob.monthly[0].currency;
+    const day = rv.admob.daily.filter((x) => x.currency === cur);
+    const t = { earnings: 0, impressions: 0, clicks: 0, requests: 0, matched: 0 };
+    for (const x of day) for (const k of Object.keys(t)) t[k] += x[k];
+    const rpm = t.impressions ? (t.earnings / t.impressions) * 1000 : null;
+    const months = rv.admob.monthly.filter((r) => r.currency === cur).slice(0, 12);
+    const n = (v) => Number(v || 0).toLocaleString('ko-KR');
+    ads = `<section class="card">
+      <h2>${rv.month ? `${monthLabel(rv.month)} 광고 수입` : '광고 수입'} <small>애드몹 예상 수입</small>${monthPicker}</h2>
+      ${
+        day.length
+          ? `<p class="money-big">${money(t.earnings, cur)}</p>
+            <p class="muted small-line">노출 ${n(t.impressions)}회 · 클릭 ${n(t.clicks)}회${rpm == null ? '' : ` · 노출 천 회당 ${money(rpm, cur)}`}${t.requests ? ` · 일치율 ${pct(t.matched / t.requests, 1)}` : ''}</p>
+            ${dailyBars(day, cur, rv.month, { value: (x) => x.earnings, label: '일별 광고 수입' })}`
+          : '<p class="empty">이 달에는 광고 수입 기록이 없어요.</p>'
+      }
+      <h3 class="sub-title">월별 광고 수입</h3>
+      ${monthBars(months, { value: (r) => r.earnings, label: '월별 광고 수입' })}
+      <ul class="monthly">${months
+        .map(
+          (r) => `<li>
+            <div class="month-head"><b>${monthLabel(r.month)}</b><b class="money">${money(r.earnings, r.currency)}</b></div>
+            <small class="muted breakdown"><span>노출 ${n(r.impressions)}회</span> · <span>클릭 ${n(r.clicks)}회</span></small>
+          </li>`,
+        )
+        .join('')}</ul>
+      <p class="hint">애드몹이 계산한 예상 수입이에요. 실제로 받는 돈은 애드몹의 결제 화면에서 확인해 주세요.</p>
+    </section>`;
+  }
+
+  // 인앱 결제(판매·상품별·월별 정산). 광고 기록만 있는 앱은 빈 칸 대신 한 줄 안내
+  const inApp =
+    hasAds && !rv.hasInApp
+      ? '<p class="hint">이 앱은 인앱 결제 기록이 없어 광고 수입만 보여요.</p>'
+      : `<section class="card">
+    <h2>${rv.month ? `${monthLabel(rv.month)} 판매` : '판매'} <small>환불 뺀 결제 금액(세금 포함)</small>${hasAds ? '' : monthPicker}</h2>
     ${sales}
     <p class="hint">판매 보고서 기준이에요. 하루 이틀 늦게 반영돼요.</p>
   </section>
@@ -812,6 +866,12 @@ function tabRevenue(d) {
     ${rv.monthly.length ? monthBars(rv.monthly.filter((r) => r.currency === mainCur).slice(0, 12)) + `<ul class="monthly">${monthly}</ul>` : '<p class="empty">아직 수익 보고서가 없어요. 수익 보고서는 다음 달 초에 나와요.</p>'}
     <p class="hint">수익 보고서 기준이에요. 실제로 받는 돈은 Play Console 의 지급 내역에서 확인해 주세요.</p>
   </section>`;
+
+  return `
+  ${statusBox}
+  ${adStatus}
+  ${ads}
+  ${inApp}`;
 }
 
 function viewTeam() {
@@ -959,8 +1019,8 @@ $root.addEventListener('click', (ev) => {
       run(async () => {
         const st = await api('/revenue/sync', { method: 'POST' });
         if (st.throttled) setFlash('방금 확인했어요. 2분 뒤에 다시 할 수 있어요.', 'info');
-        else if (st.error) setFlash(st.error, 'bad');
-        else setFlash('재무 보고서를 확인했어요.', 'ok');
+        else if (st.error || st.admob?.error) setFlash(st.error || st.admob.error, 'bad');
+        else setFlash('수입을 새로 확인했어요.', 'ok');
         S.revenue = null;
         await loadRevenue(S.detail.app.packageName);
       }),

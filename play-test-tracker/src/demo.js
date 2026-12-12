@@ -185,6 +185,45 @@ export function demoRevenueSource(now = new Date()) {
   };
 }
 
+/**
+ * syncAdmob 에 넘길 예시 애드몹: 두 예시 앱에 광고가 붙어 있고, 광고가 하나도 안 나간 날은 줄이 없다.
+ * 날짜로 값을 정해서 몇 번을 받아도 같은 값이 나온다.
+ */
+export function demoAdmobSource() {
+  const apps = [
+    { appId: 'ca-app-pub-0000000000000000~0000000001', packageName: 'com.example.demoapp', scale: 3 },
+    { appId: 'ca-app-pub-0000000000000000~0000000002', packageName: 'com.example.memo', scale: 1 },
+    // 스토어에 연결되지 않은 앱: 패키지 이름을 몰라 빠진다
+    { appId: 'ca-app-pub-0000000000000000~0000000003', packageName: '', scale: 1 },
+  ];
+  const int = (n) => ({ integerValue: String(n) });
+  return {
+    account: async () => ({ publisherId: 'pub-0000000000000000', reportingTimeZone: 'Asia/Seoul', currencyCode: 'USD' }),
+    apps: async () => apps.filter((a) => a.packageName).map(({ appId, packageName }) => ({ appId, packageName })),
+    report: async (_pub, start, end) => {
+      const out = [{ header: { localizationSettings: { currencyCode: 'USD' } } }];
+      for (let t = Date.parse(`${start}T00:00:00Z`); t <= Date.parse(`${end}T00:00:00Z`); t += 86400000) {
+        const d = new Date(t);
+        const key = d.toISOString().slice(0, 10).replaceAll('-', '');
+        for (const [i, a] of apps.entries()) {
+          const n = (d.getUTCDate() * 37 + d.getUTCMonth() * 11 + i * 5) % 17;
+          if (n === 0) continue;
+          const shown = (30 + n * 7) * a.scale;
+          const micros = Math.round(shown * (600 + (n % 5) * 120));
+          out.push({
+            row: {
+              dimensionValues: { DATE: { value: key }, APP: { value: a.appId } },
+              metricValues: { ESTIMATED_EARNINGS: { microsValue: String(micros) }, IMPRESSIONS: int(shown), CLICKS: int(n % 4), AD_REQUESTS: int(shown + 9), MATCHED_REQUESTS: int(shown + 3) },
+            },
+          });
+        }
+      }
+      out.push({ footer: { matchingRowCount: String(out.length - 1) } });
+      return out;
+    },
+  };
+}
+
 /** 예시 아이콘: 첫 예시 앱만 그림이 있고, 나머지는 화면이 이름 첫 글자로 대신한다 */
 export function demoIcon(pkg) {
   return pkg === 'com.example.demoapp' ? '/icons/icon-192.png' : '';

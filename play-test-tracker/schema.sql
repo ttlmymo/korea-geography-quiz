@@ -141,3 +141,16 @@ CREATE TABLE IF NOT EXISTS revenue_monthly (
   net REAL NOT NULL DEFAULT 0,
   PRIMARY KEY (package_name, month, currency)
 );
+
+-- 애드몹 광고 예상 수입(앱별·일별, 애드몹 계정 통화). 패키지 이름은 애드몹 앱의 스토어 연결로 찾는다
+CREATE TABLE IF NOT EXISTS admob_daily (
+  package_name TEXT NOT NULL,
+  date TEXT NOT NULL,
+  currency TEXT NOT NULL,
+  earnings REAL NOT NULL DEFAULT 0,
+  impressions INTEGER NOT NULL DEFAULT 0,
+  clicks INTEGER NOT NULL DEFAULT 0,
+  requests INTEGER NOT NULL DEFAULT 0,
+  matched INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (package_name, date)
+);

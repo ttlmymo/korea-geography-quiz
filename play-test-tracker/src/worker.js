@@ -7,7 +7,8 @@
 
 import { verifyIdToken, serviceAccountToken, b64url } from './google.js';
 import * as play from './play.js';
-import { makeDemoWorkspace, demoRevenueSource, demoIcon } from './demo.js';
+import { makeDemoWorkspace, demoRevenueSource, demoAdmobSource, demoIcon } from './demo.js';
+import { admobConfigured, admobAccessToken, admobSource, syncAdmob } from './admob.js';
 import { gcsSource, syncRevenue, revenueForApp, revenueSummary, getMeta, setMeta } from './revenue.js';
 import { pickRelease, compareTesters } from '../public/js/progress.js';
 
@@ -520,6 +521,22 @@ export async function runRevenueSync(env) {
   }
 }
 
+/** 애드몹 광고 수입을 새로 받는다. 실패하면 오류를 상태에 적고 던진다. */
+export async function runAdmobSync(env) {
+  if (!admobConfigured(env)) return { skipped: true };
+  await setMeta(env.DB, 'admob_tried_at', nowIso());
+  try {
+    const source = env.PLAY_SOURCE === 'demo' ? demoAdmobSource() : admobSource(await admobAccessToken(env));
+    const r = await syncAdmob(env.DB, source);
+    await setMeta(env.DB, 'admob_synced_at', nowIso());
+    await setMeta(env.DB, 'admob_error', '');
+    return r;
+  } catch (e) {
+    await setMeta(env.DB, 'admob_error', e.message);
+    throw e;
+  }
+}
+
 async function revenueStatus(env) {
   return {
     configured: revenueConfigured(env),
@@ -527,6 +544,11 @@ async function revenueStatus(env) {
     triedAt: (await getMeta(env.DB, 'revenue_tried_at')) || '',
     error: (await getMeta(env.DB, 'revenue_error')) || '',
     pending: Number((await getMeta(env.DB, 'revenue_pending')) || 0),
+    admob: {
+      configured: admobConfigured(env),
+      syncedAt: (await getMeta(env.DB, 'admob_synced_at')) || '',
+      error: (await getMeta(env.DB, 'admob_error')) || '',
+    },
   };
 }
 
@@ -603,14 +625,13 @@ async function handleApi(req, env) {
   }
   if (path === '/revenue/sync' && method === 'POST') {
     requireOwner(me);
-    if (!revenueConfigured(env)) throw new HttpError(400, '재무 보고서 버킷(PLAY_REPORTS_BUCKET)이 설정되지 않았어요. 안내서의 \'수입 보기 설정\'을 따라 주세요.');
-    const tried = Date.parse((await getMeta(env.DB, 'revenue_tried_at')) || 0) || 0;
+    if (!revenueConfigured(env) && !admobConfigured(env)) throw new HttpError(400, '재무 보고서 버킷(PLAY_REPORTS_BUCKET)이 설정되지 않았어요. 안내서의 \'수입 보기 설정\'을 따라 주세요.');
+    const triedAt = async (key) => Date.parse((await getMeta(env.DB, key)) || 0) || 0;
+    const tried = Math.max(await triedAt('revenue_tried_at'), await triedAt('admob_tried_at'));
     if (Date.now() - tried < REVENUE_GAP_MS) return json({ ...(await revenueStatus(env)), throttled: true });
-    try {
-      await runRevenueSync(env);
-    } catch {
-      /* 오류는 상태에 적혀 있다 */
-    }
+    // 재무 보고서와 애드몹은 따로 받는다. 한쪽이 실패해도 다른 쪽은 받고, 오류는 상태에 적혀 있다
+    await runRevenueSync(env).catch(() => {});
+    await runAdmobSync(env).catch(() => {});
     return json(await revenueStatus(env));
   }
 
@@ -638,6 +659,7 @@ async function handleApi(req, env) {
     if (env.PLAY_SOURCE === 'demo') await seedDemoManual(env, pkg, me);
     await refreshApp(env, pkg, { force: true });
     if (!(await getMeta(env.DB, 'revenue_synced_at'))) await runRevenueSync(env).catch(() => {});
+    if (!(await getMeta(env.DB, 'admob_synced_at'))) await runAdmobSync(env).catch(() => {});
     return json(await appDetail(env, pkg, me));
   }
 
@@ -659,6 +681,11 @@ async function handleApi(req, env) {
     }
     if (sub === '/revenue' && method === 'GET') {
       requireRevenue(me);
+      // 애드몹을 한 번도 받지 못했으면 처음 한 번은 여기서 받는다(2분에 한 번까지)
+      if (admobConfigured(env) && !(await getMeta(env.DB, 'admob_synced_at'))) {
+        const tried = Date.parse((await getMeta(env.DB, 'admob_tried_at')) || 0) || 0;
+        if (Date.now() - tried >= REVENUE_GAP_MS) await runAdmobSync(env).catch(() => {});
+      }
       return json({ ...(await revenueForApp(env.DB, pkg, url.searchParams.get('month'))), status: await revenueStatus(env) });
     }
     if (sub === '/refresh' && method === 'POST') {
@@ -751,6 +778,7 @@ export async function refreshAll(env) {
   const apps = (await env.DB.prepare('SELECT package_name FROM apps').all()).results;
   for (const a of apps) await refreshApp(env, a.package_name, { force: true });
   await runRevenueSync(env).catch((e) => console.error('수입 동기화 실패:', e.message));
+  await runAdmobSync(env).catch((e) => console.error('애드몹 동기화 실패:', e.message));
   // 오래된 로그인·실패 기록 정리
   await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(nowIso()).run();
   await env.DB.prepare('DELETE FROM join_failures WHERE at < ?').bind(new Date(Date.now() - 86400000).toISOString()).run();
