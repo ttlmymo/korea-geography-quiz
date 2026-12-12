@@ -83,6 +83,32 @@ function setFlash(text, tone = 'info') {
   }, 6000);
 }
 
+/** 브라우저 confirm() 대신 앱 안에 그리는 확인 창(체험판·앱 안 웹뷰에서도 동작) */
+function ask(text, okLabel = '확인') {
+  return new Promise((resolve) => {
+    const back = document.createElement('div');
+    back.className = 'modal';
+    back.innerHTML = `<div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="ask-text">
+      <p id="ask-text">${esc(text)}</p>
+      <div class="row end"><button class="btn" data-a="no">취소</button><button class="btn primary" data-a="yes">${esc(okLabel)}</button></div>
+    </div>`;
+    const done = (ok) => {
+      back.remove();
+      document.removeEventListener('keydown', onKey);
+      resolve(ok);
+    };
+    const onKey = (e) => e.key === 'Escape' && done(false);
+    back.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-a]')?.dataset.a;
+      if (a) done(a === 'yes');
+      else if (e.target === back) done(false);
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.append(back);
+    back.querySelector('[data-a="yes"]').focus();
+  });
+}
+
 // ───────── 서버 부르기 ─────────
 async function api(path, { method = 'GET', body } = {}) {
   const res = await fetch(`/api${path}`, {
@@ -317,11 +343,15 @@ function viewNotReady() {
 
 function viewLogin() {
   const dev = S.config?.devLogin
-    ? `<form data-form="dev-login" class="dev">
-        <p class="hint">내 컴퓨터 시험용 로그인(배포한 서버에서는 보이지 않아요)</p>
-        <input name="email" type="email" placeholder="owner@example.com" required>
-        <button class="btn">이 이메일로 들어가기</button>
-      </form>`
+    ? `<div class="dev">
+        <p class="hint">시험용 로그인이에요. 배포한 서버에서는 보이지 않아요.</p>
+        ${S.config.devOwner ? `<button class="btn primary wide" data-act="dev-owner">주인(${esc(S.config.devOwner)})으로 들어가기</button>` : ''}
+        <form data-form="dev-login">
+          <p class="hint">다른 이메일로 들어가면 초대받은 개발자처럼 초대 코드를 넣는 화면이 나와요.</p>
+          <input name="email" type="email" placeholder="dev@example.com" required>
+          <button class="btn">이 이메일로 들어가기</button>
+        </form>
+      </div>`
     : '';
   return `<div class="center narrow">
     <span class="logo big" aria-hidden="true"></span>
@@ -852,6 +882,7 @@ $root.addEventListener('click', (ev) => {
   const act = el.dataset.act;
   const id = el.dataset.id;
   const actions = {
+    'dev-owner': () => signIn({ devEmail: S.config.devOwner }),
     'other-account': () => {
       S.pendingEmail = '';
       S.credential = null;
@@ -900,13 +931,13 @@ $root.addEventListener('click', (ev) => {
       run(async () => {
         S.detail = await api(`${pkgPath()}/testers/${id}`, { method: 'PATCH', body: { leftDate: '' } });
       }),
-    'tester-del': () =>
-      confirm('이 테스터 기록을 지울까요?') &&
+    'tester-del': async () =>
+      (await ask('이 테스터 기록을 지울까요?', '지우기')) &&
       run(async () => {
         S.detail = await api(`${pkgPath()}/testers/${id}`, { method: 'DELETE' });
       }),
-    'note-del': () =>
-      confirm('이 메모를 지울까요?') &&
+    'note-del': async () =>
+      (await ask('이 메모를 지울까요?', '지우기')) &&
       run(async () => {
         S.detail = await api(`${pkgPath()}/notes/${id}`, { method: 'DELETE' });
       }),
@@ -928,8 +959,8 @@ $root.addEventListener('click', (ev) => {
         S.team = await api(`/invites/${encodeURIComponent(el.dataset.code)}`, { method: 'DELETE' });
         if (S.newInvite?.code === el.dataset.code) S.newInvite = null;
       }),
-    'remove-member': () =>
-      confirm(`${el.dataset.email} 님을 팀에서 내보낼까요? 바로 로그아웃되고 다시 들어오려면 새 초대 코드가 필요해요.`) &&
+    'remove-member': async () =>
+      (await ask(`${el.dataset.email} 님을 팀에서 내보낼까요? 바로 로그아웃되고 다시 들어오려면 새 초대 코드가 필요해요.`, '내보내기')) &&
       run(async () => {
         S.team = await api(`/members/${encodeURIComponent(el.dataset.email)}`, { method: 'DELETE' });
       }),
@@ -1051,6 +1082,6 @@ window.addEventListener('hashchange', () => {
   await loadRoute();
 })();
 
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !window.PTT_TRIAL) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }

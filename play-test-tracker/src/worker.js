@@ -451,6 +451,7 @@ async function handleApi(req, env) {
     return json({
       clientId: env.GOOGLE_CLIENT_ID || '',
       devLogin: devLoginAllowed(env, url),
+      ...(devLoginAllowed(env, url) ? { devOwner: ownerEmail(env) } : {}),
       ready: !!(env.GOOGLE_CLIENT_ID || devLoginAllowed(env, url)) && !!ownerEmail(env),
     });
   }
