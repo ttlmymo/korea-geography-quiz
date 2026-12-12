@@ -1118,8 +1118,16 @@ window.addEventListener('hashchange', () => {
   let startY = null;
   let startX = 0;
   let pull = 0;
+  let below = []; // 머리줄 아래 내용: 당기는 만큼 내려서 머리줄과 내용 사이에 아이콘 자리를 만든다
+  const shift = (px, animate) => {
+    for (const n of below) {
+      n.style.transition = animate ? 'transform .2s' : 'none';
+      n.style.transform = px ? `translateY(${px}px)` : '';
+    }
+  };
   const reset = () => {
     startY = null;
+    if (pull) shift(0, true);
     pull = 0;
     el.classList.remove('pulling', 'ready');
     el.style.transform = '';
@@ -1128,9 +1136,14 @@ window.addEventListener('hashchange', () => {
     'touchstart',
     (e) => {
       if (e.touches.length !== 1 || window.scrollY > 0 || el.classList.contains('loading')) return;
-      if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (e.target.closest('input, textarea, select, [contenteditable], .modal')) return;
       startY = e.touches[0].clientY;
       startX = e.touches[0].clientX;
+      // 머리줄(테트라이더스)은 그대로 두고, 아이콘은 머리줄 밑에서 나온다(머리줄이 없는 로그인 화면은 맨 위에서)
+      const top = $root.querySelector('.top');
+      below = top ? [...$root.children].filter((n) => n !== top) : [];
+      el.classList.toggle('under-header', !!top);
+      el.style.top = top ? `${top.getBoundingClientRect().bottom - 40}px` : '';
     },
     { passive: true },
   );
@@ -1144,6 +1157,7 @@ window.addEventListener('hashchange', () => {
       el.classList.add('pulling');
       el.classList.toggle('ready', pull >= TRIGGER);
       el.style.transform = `translate(-50%, ${pull}px) rotate(${pull * 3}deg)`;
+      shift(pull, false);
     },
     { passive: true },
   );
@@ -1153,6 +1167,7 @@ window.addEventListener('hashchange', () => {
       startY = null;
       el.classList.add('loading');
       el.style.transform = `translate(-50%, ${TRIGGER}px)`;
+      shift(TRIGGER, true);
       location.reload();
     } else reset();
   });
