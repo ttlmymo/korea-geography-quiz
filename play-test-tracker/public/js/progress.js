@@ -1,5 +1,16 @@
 // 날짜 계산과 '비공개 테스트 N명·M일' 조건 진행도 계산. 화면과 떼어 두어 node --test 로 시험한다.
 
+const nameOrder = new Intl.Collator('ko', { numeric: true });
+
+/** 테스터 기록 순서: 참여 중인 사람 먼저 → 참여 날짜 → 이름(숫자는 크기대로: 테스터 2 → 테스터 10) */
+export function compareTesters(a, b) {
+  return (
+    (a.leftDate ? 1 : 0) - (b.leftDate ? 1 : 0) ||
+    (a.optedInDate || '').localeCompare(b.optedInDate || '') ||
+    nameOrder.compare(a.name || a.email || '', b.name || b.email || '')
+  );
+}
+
 /** 오늘 날짜(기기 현지 시각)를 YYYY-MM-DD 로 */
 export function todayStr(now = new Date()) {
   const y = now.getFullYear();
@@ -58,4 +69,29 @@ export function testerDays(t, today = todayStr()) {
   if (!t.optedInDate) return 0;
   const end = t.leftDate || today;
   return Math.max(0, diffDays(t.optedInDate, end));
+}
+
+/** 트랙 단계 순서: 내부 테스트 → 비공개 테스트(직접 만든 트랙 포함) → 공개 테스트 → 프로덕션 */
+export const trackOrder = (t) => ({ internal: 0, alpha: 1, beta: 3, production: 4 })[t] ?? 2;
+
+const maxCode = (r) => Math.max(-1, ...(r.versionCodes || []).map(Number).filter(Number.isFinite));
+
+/**
+ * 트랙 하나에서 대표로 보여 줄 출시.
+ * 실제로 나가 있는 것(초안이 아닌 것) 가운데 버전 코드가 가장 큰 것, 없으면 초안 가운데 가장 큰 것.
+ */
+export function pickRelease(releases) {
+  const list = releases || [];
+  const best = (rs) => rs.reduce((a, r) => (a && maxCode(a) > maxCode(r) ? a : r), null);
+  return best(list.filter((r) => r.status !== 'draft')) || best(list);
+}
+
+/**
+ * 앱이 지금 있는 단계(트랙 하나).
+ * tracks: [{ track, status, ... }] — 트랙마다 대표 출시 하나.
+ * 초안이 아닌 출시가 있는 트랙 가운데 가장 높은 단계. 모두 초안이면 가장 높은 단계의 초안.
+ */
+export function currentStage(tracks) {
+  const sorted = (tracks || []).slice().sort((a, b) => trackOrder(b.track) - trackOrder(a.track));
+  return sorted.find((t) => t.status !== 'draft') || sorted[0] || null;
 }

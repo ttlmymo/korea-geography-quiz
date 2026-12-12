@@ -184,3 +184,8 @@ export function demoRevenueSource(now = new Date()) {
     read: async (name) => texts.get(name),
   };
 }
+
+/** 예시 아이콘: 첫 예시 앱만 그림이 있고, 나머지는 화면이 이름 첫 글자로 대신한다 */
+export function demoIcon(pkg) {
+  return pkg === 'com.example.demoapp' ? '/icons/icon-192.png' : '';
+}

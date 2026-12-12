@@ -1,5 +1,5 @@
 // 테스트 현황판 화면. 모든 데이터는 서버(/api)에서 받고, 로그인한 팀원만 볼 수 있다.
-import { closedTestProgress, testerDays, todayStr } from './progress.js';
+import { closedTestProgress, todayStr, trackOrder as TRACK_ORDER, currentStage } from './progress.js';
 
 const $root = document.getElementById('app');
 
@@ -57,7 +57,6 @@ const pct = (x, digits = 2) => (x == null || Number.isNaN(x) ? '–' : `${(x * 1
 
 const TRACK_LABEL = { production: '프로덕션', beta: '공개 테스트', alpha: '비공개 테스트', internal: '내부 테스트' };
 const trackLabel = (t) => TRACK_LABEL[t] || `비공개 테스트 · ${t}`;
-const TRACK_ORDER = (t) => ({ internal: 0, alpha: 1, beta: 3, production: 4 })[t] ?? 2;
 
 const STATUS = {
   completed: ['출시됨', 'ok'],
@@ -148,7 +147,7 @@ async function run(fn) {
 // ───────── 길 ─────────
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
-  if (parts[0] === 'app' && parts[1]) return { name: 'app', pkg: parts[1], tab: parts[2] || 'summary' };
+  if (parts[0] === 'app' && parts[1]) return { name: 'app', pkg: parts[1], tab: TABS.some(([id]) => id === parts[2]) ? parts[2] : 'summary' }; // 없는 탭(예전 테스터 탭 등)은 요약으로
   if (parts[0] === 'team') return { name: 'team' };
   if (parts[0] === 'me') return { name: 'me' };
   return { name: 'home' };
@@ -161,7 +160,14 @@ async function loadRoute() {
   const prev = lastRoute;
   lastRoute = r;
   try {
-    if (r.name === 'home') S.apps = (await api('/apps')).apps;
+    if (r.name === 'home') {
+      // 전에 받아 둔 목록으로 바로 그리고(처음이면 '불러오는 중'), 새 목록은 뒤에서 받아 바뀌었을 때만 다시 그린다
+      render();
+      const apps = (await api('/apps')).apps;
+      const same = JSON.stringify(apps) === JSON.stringify(S.apps);
+      S.apps = apps;
+      if (same) return;
+    }
     // 다른 앱이거나 다른 화면에서 들어왔을 때만 새로 받는다(탭만 바꿀 때는 그대로)
     if (r.name === 'app' && (prev?.name !== 'app' || S.detail?.app.packageName !== r.pkg)) {
       S.detail = null;
@@ -181,12 +187,38 @@ async function loadRoute() {
       S.revenue = null;
       S.revMonth = '';
     }
-    if (r.name === 'app' && r.tab === 'revenue' && S.me.canViewRevenue && !S.revenue) await loadRevenue(r.pkg);
+    if (r.name === 'app') prefetchRevenue(r.pkg); // 기다리지 않는다: 수입 탭은 받는 동안 '불러오는 중'
     if (r.name === 'team' && S.me.role === 'owner') S.team = await api('/team');
   } catch (e) {
     setFlash(e.message, 'bad');
   }
   render();
+}
+
+// 앱 화면에 들어오면 수입 자료를 뒤에서 미리 받아 둔다(수입 탭으로 넘어갈 때 기다리지 않게)
+let revenueJob = null;
+function prefetchRevenue(pkg) {
+  if (!S.me?.canViewRevenue || S.revenue || revenueJob?.pkg === pkg) return;
+  const job = { pkg };
+  revenueJob = job;
+  const q = S.revMonth ? `?month=${encodeURIComponent(S.revMonth)}` : '';
+  const onRevenueTab = () => route().name === 'app' && route().tab === 'revenue';
+  api(`/apps/${encodeURIComponent(pkg)}/revenue${q}`)
+    .then((rv) => {
+      if (revenueJob !== job || S.detail?.app.packageName !== pkg) return; // 그사이 다른 앱으로 갔으면 버린다
+      S.revenue = rv;
+      S.revMonth = rv.month;
+      if (onRevenueTab()) render();
+    })
+    .catch((e) => {
+      if (revenueJob === job && onRevenueTab()) {
+        setFlash(e.message, 'bad');
+        render();
+      }
+    })
+    .finally(() => {
+      if (revenueJob === job) revenueJob = null;
+    });
 }
 
 async function loadRevenue(pkg) {
@@ -240,15 +272,30 @@ function signIn(who) {
 }
 
 // ───────── 화면 조각 ─────────
+// 해·달 스위치(오른쪽 위). 달 쪽이면 어두운 화면.
+function themeToggle() {
+  const dark = document.documentElement.dataset.theme !== 'light';
+  return `<button type="button" class="theme-toggle" role="switch" aria-checked="${dark}" aria-label="어두운 화면" title="밝은 화면 · 어두운 화면 바꾸기" data-act="theme">
+    <svg class="tt-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <svg class="tt-moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg>
+  </button>`;
+}
+
 function header(title, { back } = {}) {
   const owner = S.me?.role === 'owner';
+  const here = location.hash.replace(/^#\/?/, '').split('/')[0];
+  const navBtn = (to, label) => `<a class="nav-btn" href="#/${to}"${here === to ? ' aria-current="page"' : ''}>${label}</a>`;
   return `
   <header class="top">
-    ${back ? `<a class="icon-btn" href="${back}" aria-label="뒤로">‹</a>` : '<span class="logo" aria-hidden="true"></span>'}
-    <h1>${esc(title)}</h1>
+    ${
+      back
+        ? `<a class="icon-btn" href="${back}" aria-label="뒤로">‹</a><h1>${esc(title)}</h1>`
+        : `<h1 class="brand-title"><span class="brand" aria-hidden="true"></span><span class="sr-only">${esc(title)}</span></h1>`
+    }
     <nav>
-      ${owner ? '<a class="link" href="#/team">팀</a>' : ''}
-      <a class="link" href="#/me">내 계정</a>
+      ${owner ? navBtn('team', '팀') : ''}
+      ${navBtn('me', '내 계정')}
+      ${themeToggle()}
     </nav>
   </header>`;
 }
@@ -258,14 +305,14 @@ function flashBar() {
   return `<div class="flash ${S.flash.tone}" role="status">${esc(S.flash.text)}</div>`;
 }
 
-function progressCard(rule, testers, { compact = false, pkg } = {}) {
+function progressCard(rule, testers, { compact = false } = {}) {
   const p = closedTestProgress(testers, rule);
   const testerPct = Math.min(100, (p.count / p.required) * 100);
   const dayPct = Math.min(100, (p.daysDone / p.days) * 100);
   let headline;
   if (p.ready) headline = `<b class="ok-text">조건 채움</b> · ${fmtDate(p.eligibleDate)}부터 프로덕션 신청 가능`;
   else if (p.need > 0) headline = `테스터 <b>${p.need}명</b> 더 필요`;
-  else headline = `<b>${p.daysLeft}일</b> 남음 · ${fmtDate(p.eligibleDate)}에 채워져요`;
+  else headline = `<b>${p.daysLeft}일</b> 남음 · ${fmtDate(p.eligibleDate)} 완료 예상`;
   if (compact) {
     return `<div class="mini-progress">
       <div class="bar"><i style="width:${p.need > 0 ? testerPct : dayPct}%"></i></div>
@@ -280,7 +327,7 @@ function progressCard(rule, testers, { compact = false, pkg } = {}) {
     <div class="bar"><i style="width:${testerPct}%"></i></div>
     <div class="meter"><span>${p.since ? `${fmtDate(p.since)}부터` : '인원이 차면 세기 시작'}</span><b>${p.daysDone} / ${p.days}일</b></div>
     <div class="bar"><i style="width:${dayPct}%"></i></div>
-    <p class="hint">팀이 <a href="#/app/${encodeURIComponent(pkg)}/testers">테스터</a>에 기록한 참여 날짜로 계산한 예상이에요. 공식 값은 Play Console 대시보드에서 확인해 주세요.</p>
+    <p class="hint">Play Console 대시보드 숫자에 맞춘 참여 날짜로 계산한 예상이에요. 공식 값은 Play Console 대시보드에서 확인해 주세요.</p>
   </section>`;
 }
 
@@ -322,17 +369,26 @@ function chart(rows, key, sub, limit, label) {
   </figure>`;
 }
 
+// 홈 카드의 수입 줄. 기록이 없어도 '매출 – · 실수령 –'으로 늘 보인다(수입을 볼 수 있는 사람에게만 rv 가 온다)
+// 카드의 앱 아이콘. 없거나 못 불러오면 이름 첫 글자
+function appIcon(a) {
+  const letter = esc([...(a.displayName || a.packageName)][0] || '?');
+  return a.iconUrl
+    ? `<span class="app-icon"><img src="${esc(a.iconUrl)}" alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer" data-letter="${letter}" onerror="this.parentNode.textContent=this.dataset.letter"></span>`
+    : `<span class="app-icon" aria-hidden="true">${letter}</span>`;
+}
+
 function revenueLine(rv) {
-  if (!rv || (!rv.sales.length && !rv.earnings.length)) return '';
+  if (!rv) return '';
   const parts = [];
   if (rv.sales.length) {
     const top = rv.sales[0];
     parts.push(`<span>${monthLabel(rv.salesMonth)} 매출 <b>${money(top.net, top.currency)}</b>${rv.sales.length > 1 ? ` <small class="muted">외 ${rv.sales.length - 1}개 통화</small>` : ''}</span>`);
-  }
+  } else parts.push('<span>매출 <b>–</b></span>');
   if (rv.earnings.length) {
     const top = rv.earnings[0];
     parts.push(`<span>${monthLabel(rv.earningsMonth)} 실수령 <b>${money(top.net, top.currency)}</b></span>`);
-  }
+  } else parts.push('<span>실수령 <b>–</b></span>');
   return `<div class="stats revenue-line">${parts.join('')}</div>`;
 }
 
@@ -346,9 +402,8 @@ function viewLoading() {
 }
 
 function viewNotReady() {
-  return `<div class="center narrow">
-    <span class="logo big" aria-hidden="true"></span>
-    <h1>테스트 현황판</h1>
+  return `<div class="center narrow login">
+    <h1 class="brand-title"><span class="brand big" aria-hidden="true"></span><span class="sr-only">테스트 현황판</span></h1>
     <p>서버 설정이 아직 끝나지 않았어요. 주인이 OWNER_EMAIL 과 GOOGLE_CLIENT_ID 를 넣어야 해요.</p>
   </div>`;
 }
@@ -365,13 +420,14 @@ function viewLogin() {
         </form>
       </div>`
     : '';
-  return `<div class="center narrow">
-    <span class="logo big" aria-hidden="true"></span>
-    <h1>테스트 현황판</h1>
-    <p>Play Console 에 올린 앱의 테스트 진행 상황을 팀이 함께 봐요.<br>초대받은 사람만 들어올 수 있어요.</p>
-    ${flashBar()}
-    <div id="gbtn" class="gbtn"></div>
-    ${dev}
+  // 배치는 styles.css 의 '로그인 첫 화면' (사장님이 편집기에서 정한 값)
+  return `<div class="login-stage">
+    <h1 class="sr-only">테스트 현황판</h1>
+    <span class="ll ll-icon" aria-hidden="true"></span>
+    <span class="ll ll-word" aria-hidden="true"></span>
+    <img class="ll ll-photo" src="/img/login-moto.webp" alt="" width="1279" height="768" decoding="async">
+    <div id="gbtn" class="ll ll-gbtn"></div>
+    <div class="ll ll-below">${flashBar()}${dev}</div>
   </div>`;
 }
 
@@ -400,13 +456,13 @@ function viewHome() {
     list = apps
       .map((a) => {
         const s = a.summary;
-        const tracks = s.tracks
-          .sort((x, y) => TRACK_ORDER(x.track) - TRACK_ORDER(y.track))
-          .map((t) => `<li><span>${esc(trackLabel(t.track))}</span> <b>${esc(t.name)}</b> ${statusChip(t.status, t.userFraction)}</li>`)
-          .join('');
+        // 카드에는 앱이 지금 있는 단계 한 줄만. 프로덕션에 나간 앱은 비공개 테스트 진행 막대도 뺀다.
+        const stage = currentStage(s.tracks);
+        const inProduction = stage?.track === 'production' && stage.status !== 'draft';
+        const tracks = stage ? `<li><span>${esc(trackLabel(stage.track))}</span> <b>${esc(stage.name)}</b> ${statusChip(stage.status, stage.userFraction)}</li>` : '';
         return `<a class="card app-card" href="#/app/${encodeURIComponent(a.packageName)}/summary">
-          <div class="app-title"><h2>${esc(a.displayName)}</h2><small>${esc(a.packageName)}</small></div>
-          ${progressCard(a.rule, a.testers, { compact: true })}
+          <div class="app-title">${appIcon(a)}<div><h2>${esc(a.displayName)}</h2><small>${esc(a.packageName)}</small></div></div>
+          ${inProduction ? '' : progressCard(a.rule, a.testers, { compact: true })}
           ${tracks ? `<ul class="track-mini">${tracks}</ul>` : ''}
           <div class="stats">
             <span>크래시 <b class="${s.crashRate > CRASH_LIMIT ? 'bad-text' : ''}">${pct(s.crashRate)}</b></span>
@@ -421,7 +477,7 @@ function viewHome() {
 
   const add = owner
     ? `<section class="card">
-        <h2>앱 등록 <small>주인만</small></h2>
+        <h2>앱 등록</h2>
         <button class="btn" data-act="load-play-apps" ${S.busy ? 'disabled' : ''}>Play Console 에서 앱 목록 불러오기</button>
         ${
           S.playApps
@@ -436,12 +492,6 @@ function viewHome() {
               }</ul>`
             : ''
         }
-        <form data-form="add-app" class="row">
-          <input name="packageName" placeholder="패키지 이름" aria-describedby="pkg-hint" required>
-          <input name="displayName" placeholder="표시 이름(선택)">
-          <button class="btn">직접 등록</button>
-        </form>
-        <p class="hint" id="pkg-hint">패키지 이름 예: com.example.app</p>
       </section>`
     : '';
 
@@ -451,11 +501,13 @@ function viewHome() {
 const TABS = [
   ['summary', '요약'],
   ['tracks', '트랙'],
-  ['testers', '테스터'],
   ['vitals', '안정성'],
   ['reviews', '리뷰'],
   ['revenue', '수입'],
 ];
+
+/** 이 사람에게 보이는 탭(수입은 허락받은 사람만) */
+const visibleTabs = () => TABS.filter(([id]) => id !== 'revenue' || S.me?.canViewRevenue);
 
 function viewApp(r) {
   const d = S.detail;
@@ -463,10 +515,10 @@ function viewApp(r) {
   if (!d) return `${header('불러오는 중', { back: '#/' })}${flashBar()}${viewLoading()}`;
   const pkgEnc = encodeURIComponent(d.app.packageName);
   const fetched = ['tracks', 'reviews', 'vitals'].map((k) => d.play?.[k]?.fetchedAt).filter(Boolean).sort().pop();
-  const tabs = TABS.filter(([id]) => id !== 'revenue' || S.me.canViewRevenue).map(
+  const tabs = visibleTabs().map(
     ([id, label]) => `<a href="#/app/${pkgEnc}/${id}" class="${r.tab === id ? 'on' : ''}" ${r.tab === id ? 'aria-current="page"' : ''}>${label}</a>`,
   ).join('');
-  const body = { summary: tabSummary, tracks: tabTracks, testers: tabTesters, vitals: tabVitals, reviews: tabReviews, revenue: tabRevenue }[r.tab] || tabSummary;
+  const body = { summary: tabSummary, tracks: tabTracks, vitals: tabVitals, reviews: tabReviews, revenue: tabRevenue }[r.tab] || tabSummary;
   return `${header(d.app.displayName, { back: '#/' })}
   <div class="subbar">
     <small>${esc(d.app.packageName)} · ${fetched ? `${fmtTime(fetched)} 기준` : '아직 가져오지 않았어요'}</small>
@@ -475,6 +527,26 @@ function viewApp(r) {
   <nav class="tabs">${tabs}</nav>
   ${flashBar()}
   <main class="wrap">${body(d)}</main>`;
+}
+
+/** 요약 탭의 수입 칸: 가장 최근 달 매출(판매 보고서)과 가장 최근 실수령(수익 보고서) */
+function summaryRevenue(d) {
+  const rv = d.revenue;
+  if (!rv || !S.me.canViewRevenue) return '';
+  const more = (list) => (list.length > 1 ? `<small class="muted">외 ${list.length - 1}개 통화</small>` : '');
+  const box = (label, list) =>
+    list.length ? `<div><span>${label}</span><b>${money(list[0].net, list[0].currency)}</b>${more(list)}</div>` : `<div><span>${label}</span><b>–</b></div>`;
+  const body =
+    rv.sales.length || rv.earnings.length
+      ? `<div class="big-stats two">
+          ${box(rv.salesMonth ? `${monthLabel(rv.salesMonth)} 매출` : '매출', rv.sales)}
+          ${box(rv.earningsMonth ? `${monthLabel(rv.earningsMonth)} 실수령` : '실수령', rv.earnings)}
+        </div>`
+      : '<p class="empty">아직 수입 기록이 없어요.</p>';
+  return `<section class="card">
+    <h2>수입 <small><a href="#/app/${encodeURIComponent(d.app.packageName)}/revenue">자세히</a></small></h2>
+    ${body}
+  </section>`;
 }
 
 function tabSummary(d) {
@@ -492,12 +564,13 @@ function tabSummary(d) {
   const reviews = d.play.reviews?.data || [];
   const avg = reviews.length ? (reviews.reduce((s, x) => s + x.stars, 0) / reviews.length).toFixed(1) : '–';
   return `
-  ${progressCard(d.app.rule, d.testers, { pkg: d.app.packageName })}
+  ${progressCard(d.app.rule, d.testers)}
   <section class="card">
     <h2>트랙</h2>
     ${playError(d.play, 'tracks')}
     ${tracks ? `<ul class="kv">${tracks}</ul>` : '<p class="empty">트랙 정보가 아직 없어요.</p>'}
   </section>
+  ${summaryRevenue(d)}
   <section class="card">
     <h2>안정성 <small>최근 하루, 사용자 인식 기준</small></h2>
     ${playError(d.play, 'vitals')}
@@ -508,11 +581,10 @@ function tabSummary(d) {
     </div>
   </section>
   <section class="card">
-    <h2>리뷰·의견</h2>
-    <div class="big-stats">
+    <h2>리뷰</h2>
+    <div class="big-stats two">
       <div><span>쌓인 리뷰</span><b>${reviews.length}</b></div>
       <div><span>평균 별점</span><b>${avg}</b></div>
-      <div><span>팀 메모</span><b>${d.notes.length}</b></div>
     </div>
   </section>`;
 }
@@ -550,57 +622,6 @@ function tabTracks(d) {
   );
 }
 
-function tabTesters(d) {
-  const today = todayStr();
-  const rows = d.testers
-    .slice()
-    .sort((a, b) => (a.leftDate ? 1 : 0) - (b.leftDate ? 1 : 0) || a.optedInDate.localeCompare(b.optedInDate))
-    .map(
-      (t) => `<li class="tester ${t.leftDate ? 'left' : ''}">
-        <div class="who"><b>${esc(t.name || t.email)}</b>${t.name && t.email ? `<small>${esc(t.email)}</small>` : ''}</div>
-        <span class="days">${t.leftDate ? `${fmtDate(t.leftDate)} 나감` : `${testerDays(t, today)}일째`}</span>
-        <label class="date">참여 <input type="date" value="${esc(t.optedInDate)}" max="${today}" data-change="tester-date" data-id="${esc(t.id)}" aria-label="${esc(t.name || t.email)} 참여 날짜"></label>
-        <span class="actions">
-          ${t.leftDate ? `<button class="btn small" data-act="tester-back" data-id="${esc(t.id)}">복귀</button>` : `<button class="btn small" data-act="tester-left" data-id="${esc(t.id)}">나감</button>`}
-          <button class="btn small ghost" data-act="tester-del" data-id="${esc(t.id)}" aria-label="${esc(t.name || t.email)} 기록 삭제">삭제</button>
-        </span>
-      </li>`,
-    )
-    .join('');
-  return `
-  ${progressCard(d.app.rule, d.testers, { pkg: d.app.packageName })}
-  <section class="card">
-    <h2>테스터 기록 <small>${d.testers.filter((t) => !t.leftDate).length}명 참여 중</small></h2>
-    <p class="hint">Play Console API 는 테스터 한 명 한 명의 참여 여부를 알려 주지 않아요. 테스터가 참여한 날과 나간 날을 팀이 같이 기록해 주세요.</p>
-    ${rows ? `<ul class="testers">${rows}</ul>` : '<p class="empty">기록된 테스터가 없어요.</p>'}
-  </section>
-  <section class="card">
-    <h2>테스터 추가</h2>
-    <form data-form="add-tester" class="row">
-      <input name="name" placeholder="이름">
-      <input name="email" type="email" placeholder="이메일">
-      <input name="optedInDate" type="date" value="${today}" max="${today}" required>
-      <button class="btn">추가</button>
-    </form>
-    <details>
-      <summary>여러 명 한꺼번에</summary>
-      <form data-form="bulk-testers">
-        <textarea name="lines" rows="5" placeholder="한 줄에 한 명: 이름, 이메일&#10;김하늘, sky@example.com&#10;tester2@example.com"></textarea>
-        <div class="row"><label>참여 날짜 <input name="optedInDate" type="date" value="${today}" max="${today}" required></label><button class="btn">모두 추가</button></div>
-      </form>
-    </details>
-  </section>
-  <section class="card">
-    <h2>조건 바꾸기</h2>
-    <form data-form="rule" class="row">
-      <label>테스터 <input name="required" type="number" min="1" max="1000" value="${d.app.rule.required}"> 명</label>
-      <label>기간 <input name="days" type="number" min="1" max="365" value="${d.app.rule.days}"> 일</label>
-      <button class="btn">저장</button>
-    </form>
-    <p class="hint">Google 정책이 바뀌면 여기서 숫자를 맞춰 주세요.</p>
-  </section>`;
-}
-
 function tabVitals(d) {
   const v = d.play.vitals?.data;
   const issues = (v?.issues || [])
@@ -626,33 +647,34 @@ function tabVitals(d) {
   </section>`;
 }
 
+const REPLY_MAX = 350; // Play 리뷰 답글 글자 수 한도
+
+// 리뷰 답글 쓰기·고치기 칸(주인만). 보내다 실패해도 쓰던 글은 S.replyDraft 에 남는다.
+function replyBox(rv) {
+  const draft = S.replyDraft?.id === rv.id ? S.replyDraft.text : null;
+  const text = draft ?? rv.reply ?? '';
+  return `<details class="reply-box"${draft != null ? ' open' : ''}>
+    <summary>${rv.reply ? '답글 고치기' : '답글 쓰기'}</summary>
+    <form data-form="review-reply" data-id="${esc(rv.id)}">
+      <textarea name="text" rows="3" maxlength="${REPLY_MAX}" required placeholder="Google Play 스토어에 공개되는 답글이에요">${esc(text)}</textarea>
+      <div class="row end"><small class="muted" data-count>${[...text].length} / ${REPLY_MAX}</small><button class="btn primary" ${S.busy ? 'disabled' : ''}>${rv.reply ? '답글 바꾸기' : '답글 보내기'}</button></div>
+    </form>
+  </details>`;
+}
+
 function tabReviews(d) {
-  const today = todayStr();
-  const notes = d.notes
-    .map(
-      (n) => `<li><div><b>${fmtDate(n.date)}</b> <small class="muted">${esc(n.author)}</small>
-        <button class="btn small ghost" data-act="note-del" data-id="${esc(n.id)}">삭제</button></div><p>${esc(n.text)}</p></li>`,
-    )
-    .join('');
+  const owner = S.me.role === 'owner';
   const reviews = (d.play.reviews?.data || [])
     .map(
       (rv) => `<li>
         <div>${stars(rv.stars)} <small class="muted">${esc(rv.author)} · ${fmtTime(rv.modified)}${rv.version ? ` · ${esc(rv.version)}` : ''}${rv.device ? ` · ${esc(rv.device)}` : ''}</small></div>
         <p>${esc(rv.text)}</p>
         ${rv.reply ? `<p class="reply">답글: ${esc(rv.reply)}</p>` : ''}
+        ${owner ? replyBox(rv) : ''}
       </li>`,
     )
     .join('');
   return `
-  <section class="card">
-    <h2>테스터 의견 메모</h2>
-    <p class="hint">비공개 테스트 의견(비공개 피드백)은 API 로 받을 수 없어요. 받은 의견을 팀이 여기에 적어 두세요.</p>
-    <form data-form="add-note">
-      <textarea name="text" rows="3" placeholder="누가, 무엇을 말했는지" required></textarea>
-      <div class="row"><input name="date" type="date" value="${today}" max="${today}" required><button class="btn">메모 남기기</button></div>
-    </form>
-    ${notes ? `<ul class="notes">${notes}</ul>` : ''}
-  </section>
   <section class="card">
     <h2>Play 리뷰 <small>${(d.play.reviews?.data || []).length}개</small></h2>
     ${playError(d.play, 'reviews')}
@@ -799,7 +821,8 @@ function viewTeam() {
   const inv = S.newInvite
     ? `<div class="invite-box">
         <p>이 코드를 개발자에게 전해 주세요. <b>${fmtTime(S.newInvite.expiresAt)}</b>까지 한 번만 쓸 수 있어요.${S.newInvite.forEmail ? `<br><b>${esc(S.newInvite.forEmail)}</b> 계정만 쓸 수 있어요.` : ''}
-        <br>들어오면 볼 수 있는 앱: ${(S.newInvite.apps || []).length ? S.newInvite.apps.map((p) => `<b>${esc(t.apps.find((a) => a.packageName === p)?.displayName || p)}</b>`).join(', ') : '<b>없음</b>(팀원 목록에서 나중에 고를 수 있어요)'}</p>
+        <br>들어오면 볼 수 있는 앱: ${(S.newInvite.apps || []).length ? S.newInvite.apps.map((p) => `<b>${esc(t.apps.find((a) => a.packageName === p)?.displayName || p)}</b>`).join(', ') : '<b>없음</b>'}
+        <br>수입 보기: <b>${S.newInvite.canViewRevenue ? '켬' : '끔'}</b></p>
         <div class="code">${esc(S.newInvite.code)}</div>
         <div class="row center-row">
           <button class="btn primary" data-act="copy-invite">복사</button>
@@ -808,43 +831,18 @@ function viewTeam() {
       </div>`
     : '';
   const appName = (pkg) => t.apps.find((a) => a.packageName === pkg)?.displayName || pkg;
-  const appChecks = (m) =>
-    t.apps.length
-      ? `<div class="app-checks" role="group" aria-label="${esc(m.name || m.email)} 님이 볼 수 있는 앱">${t.apps
-          .map(
-            (a) => `<label class="switch"><input type="checkbox" data-change="member-app" data-email="${esc(m.email)}" value="${esc(a.packageName)}" ${m.apps.includes(a.packageName) ? 'checked' : ''}> ${esc(a.displayName)}</label>`,
-          )
-          .join('')}</div>`
-      : '<small>등록된 앱이 없어요.</small>';
-  const members = t.members
-    .map(
-      (m) => `<li><span><b>${esc(m.name || m.email)}</b><small>${esc(m.email)} · ${fmtTime(m.joinedAt)} 들어옴</small>
-          <small class="sub-label">볼 수 있는 앱 ${m.apps.length} / ${t.apps.length}</small>
-          ${appChecks(m)}
-          <label class="switch"><input type="checkbox" data-change="member-revenue" data-email="${esc(m.email)}" ${m.canViewRevenue ? 'checked' : ''}> 수입 보기</label></span>
-        <button class="btn small ghost" data-act="remove-member" data-email="${esc(m.email)}">내보내기</button></li>`,
-    )
-    .join('');
   const STATUS_TXT = { active: ['쓸 수 있음', 'ok'], used: ['사용됨', 'muted'], expired: ['기한 지남', 'muted'] };
   const invites = t.invites
     .map((i) => {
       const [label, tone] = STATUS_TXT[i.status];
       return `<li><span><span class="code-line"><b class="mono">${esc(i.code)}</b> <span class="chip ${tone}">${label}</span></span>
         <small>${i.note ? `${esc(i.note)} · ` : ''}${i.forEmail ? `${esc(i.forEmail)} 전용 · ` : ''}${i.status === 'used' ? `${esc(i.usedBy)}` : `${fmtTime(i.expiresAt)}까지`}</small>
-        <small>볼 수 있는 앱: ${i.apps.length ? i.apps.map((p) => esc(appName(p))).join(', ') : '없음'}</small></span>
+        <small>볼 수 있는 앱: ${i.apps.length ? i.apps.map((p) => esc(appName(p))).join(', ') : '없음'} · 수입 보기 ${i.canViewRevenue ? '켬' : '끔'}</small></span>
         ${i.status === 'active' ? `<button class="btn small ghost" data-act="del-invite" data-code="${esc(i.code)}">취소</button>` : ''}</li>`;
     })
     .join('');
   return `${header('팀', { back: '#/' })}${flashBar()}
   <main class="wrap">
-    <section class="card">
-      <h2>팀원 <small>주인 + ${t.members.length} / ${t.max}명</small></h2>
-      <p class="hint">주인은 모든 앱을 봐요. 팀원은 체크한 앱만 보고, 그 앱의 테스터·메모를 함께 써요. 수입은 '수입 보기'까지 켠 팀원만, 볼 수 있는 앱 것만 봐요.</p>
-      <ul class="pick">
-        <li><span><b>나(주인)</b><small>${esc(t.owner)}</small></span></li>
-        ${members}
-      </ul>
-    </section>
     <section class="card">
       <h2>초대 코드 만들기 <small>남은 자리 ${t.seatsLeft}</small></h2>
       ${inv}
@@ -861,11 +859,16 @@ function viewTeam() {
                     ? `<div class="app-checks">${t.apps.map((a) => `<label class="switch"><input type="checkbox" name="apps" value="${esc(a.packageName)}"> ${esc(a.displayName)}</label>`).join('')}</div>`
                     : '<p class="hint">등록된 앱이 없어요. 홈에서 앱을 먼저 등록해 주세요.</p>'
                 }
-                <p class="hint">고르지 않으면 들어와도 아무 앱도 보이지 않아요. 들어온 뒤에도 팀원 목록에서 바꿀 수 있어요.</p>
+                <p class="hint">고르지 않으면 들어와도 아무 앱도 보이지 않아요.</p>
+              </fieldset>
+              <fieldset class="app-pick">
+                <legend>수입</legend>
+                <label class="switch"><input type="checkbox" name="canViewRevenue"> 수입 보기</label>
+                <p class="hint">켜면 들어오자마자 위에서 고른 앱의 수입을 볼 수 있어요.</p>
               </fieldset>
               <button class="btn primary" ${S.busy ? 'disabled' : ''}>초대 코드 만들기</button>
             </form>`
-          : '<p class="hint">자리가 없어요. 쓰지 않은 코드를 취소하거나 팀원을 내보내면 자리가 생겨요.</p>'
+          : '<p class="hint">자리가 없어요. 쓰지 않은 코드를 취소하면 자리가 생겨요.</p>'
       }
     </section>
     <section class="card">
@@ -901,10 +904,15 @@ function render() {
     const r = route();
     html = r.name === 'app' ? viewApp(r) : r.name === 'team' ? viewTeam() : r.name === 'me' ? viewMe() : viewHome();
   }
+  if (!S.me) html += `<div class="corner">${themeToggle()}</div>`; // 머리줄이 없는 화면은 오른쪽 위 구석에
   const focusedName = document.activeElement?.name;
   $root.innerHTML = html;
   if (!S.me && !S.pendingEmail) mountGoogleButton();
   $root.querySelector('.tabs a.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (S.swipeIn) {
+    $root.querySelector('main.wrap')?.classList.add(`swipe-in-${S.swipeIn}`);
+    S.swipeIn = null;
+  }
   if (focusedName) $root.querySelector(`[name="${focusedName}"]`)?.focus();
 }
 
@@ -917,6 +925,14 @@ $root.addEventListener('click', (ev) => {
   const act = el.dataset.act;
   const id = el.dataset.id;
   const actions = {
+    theme: () => {
+      const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = next;
+      try {
+        localStorage.setItem('ptt-theme', next);
+      } catch {}
+      document.querySelectorAll('.theme-toggle').forEach((b) => b.setAttribute('aria-checked', String(next === 'dark')));
+    },
     'dev-owner': () => signIn({ devEmail: S.config.devOwner }),
     'other-account': () => {
       S.pendingEmail = '';
@@ -957,24 +973,6 @@ $root.addEventListener('click', (ev) => {
         await api('/apps', { method: 'POST', body: { packageName: el.dataset.pkg, displayName: el.dataset.name } });
         S.apps = (await api('/apps')).apps;
         setFlash('등록했어요.', 'ok');
-      }),
-    'tester-left': () =>
-      run(async () => {
-        S.detail = await api(`${pkgPath()}/testers/${id}`, { method: 'PATCH', body: { leftDate: todayStr() } });
-      }),
-    'tester-back': () =>
-      run(async () => {
-        S.detail = await api(`${pkgPath()}/testers/${id}`, { method: 'PATCH', body: { leftDate: '' } });
-      }),
-    'tester-del': async () =>
-      (await ask('이 테스터 기록을 지울까요?', '지우기')) &&
-      run(async () => {
-        S.detail = await api(`${pkgPath()}/testers/${id}`, { method: 'DELETE' });
-      }),
-    'note-del': async () =>
-      (await ask('이 메모를 지울까요?', '지우기')) &&
-      run(async () => {
-        S.detail = await api(`${pkgPath()}/notes/${id}`, { method: 'DELETE' });
       }),
     'copy-invite': async () => {
       try {
@@ -1032,11 +1030,14 @@ $root.addEventListener('change', (ev) => {
     });
     return;
   }
-  if (el?.dataset.change === 'tester-date' && el.value) {
-    run(async () => {
-      S.detail = await api(`${pkgPath()}/testers/${el.dataset.id}`, { method: 'PATCH', body: { optedInDate: el.value } });
-    });
-  }
+});
+
+// 답글 글자 수 세기
+$root.addEventListener('input', (ev) => {
+  const ta = ev.target.closest('form[data-form="review-reply"] textarea');
+  if (!ta) return;
+  const c = ta.form.querySelector('[data-count]');
+  if (c) c.textContent = `${[...ta.value].length} / ${REPLY_MAX}`;
 });
 
 $root.addEventListener('submit', (ev) => {
@@ -1046,6 +1047,17 @@ $root.addEventListener('submit', (ev) => {
   const f = Object.fromEntries(new FormData(form));
   const kind = form.dataset.form;
   if (kind === 'dev-login') return signIn({ devEmail: f.email });
+  if (kind === 'review-reply')
+    return (async () => {
+      const id = form.dataset.id;
+      S.replyDraft = { id, text: f.text };
+      if (!(await ask('이 답글은 Google Play 스토어에 공개돼요. 보낼까요?', '보내기'))) return;
+      await run(async () => {
+        S.detail = await api(`${pkgPath()}/reviews/${encodeURIComponent(id)}/reply`, { method: 'POST', body: { text: f.text } });
+        S.replyDraft = null;
+        setFlash('답글을 보냈어요.', 'ok');
+      });
+    })();
   if (kind === 'join')
     return run(async () => {
       try {
@@ -1062,45 +1074,12 @@ $root.addEventListener('submit', (ev) => {
         throw e;
       }
     });
-  if (kind === 'add-app')
-    return run(async () => {
-      await api('/apps', { method: 'POST', body: f });
-      S.apps = (await api('/apps')).apps;
-      setFlash('등록했어요.', 'ok');
-    });
-  if (kind === 'add-tester')
-    return run(async () => {
-      S.detail = await api(`${pkgPath()}/testers`, { method: 'POST', body: f });
-      setFlash('추가했어요.', 'ok');
-    });
-  if (kind === 'bulk-testers')
-    return run(async () => {
-      const testers = String(f.lines)
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .map((l) => {
-          const parts = l.split(/[,\t]/).map((s) => s.trim());
-          const email = parts.find((p) => p.includes('@')) || '';
-          const name = parts.find((p) => p && !p.includes('@')) || '';
-          return { name, email, optedInDate: f.optedInDate };
-        });
-      if (!testers.length) throw new Error('한 줄에 한 명씩 넣어 주세요.');
-      S.detail = await api(`${pkgPath()}/testers`, { method: 'POST', body: { testers } });
-      setFlash(`${testers.length}명을 추가했어요.`, 'ok');
-    });
-  if (kind === 'rule')
-    return run(async () => {
-      S.detail = await api(`${pkgPath()}/rule`, { method: 'PUT', body: { required: Number(f.required), days: Number(f.days) } });
-      setFlash('저장했어요.', 'ok');
-    });
-  if (kind === 'add-note')
-    return run(async () => {
-      S.detail = await api(`${pkgPath()}/notes`, { method: 'POST', body: f });
-    });
   if (kind === 'invite')
     return run(async () => {
-      S.newInvite = await api('/invites', { method: 'POST', body: { note: f.note, forEmail: f.forEmail, apps: new FormData(form).getAll('apps') } });
+      S.newInvite = await api('/invites', {
+        method: 'POST',
+        body: { note: f.note, forEmail: f.forEmail, apps: new FormData(form).getAll('apps'), canViewRevenue: 'canViewRevenue' in f },
+      });
       S.team = await api('/team');
     });
 });
@@ -1125,6 +1104,125 @@ window.addEventListener('hashchange', () => {
     setFlash(e.message, 'bad');
   }
   await loadRoute();
+})();
+
+// 화면 맨 위에서 아래로 당겼다 놓으면 새로 고침(홈 화면에 추가한 앱에는 브라우저 새로 고침이 없어서)
+(function pullToRefresh() {
+  const TRIGGER = 70; // 이만큼(px) 당기면 놓았을 때 새로 고침
+  const MAX = 110;
+  const el = document.createElement('div');
+  el.className = 'ptr';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+  document.body.appendChild(el);
+  let startY = null;
+  let startX = 0;
+  let pull = 0;
+  const reset = () => {
+    startY = null;
+    pull = 0;
+    el.classList.remove('pulling', 'ready');
+    el.style.transform = '';
+  };
+  window.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1 || window.scrollY > 0 || el.classList.contains('loading')) return;
+      if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+      startY = e.touches[0].clientY;
+      startX = e.touches[0].clientX;
+    },
+    { passive: true },
+  );
+  window.addEventListener(
+    'touchmove',
+    (e) => {
+      if (startY == null) return;
+      const dist = e.touches[0].clientY - startY;
+      if (dist <= 0 || window.scrollY > 0 || Math.abs(e.touches[0].clientX - startX) > dist) return reset();
+      pull = Math.min(dist * 0.5, MAX);
+      el.classList.add('pulling');
+      el.classList.toggle('ready', pull >= TRIGGER);
+      el.style.transform = `translate(-50%, ${pull}px) rotate(${pull * 3}deg)`;
+    },
+    { passive: true },
+  );
+  window.addEventListener('touchend', () => {
+    if (startY == null) return;
+    if (pull >= TRIGGER) {
+      startY = null;
+      el.classList.add('loading');
+      el.style.transform = `translate(-50%, ${TRIGGER}px)`;
+      location.reload();
+    } else reset();
+  });
+  window.addEventListener('touchcancel', reset);
+})();
+
+// 앱 화면에서 왼쪽으로 밀면 다음 탭, 오른쪽으로 밀면 앞 탭(요약 탭에서는 홈)
+(function swipeTabs() {
+  const MIN = 60; // 이만큼(px) 옆으로 밀어야 넘어간다
+  const EDGE = 16; // 화면 가장자리는 휴대폰의 '뒤로' 몸짓에 양보
+  let s = null; // { x, y, dir: null | 'h' | 'v', main }
+  const scrollsSideways = (el) => {
+    for (; el && el !== document.body; el = el.parentElement) {
+      const ox = getComputedStyle(el).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && el.scrollWidth > el.clientWidth) return true;
+    }
+    return false;
+  };
+  const settle = (main) => {
+    if (!main) return;
+    main.style.transition = 'transform .18s ease-out';
+    main.style.transform = '';
+    setTimeout(() => (main.style.transition = ''), 200);
+  };
+  window.addEventListener(
+    'touchstart',
+    (e) => {
+      s = null;
+      if (e.touches.length !== 1 || route().name !== 'app' || !S.detail || S.busy) return;
+      const t = e.touches[0];
+      if (t.clientX < EDGE || t.clientX > window.innerWidth - EDGE) return;
+      if (e.target.closest('input, textarea, select, [contenteditable], .modal') || scrollsSideways(e.target)) return;
+      s = { x: t.clientX, y: t.clientY, dir: null, main: $root.querySelector('main.wrap') };
+    },
+    { passive: true },
+  );
+  window.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!s || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - s.x;
+      const dy = e.touches[0].clientY - s.y;
+      if (!s.dir) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        s.dir = Math.abs(dx) > Math.abs(dy) * 1.5 ? 'h' : 'v';
+      }
+      if (s.dir === 'h' && s.main) s.main.style.transform = `translateX(${Math.max(-60, Math.min(60, dx * 0.35))}px)`;
+    },
+    { passive: true },
+  );
+  window.addEventListener('touchend', (e) => {
+    if (!s) return;
+    const cur = s;
+    s = null;
+    if (cur.dir !== 'h') return;
+    const dx = e.changedTouches[0].clientX - cur.x;
+    const dy = e.changedTouches[0].clientY - cur.y;
+    const ids = visibleTabs().map(([id]) => id);
+    const r = route();
+    const i = ids.indexOf(r.tab) + (dx < 0 ? 1 : -1);
+    const to = i < 0 ? '#/' : ids[i] ? `#/app/${encodeURIComponent(r.pkg)}/${ids[i]}` : null; // 요약 탭에서 오른쪽으로 밀면 홈
+    if (Math.abs(dx) < MIN || Math.abs(dx) < Math.abs(dy) * 1.5 || !to) return settle(cur.main);
+    settle(cur.main); // 수입 탭처럼 새로 받아야 하면 그동안 제자리에
+    S.swipeIn = dx < 0 ? 'right' : 'left';
+    location.hash = to;
+  });
+  window.addEventListener('touchcancel', () => {
+    if (s?.dir === 'h') settle(s.main);
+    s = null;
+  });
 })();
 
 if ('serviceWorker' in navigator && !window.PTT_TRIAL) {

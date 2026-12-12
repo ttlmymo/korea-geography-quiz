@@ -249,6 +249,20 @@ async function twoApps(env) {
 }
 const pkgsOf = (r) => r.data.apps.map((a) => a.packageName).sort();
 
+test('앱 아이콘: 카드에 아이콘 주소가 오고, 한 번 가져오면 다시 가져오지 않는다', async () => {
+  const env = makeEnv();
+  const owner = await twoApps(env);
+  const list = await owner.get('/api/apps');
+  const icon = Object.fromEntries(list.data.apps.map((a) => [a.packageName, a.iconUrl]));
+  assert.equal(icon[A], '/icons/icon-192.png');
+  assert.equal(icon[B], '', '아이콘이 없으면 빈 값(화면이 첫 글자로 대신)');
+  const at = async () => (await env.DB.prepare("SELECT fetched_at FROM play_cache WHERE package_name = ? AND kind = 'icon'").bind(A).first()).fetched_at;
+  const first = await at();
+  await new Promise((r) => setTimeout(r, 5));
+  await owner.get('/api/apps');
+  assert.equal(await at(), first, '7일 안에는 다시 가져오지 않는다');
+});
+
 test('앱 권한: 주인은 모든 앱, 팀원은 초대 때 고른 앱만 본다', async () => {
   const env = makeEnv();
   const owner = await twoApps(env);
@@ -286,9 +300,13 @@ test('앱 권한: 수입 보기를 켜도 허락받은 앱의 수입만 본다',
   const { data } = await owner.post('/api/invites', { apps: [A] });
   const dev = client(env);
   await dev.join('dev1@example.com', data.code);
+  // 수입 보기가 꺼져 있으면 앱 상세(요약 탭)에도 수입이 실려 오지 않는다
+  assert.equal('revenue' in (await dev.get(`/api/apps/${A}`)).data, false);
+  assert.equal('revenue' in (await owner.get(`/api/apps/${A}`)).data, true, '주인에게는 요약 탭 수입이 온다');
   await owner.patch('/api/members/dev1%40example.com', { canViewRevenue: true });
   assert.equal((await dev.get(`/api/apps/${A}/revenue`)).status, 200);
   assert.equal((await dev.get(`/api/apps/${B}/revenue`)).status, 403);
+  assert.equal('revenue' in (await dev.get(`/api/apps/${A}`)).data, true, '켜면 요약 탭에도 수입이 온다');
 });
 
 test('앱 권한: 주인이 팀 화면에서 앱마다 켜고 끈다', async () => {
@@ -362,4 +380,79 @@ test('앱 권한: 앱을 지우거나 팀원을 내보내면 권한도 지워진
   await again.join('dev1@example.com', inv3.code);
   assert.deepEqual(pkgsOf(await again.get('/api/apps')), []);
   assert.equal(env.DB._db.prepare("SELECT COUNT(*) AS n FROM member_apps WHERE email = 'dev1@example.com'").get().n, 0);
+});
+
+test('초대 코드에서 수입 보기를 켜면 들어오자마자 고른 앱의 수입을 본다', async () => {
+  const env = makeEnv();
+  const owner = await twoApps(env);
+  const on = await owner.post('/api/invites', { apps: [A], canViewRevenue: true });
+  assert.equal(on.data.canViewRevenue, true);
+  const off = await owner.post('/api/invites', { apps: [A] });
+  assert.equal(off.data.canViewRevenue, false, '보내지 않으면 끔');
+  const odd = await owner.post('/api/invites', { apps: [A], canViewRevenue: 'true' });
+  assert.equal(odd.data.canViewRevenue, false, 'true 값만 켬으로 본다');
+  const invites = (await owner.get('/api/team')).data.invites;
+  assert.deepEqual(invites.map((i) => i.canViewRevenue).sort(), [false, false, true]);
+
+  const dev = client(env);
+  const joined = await dev.join('dev1@example.com', on.data.code);
+  assert.equal(joined.data.me.canViewRevenue, true);
+  assert.equal((await dev.get('/api/me')).data.me.canViewRevenue, true);
+  assert.equal((await dev.get(`/api/apps/${A}/revenue`)).status, 200);
+  assert.equal((await dev.get(`/api/apps/${B}/revenue`)).status, 403, '수입도 볼 수 있는 앱 것만');
+  assert.equal((await owner.get('/api/team')).data.members.find((m) => m.email === 'dev1@example.com').canViewRevenue, true);
+
+  const dev2 = client(env);
+  const joined2 = await dev2.join('dev2@example.com', off.data.code);
+  assert.equal(joined2.data.me.canViewRevenue, false);
+  assert.equal((await dev2.get(`/api/apps/${A}/revenue`)).status, 403);
+
+  // 들어온 뒤에는 팀 화면에서 끌 수 있다
+  await owner.patch('/api/members/dev1%40example.com', { canViewRevenue: false });
+  assert.equal((await dev.get(`/api/apps/${A}/revenue`)).status, 403);
+});
+
+// ───────── 리뷰 답글 ─────────
+test('리뷰 답글: 주인만 보내고, 보낸 답글이 리뷰에 붙고, 다시 보내면 바뀐다', async () => {
+  const env = makeEnv();
+  const owner = await twoApps(env);
+  const p = `/api/apps/${A}/reviews`;
+  const first = await owner.post(`${p}/r1/reply`, { text: '  힌트 기능을 준비하고 있어요. 고마워요!  ' });
+  assert.equal(first.status, 200);
+  assert.equal(first.data.play.reviews.data.find((r) => r.id === 'r1').reply, '힌트 기능을 준비하고 있어요. 고마워요!', '앞뒤 빈칸은 뺀다');
+  const again = await owner.post(`${p}/r1/reply`, { text: '다음 판에 힌트를 넣었어요.' });
+  assert.equal(again.data.play.reviews.data.find((r) => r.id === 'r1').reply, '다음 판에 힌트를 넣었어요.');
+  // 다시 읽어도 남아 있다
+  assert.equal((await owner.get(`/api/apps/${A}`)).data.play.reviews.data.find((r) => r.id === 'r1').reply, '다음 판에 힌트를 넣었어요.');
+
+  assert.equal((await owner.post(`${p}/r1/reply`, { text: '   ' })).status, 400, '빈 답글');
+  assert.equal((await owner.post(`${p}/r1/reply`, { text: '가'.repeat(351) })).status, 400, '350자 넘음');
+  assert.equal((await owner.post(`${p}/r1/reply`, { text: '가'.repeat(350) })).status, 200, '350자는 된다');
+  assert.equal((await owner.post(`${p}/없는리뷰/reply`, { text: '안녕하세요' })).status, 404);
+
+  const { data } = await owner.post('/api/invites', { apps: [A] });
+  const dev = client(env);
+  await dev.join('dev1@example.com', data.code);
+  assert.equal((await dev.post(`${p}/r1/reply`, { text: '팀원이 보냄' })).status, 403, '팀원은 답글을 못 보낸다');
+});
+
+test('리뷰 답글: Play API 에 reviews/{id}:reply 로 replyText 를 보낸다', async () => {
+  const { replyReview } = await import('../src/play.js');
+  const real = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (url, init) => {
+    seen.push({ url, init });
+    return new Response(JSON.stringify({ result: { replyText: '고마워요', lastEdited: { seconds: '1' } } }), { status: 200 });
+  };
+  try {
+    const r = await replyReview('토큰', 'com.example.app', 'gp:AOq/x', '고마워요');
+    assert.equal(r.replyText, '고마워요');
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.equal(seen.length, 1);
+  assert.match(seen[0].url, /\/applications\/com\.example\.app\/reviews\/gp%3AAOq%2Fx:reply$/);
+  assert.equal(seen[0].init.method, 'POST');
+  assert.deepEqual(JSON.parse(seen[0].init.body), { replyText: '고마워요' });
+  assert.equal(seen[0].init.headers.Authorization, 'Bearer 토큰');
 });

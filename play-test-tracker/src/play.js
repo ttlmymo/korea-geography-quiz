@@ -87,6 +87,20 @@ export async function getTracks(token, pkg) {
   }
 }
 
+/** 스토어 등록정보(기본 언어)의 앱 아이콘 주소. 트랙처럼 수정(edit)을 열었다가 바로 지운다. 아이콘이 없으면 '' */
+export async function getIcon(token, pkg) {
+  const base = `${AP}${enc(pkg)}/edits`;
+  const edit = await call(token, base, { method: 'POST', body: {} });
+  const eb = `${base}/${enc(edit.id)}`;
+  try {
+    const d = await call(token, `${eb}/details`);
+    const r = await call(token, `${eb}/listings/${enc(d.defaultLanguage || 'ko-KR')}/icon`);
+    return r.images?.[0]?.url || '';
+  } finally {
+    call(token, eb, { method: 'DELETE' }).catch(() => {});
+  }
+}
+
 /** 리뷰. API는 최근 일주일 안에 쓰이거나 고쳐진 리뷰만 준다. */
 export async function getReviews(token, pkg) {
   const out = [];
@@ -115,6 +129,12 @@ export async function getReviews(token, pkg) {
     pageToken = r.tokenPagination?.nextPageToken || '';
   } while (pageToken && ++guard < 10);
   return out;
+}
+
+/** 리뷰에 답글 달기. 이미 답글이 있으면 새 글로 바뀐다. 스토어에 공개된다. 서비스 계정에 리뷰 답글 권한이 있어야 한다. */
+export async function replyReview(token, pkg, reviewId, text) {
+  const r = await call(token, `${AP}${enc(pkg)}/reviews/${enc(reviewId)}:reply`, { method: 'POST', body: { replyText: text } });
+  return r.result || {};
 }
 
 function ymd(o) {

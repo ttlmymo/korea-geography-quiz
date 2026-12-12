@@ -7,14 +7,18 @@
 
 import { verifyIdToken, serviceAccountToken, b64url } from './google.js';
 import * as play from './play.js';
-import { makeDemoWorkspace, demoRevenueSource } from './demo.js';
+import { makeDemoWorkspace, demoRevenueSource, demoIcon } from './demo.js';
 import { gcsSource, syncRevenue, revenueForApp, revenueSummary, getMeta, setMeta } from './revenue.js';
+import { pickRelease, compareTesters } from '../public/js/progress.js';
 
 const COOKIE = 'ptt_session';
 const SESSION_DAYS = 30;
 const INVITE_DAYS = 7;
 const MAX_JOIN_FAILURES = 10; // 한 시간에 틀릴 수 있는 횟수
 const REFRESH_GAP_MS = 2 * 60 * 1000; // 너무 자주 새로 고치지 않게
+const ICON_TTL_MS = 7 * 86400000; // 앱 아이콘은 자주 안 바뀌니 7일에 한 번
+const ICON_RETRY_MS = 86400000; // 못 가져왔으면 하루 뒤 다시
+const REPLY_MAX = 350; // Play 리뷰 답글 글자 수 한도
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 헷갈리는 0·O·1·I 빼고 32자
 const KINDS = ['tracks', 'reviews', 'vitals'];
 
@@ -229,8 +233,10 @@ async function postJoin(req, env, url) {
     .run();
   if (!claim.meta?.changes) throw new HttpError(400, '이 초대 코드는 방금 다른 사람이 썼어요.');
 
-  await env.DB.prepare('INSERT INTO members (email, name, joined_at, invite_code) VALUES (?, ?, ?, ?)')
-    .bind(user.email, user.name || '', nowIso(), code)
+  // 초대 코드에 '수입 보기'를 켰으면 들어오자마자 수입을 볼 수 있다
+  const canViewRevenue = !!inv.can_view_revenue;
+  await env.DB.prepare('INSERT INTO members (email, name, joined_at, invite_code, can_view_revenue) VALUES (?, ?, ?, ?, ?)')
+    .bind(user.email, user.name || '', nowIso(), code, canViewRevenue ? 1 : 0)
     .run();
   // 초대 코드에 고른 앱을 볼 수 있게 한다(그사이 지워진 앱은 뺀다)
   const known = await registeredApps(env);
@@ -238,7 +244,7 @@ async function postJoin(req, env, url) {
   if (grant.length) await setMemberApps(env, user.email, grant);
   await env.DB.prepare('DELETE FROM join_failures WHERE email = ?').bind(user.email).run();
   const cookie = await startSession(env, url, user.email);
-  return json({ me: meView({ email: user.email, role: 'member' }, env), joined: true }, 200, { 'Set-Cookie': cookie });
+  return json({ me: meView({ email: user.email, role: 'member', canViewRevenue }, env), joined: true }, 200, { 'Set-Cookie': cookie });
 }
 
 async function postLogout(req, env, url) {
@@ -274,6 +280,7 @@ async function getTeam(env) {
     usedAt: i.used_at || '',
     status: i.used_by ? 'used' : i.expires_at < nowIso() ? 'expired' : 'active',
     apps: splitList(i.app_list),
+    canViewRevenue: !!i.can_view_revenue,
   }));
   const active = invites.filter((i) => i.status === 'active').length;
   return {
@@ -301,13 +308,14 @@ async function postInvite(req, env) {
     throw new HttpError(409, `자리가 없어요. 주인 말고 ${maxMembers(env)}명까지예요. 쓰지 않은 초대 코드를 지우거나 멤버를 내보낸 뒤 다시 만들어 주세요.`);
   }
   const apps = body.apps === undefined ? [] : await cleanAppList(env, body.apps);
+  const canViewRevenue = body.canViewRevenue === true;
   let code = newInviteCode();
   for (let i = 0; i < 3 && (await env.DB.prepare('SELECT code FROM invites WHERE code = ?').bind(code).first()); i++) code = newInviteCode();
   const expiresAt = isoAfterDays(INVITE_DAYS);
-  await env.DB.prepare('INSERT INTO invites (code, note, for_email, created_at, expires_at, app_list) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(code, str(body.note, 80), forEmail || null, nowIso(), expiresAt, apps.join(','))
+  await env.DB.prepare('INSERT INTO invites (code, note, for_email, created_at, expires_at, app_list, can_view_revenue) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(code, str(body.note, 80), forEmail || null, nowIso(), expiresAt, apps.join(','), canViewRevenue ? 1 : 0)
     .run();
-  return json({ code: formatCode(code), expiresAt, forEmail, apps });
+  return json({ code: formatCode(code), expiresAt, forEmail, apps, canViewRevenue });
 }
 
 // ───────── Play 데이터 ─────────
@@ -331,6 +339,29 @@ async function loadCache(env, pkg) {
   const out = {};
   for (const r of rows) out[r.kind] = { data: r.data ? JSON.parse(r.data) : null, error: r.error || '', fetchedAt: r.fetched_at };
   return out;
+}
+
+/** 앱 아이콘(play_cache 의 kind 'icon'). 없거나 오래됐으면 가져와 저장한다. 실패해도 화면은 첫 글자로 대신한다. */
+async function ensureIcon(env, pkg, cache) {
+  const c = cache.icon;
+  const age = c ? Date.now() - (Date.parse(c.fetchedAt) || 0) : Infinity;
+  if (c && age < (c.error ? ICON_RETRY_MS : ICON_TTL_MS)) return c;
+  let data = c?.data ?? null;
+  let error = null;
+  try {
+    const url = env.PLAY_SOURCE === 'demo' ? demoIcon(pkg) : await play.getIcon(await serviceAccountToken(env), pkg);
+    data = { url: /^https:\/\/|^\/icons\//.test(url) ? url : '' };
+  } catch (e) {
+    error = e.message;
+  }
+  const at = nowIso();
+  await env.DB.prepare(
+    'INSERT INTO play_cache (package_name, kind, data, error, fetched_at) VALUES (?, ?, ?, ?, ?) ' +
+      'ON CONFLICT(package_name, kind) DO UPDATE SET data = excluded.data, error = excluded.error, fetched_at = excluded.fetched_at',
+  )
+    .bind(pkg, 'icon', data == null ? null : JSON.stringify(data), error, at)
+    .run();
+  return { data, error: error || '', fetchedAt: at };
 }
 
 export async function refreshApp(env, pkg, { force = false } = {}) {
@@ -362,6 +393,7 @@ export async function refreshApp(env, pkg, { force = false } = {}) {
       .bind(pkg, kind, data == null ? null : JSON.stringify(data), r.error || null, at)
       .run();
   }
+  await ensureIcon(env, pkg, old).catch((e) => console.error('아이콘 저장 실패:', e.message));
   return { throttled: false };
 }
 
@@ -369,7 +401,7 @@ function playSummary(cache) {
   const tracks = (cache.tracks?.data || [])
     .filter((t) => t.releases?.length)
     .map((t) => {
-      const rel = t.releases[t.releases.length - 1];
+      const rel = pickRelease(t.releases);
       return { track: t.track, name: rel.name || (rel.versionCodes || []).join(', '), status: rel.status, userFraction: rel.userFraction ?? null };
     });
   const lastOf = (a) => (a && a.length ? a[a.length - 1] : null);
@@ -403,15 +435,17 @@ async function getApp(env, pkg) {
   return app;
 }
 
-async function appDetail(env, pkg) {
+async function appDetail(env, pkg, me) {
   const app = await getApp(env, pkg);
   const testers = (await env.DB.prepare('SELECT * FROM testers WHERE package_name = ? ORDER BY opted_in_date, name').bind(pkg).all()).results;
   const notes = (await env.DB.prepare('SELECT * FROM notes WHERE package_name = ? ORDER BY date DESC, created_at DESC').bind(pkg).all()).results;
   return {
     app: { packageName: app.package_name, displayName: app.display_name, rule: { required: app.rule_required, days: app.rule_days } },
-    testers: testers.map(testerView),
+    testers: testers.map(testerView).sort(compareTesters),
     notes: notes.map((n) => ({ id: n.id, date: n.date, text: n.text, author: n.author, createdAt: n.created_at })),
     play: await loadCache(env, pkg),
+    // 요약 탭의 수입 칸: 수입을 볼 수 있는 사람에게만
+    ...(me && meView(me, env).canViewRevenue ? { revenue: await revenueSummary(env.DB, pkg) } : {}),
   };
 }
 
@@ -422,12 +456,16 @@ async function listAppsWithSummary(env, me) {
   const out = [];
   for (const a of apps) {
     const testers = (await env.DB.prepare('SELECT opted_in_date, left_date FROM testers WHERE package_name = ?').bind(a.package_name).all()).results;
+    const cache = await loadCache(env, a.package_name);
+    // 아이콘을 아직 한 번도 안 가져온 앱은 처음 한 번만 여기서 가져온다
+    const icon = cache.icon || (await ensureIcon(env, a.package_name, cache).catch(() => null));
     out.push({
       packageName: a.package_name,
       displayName: a.display_name,
       rule: { required: a.rule_required, days: a.rule_days },
       testers: testers.map((t) => ({ optedInDate: t.opted_in_date, leftDate: t.left_date })),
-      summary: playSummary(await loadCache(env, a.package_name)),
+      iconUrl: icon?.data?.url || '',
+      summary: playSummary(cache),
       ...(showRevenue ? { revenue: await revenueSummary(env.DB, a.package_name) } : {}),
     });
   }
@@ -600,7 +638,7 @@ async function handleApi(req, env) {
     if (env.PLAY_SOURCE === 'demo') await seedDemoManual(env, pkg, me);
     await refreshApp(env, pkg, { force: true });
     if (!(await getMeta(env.DB, 'revenue_synced_at'))) await runRevenueSync(env).catch(() => {});
-    return json(await appDetail(env, pkg));
+    return json(await appDetail(env, pkg, me));
   }
 
   m = path.match(/^\/apps\/([^/]+)(\/.*)?$/);
@@ -611,7 +649,7 @@ async function handleApi(req, env) {
     await requireAppAccess(env, me, pkg);
     await getApp(env, pkg);
 
-    if (sub === '' && method === 'GET') return json(await appDetail(env, pkg));
+    if (sub === '' && method === 'GET') return json(await appDetail(env, pkg, me));
     if (sub === '' && method === 'DELETE') {
       requireOwner(me);
       for (const t of ['apps', 'play_cache', 'testers', 'notes', 'member_apps']) {
@@ -625,7 +663,7 @@ async function handleApi(req, env) {
     }
     if (sub === '/refresh' && method === 'POST') {
       const r = await refreshApp(env, pkg);
-      return json({ ...(await appDetail(env, pkg)), throttled: r.throttled });
+      return json({ ...(await appDetail(env, pkg, me)), throttled: r.throttled });
     }
     if (sub === '/rule' && method === 'PUT') {
       const body = await readJson(req);
@@ -633,14 +671,14 @@ async function handleApi(req, env) {
       const days = Math.round(Number(body.days));
       if (!(required >= 1 && required <= 1000 && days >= 1 && days <= 365)) throw new HttpError(400, '인원은 1~1000명, 기간은 1~365일로 넣어 주세요.');
       await env.DB.prepare('UPDATE apps SET rule_required = ?, rule_days = ? WHERE package_name = ?').bind(required, days, pkg).run();
-      return json(await appDetail(env, pkg));
+      return json(await appDetail(env, pkg, me));
     }
     if (sub === '/testers' && method === 'POST') {
       const body = await readJson(req);
       const list = Array.isArray(body.testers) ? body.testers : [body];
       if (list.length > 200) throw new HttpError(400, '한 번에 200명까지 넣을 수 있어요.');
       for (const t of list) await addTester(env, pkg, t, me);
-      return json(await appDetail(env, pkg));
+      return json(await appDetail(env, pkg, me));
     }
     let mm = sub.match(/^\/testers\/([^/]+)$/);
     if (mm && method === 'PATCH') {
@@ -659,11 +697,11 @@ async function handleApi(req, env) {
           t.id,
         )
         .run();
-      return json(await appDetail(env, pkg));
+      return json(await appDetail(env, pkg, me));
     }
     if (mm && method === 'DELETE') {
       await env.DB.prepare('DELETE FROM testers WHERE id = ? AND package_name = ?').bind(mm[1], pkg).run();
-      return json(await appDetail(env, pkg));
+      return json(await appDetail(env, pkg, me));
     }
     if (sub === '/notes' && method === 'POST') {
       const body = await readJson(req);
@@ -672,12 +710,37 @@ async function handleApi(req, env) {
       await env.DB.prepare('INSERT INTO notes (id, package_name, date, text, author, created_at) VALUES (?, ?, ?, ?, ?, ?)')
         .bind(crypto.randomUUID(), pkg, date(body.date), text, me.email, nowIso())
         .run();
-      return json(await appDetail(env, pkg));
+      return json(await appDetail(env, pkg, me));
+    }
+    // 리뷰 답글: 스토어에 공개되니 주인만
+    mm = sub.match(/^\/reviews\/([^/]+)\/reply$/);
+    if (mm && method === 'POST') {
+      requireOwner(me);
+      const body = await readJson(req);
+      const text = typeof body.text === 'string' ? body.text.trim() : '';
+      if (!text) throw new HttpError(400, '답글 내용을 넣어 주세요.');
+      if ([...text].length > REPLY_MAX) throw new HttpError(400, `답글은 ${REPLY_MAX}자까지 쓸 수 있어요.`);
+      const id = decodeURIComponent(mm[1]);
+      const list = (await loadCache(env, pkg)).reviews?.data || [];
+      const rv = list.find((r) => r.id === id);
+      if (!rv) throw new HttpError(404, '이 리뷰를 찾을 수 없어요. 새로 가져오기를 한 뒤 다시 해 주세요.');
+      if (env.PLAY_SOURCE !== 'demo') {
+        try {
+          await play.replyReview(await serviceAccountToken(env), pkg, id, text);
+        } catch (e) {
+          if (e.status === 403)
+            throw new HttpError(403, "답글을 달 권한이 없어요. Play Console 의 '사용자 및 권한'에서 서비스 계정에 리뷰 답글 권한을 줘 주세요.");
+          throw new HttpError(502, `답글을 보내지 못했어요: ${e.message}`);
+        }
+      }
+      rv.reply = text;
+      await env.DB.prepare("UPDATE play_cache SET data = ? WHERE package_name = ? AND kind = 'reviews'").bind(JSON.stringify(list), pkg).run();
+      return json(await appDetail(env, pkg, me));
     }
     mm = sub.match(/^\/notes\/([^/]+)$/);
     if (mm && method === 'DELETE') {
       await env.DB.prepare('DELETE FROM notes WHERE id = ? AND package_name = ?').bind(mm[1], pkg).run();
-      return json(await appDetail(env, pkg));
+      return json(await appDetail(env, pkg, me));
     }
   }
 

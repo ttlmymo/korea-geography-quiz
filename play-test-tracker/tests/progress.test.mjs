@@ -1,7 +1,7 @@
 // 프로덕션 신청 조건(테스터 N명 · M일 연속) 진행도 계산 시험
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closedTestProgress, testerDays, addDays, diffDays } from '../public/js/progress.js';
+import { closedTestProgress, testerDays, addDays, diffDays, pickRelease, currentStage } from '../public/js/progress.js';
 
 const T = '2026-12-12';
 const people = (n, date, extra = {}) => Array.from({ length: n }, () => ({ optedInDate: date, ...extra }));
@@ -45,4 +45,61 @@ test('기간을 다 채우면 ready', () => {
 test('테스터 한 명의 참여 일수', () => {
   assert.equal(testerDays({ optedInDate: '2026-12-02' }, T), 10);
   assert.equal(testerDays({ optedInDate: '2026-12-02', leftDate: '2026-12-05' }, T), 3);
+});
+
+// ───────── 홈 카드에 보여 줄 '지금 단계' ─────────
+const rel = (code, status, extra = {}) => ({ name: `v${code}`, versionCodes: [String(code)], status, ...extra });
+
+test('트랙 대표 출시: 초안보다 실제로 나간 출시가 먼저', () => {
+  assert.equal(pickRelease([rel(5, 'completed'), rel(6, 'draft')]).name, 'v5');
+  assert.equal(pickRelease([rel(6, 'draft'), rel(5, 'completed')]).name, 'v5');
+});
+
+test('트랙 대표 출시: 단계적 출시 중이면 새 버전(비율 포함)', () => {
+  const r = pickRelease([rel(5, 'completed'), rel(7, 'inProgress', { userFraction: 0.2 })]);
+  assert.equal(r.name, 'v7');
+  assert.equal(r.userFraction, 0.2);
+});
+
+test('트랙 대표 출시: 모두 초안이면 가장 새 초안, 없으면 없음', () => {
+  assert.equal(pickRelease([rel(3, 'draft'), rel(4, 'draft')]).name, 'v4');
+  assert.equal(pickRelease([]), null);
+  assert.equal(pickRelease(undefined), null);
+});
+
+const tr = (track, status) => ({ track, name: track, status });
+
+test('지금 단계: 프로덕션에 나갔으면 프로덕션만', () => {
+  const s = currentStage([tr('internal', 'completed'), tr('alpha', 'completed'), tr('production', 'completed')]);
+  assert.equal(s.track, 'production');
+  assert.equal(currentStage([tr('alpha', 'completed'), tr('production', 'halted')]).track, 'production');
+});
+
+test('지금 단계: 프로덕션이 초안뿐이면 그 아래 실제로 나간 단계', () => {
+  assert.equal(currentStage([tr('internal', 'completed'), tr('alpha', 'completed'), tr('production', 'draft')]).track, 'alpha');
+  assert.equal(currentStage([tr('internal', 'completed'), tr('alpha', 'draft')]).track, 'internal');
+});
+
+test('지금 단계: 직접 만든 비공개 트랙은 비공개 테스트와 공개 테스트 사이', () => {
+  assert.equal(currentStage([tr('alpha', 'completed'), tr('my-closed', 'completed')]).track, 'my-closed');
+  assert.equal(currentStage([tr('my-closed', 'completed'), tr('beta', 'completed')]).track, 'beta');
+});
+
+test('지금 단계: 모두 초안이면 가장 높은 단계 초안, 트랙이 없으면 없음', () => {
+  assert.equal(currentStage([tr('internal', 'draft'), tr('alpha', 'draft')]).track, 'alpha');
+  assert.equal(currentStage([]), null);
+});
+
+test('테스터 순서: 이름 속 숫자는 크기대로(테스터 1, 2 … 10, 11, 12)', async () => {
+  const { compareTesters } = await import('../public/js/progress.js');
+  const list = [12, 1, 10, 2, 11, 3, 9].map((n) => ({ name: `테스터 ${n}`, optedInDate: '2026-12-11', leftDate: null }));
+  assert.deepEqual(list.sort(compareTesters).map((t) => t.name), ['테스터 1', '테스터 2', '테스터 3', '테스터 9', '테스터 10', '테스터 11', '테스터 12']);
+  // 참여 중인 사람 먼저, 그다음 참여 날짜, 이름이 없으면 이메일로
+  const mixed = [
+    { name: '테스터 2', optedInDate: '2026-12-01', leftDate: '2026-12-05' },
+    { name: '테스터 10', optedInDate: '2026-12-02', leftDate: null },
+    { name: '', email: 'b@example.com', optedInDate: '2026-12-01', leftDate: null },
+    { name: '', email: 'a@example.com', optedInDate: '2026-12-01', leftDate: null },
+  ];
+  assert.deepEqual(mixed.sort(compareTesters).map((t) => t.name || t.email), ['a@example.com', 'b@example.com', '테스터 10', '테스터 2']);
 });

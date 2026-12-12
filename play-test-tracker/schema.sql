@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS invites (
   expires_at TEXT NOT NULL,
   used_by TEXT,
   used_at TEXT,
-  app_list TEXT NOT NULL DEFAULT '' -- 들어오면 볼 수 있게 할 앱(패키지 이름, 쉼표로 나눔)
+  app_list TEXT NOT NULL DEFAULT '', -- 들어오면 볼 수 있게 할 앱(패키지 이름, 쉼표로 나눔)
+  can_view_revenue INTEGER NOT NULL DEFAULT 0 -- 들어오면 수입 보기를 켜 둘까
 );
 
 -- 팀원이 볼 수 있는 앱. 주인은 늘 모든 앱을 보고, 팀원은 여기 있는 앱만 본다(주인이 팀 화면에서 앱마다 켠다).
