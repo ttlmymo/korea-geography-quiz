@@ -191,15 +191,16 @@ export function demoRevenueSource(now = new Date()) {
  */
 export function demoAdmobSource() {
   const apps = [
-    { appId: 'ca-app-pub-0000000000000000~0000000001', packageName: 'com.example.demoapp', scale: 3 },
-    { appId: 'ca-app-pub-0000000000000000~0000000002', packageName: 'com.example.memo', scale: 1 },
-    // 스토어에 연결되지 않은 앱: 패키지 이름을 몰라 빠진다
-    { appId: 'ca-app-pub-0000000000000000~0000000003', packageName: '', scale: 1 },
+    { appId: 'ca-app-pub-0000000000000000~0000000001', packageName: 'com.example.demoapp', name: '예시 앱 · 지리 퀴즈', scale: 3 },
+    // 스토어에 연결되지 않은 앱: 현황판 앱과 이름이 같아서 이름으로 짝지어진다
+    { appId: 'ca-app-pub-0000000000000000~0000000002', packageName: '', name: '예시 앱 · 메모장', scale: 1 },
+    // 스토어 연결도 없고 이름이 같은 현황판 앱도 없는 앱: 빠진다
+    { appId: 'ca-app-pub-0000000000000000~0000000003', packageName: '', name: '다른 앱', scale: 1 },
   ];
   const int = (n) => ({ integerValue: String(n) });
   return {
     account: async () => ({ publisherId: 'pub-0000000000000000', reportingTimeZone: 'Asia/Seoul', currencyCode: 'USD' }),
-    apps: async () => apps.filter((a) => a.packageName).map(({ appId, packageName }) => ({ appId, packageName })),
+    apps: async () => apps.map(({ appId, packageName, name }) => ({ appId, packageName, name, platform: 'ANDROID' })),
     report: async (_pub, start, end) => {
       const out = [{ header: { localizationSettings: { currencyCode: 'USD' } } }];
       for (let t = Date.parse(`${start}T00:00:00Z`); t <= Date.parse(`${end}T00:00:00Z`); t += 86400000) {

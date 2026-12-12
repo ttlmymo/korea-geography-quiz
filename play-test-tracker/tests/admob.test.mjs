@@ -1,7 +1,7 @@
 // 애드몹 광고 수입 시험: 토큰 받기, API 부르는 모양, 보고서 해석, 저장(기간 통째로 바꾸기), 화면에 실리는 값, 볼 수 있는 사람
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { admobAccessToken, admobSource, parseAdmobReport, syncAdmob } from '../src/admob.js';
+import { admobAccessToken, admobSource, parseAdmobReport, syncAdmob, matchAdmobApps } from '../src/admob.js';
 import { revenueForApp, revenueSummary } from '../src/revenue.js';
 import worker from '../src/worker.js';
 import { makeD1 } from './d1-shim.mjs';
@@ -100,16 +100,26 @@ test('애드몹 API: 계정 → 앱 목록(여러 쪽) → 보고서(날짜·앱
     assert.equal(init.headers.Authorization, 'Bearer at-9');
     if (url.endsWith('/v1/accounts')) return json({ account: [{ name: 'accounts/pub-1', publisherId: 'pub-1', reportingTimeZone: 'Asia/Seoul' }] });
     if (url.includes('/apps?') && !url.includes('pageToken')) {
-      return json({ apps: [{ appId: A1, linkedAppInfo: { appStoreId: 'com.example.one' } }, { appId: 'ca-app-pub-1~333', manualAppInfo: { displayName: '연결 안 됨' } }], nextPageToken: 'p2' });
+      return json({
+        apps: [
+          { appId: A1, platform: 'ANDROID', linkedAppInfo: { appStoreId: 'com.example.one', displayName: '하나' } },
+          { appId: 'ca-app-pub-1~333', platform: 'ANDROID', manualAppInfo: { displayName: '연결 안 됨' } },
+        ],
+        nextPageToken: 'p2',
+      });
     }
-    if (url.includes('pageToken=p2')) return json({ apps: [{ appId: A2, linkedAppInfo: { appStoreId: 'com.example.two' } }] });
+    if (url.includes('pageToken=p2')) return json({ apps: [{ appId: A2, platform: 'ANDROID', linkedAppInfo: { appStoreId: 'com.example.two', displayName: '둘' } }] });
     if (url.endsWith(':generate')) return json([{ header: {} }, row('20261201', A1, 1)]);
     return json({}, 404);
   };
   const src = admobSource('at-9', fake);
   const acct = await src.account();
   assert.equal(acct.publisherId, 'pub-1');
-  assert.deepEqual(await src.apps('pub-1'), APPS);
+  assert.deepEqual(await src.apps('pub-1'), [
+    { appId: A1, packageName: 'com.example.one', name: '하나', platform: 'ANDROID' },
+    { appId: 'ca-app-pub-1~333', packageName: '', name: '연결 안 됨', platform: 'ANDROID' },
+    { appId: A2, packageName: 'com.example.two', name: '둘', platform: 'ANDROID' },
+  ]);
   const rows = await src.report('pub-1', '2026-11-01', '2026-12-13');
   assert.equal(rows.length, 2);
   const rep = calls.at(-1);
@@ -122,13 +132,52 @@ test('애드몹 API: 계정 → 앱 목록(여러 쪽) → 보고서(날짜·앱
   await assert.rejects(admobSource('at-9', async () => json({}, 403)).account(), /권한이 없어요/);
 });
 
+test('애드몹 앱 짝짓기: 스토어 연결이 먼저, 없으면 현황판 앱 이름과 같을 때만', () => {
+  const registered = [
+    { package_name: 'com.t.caveman', display_name: '원시인의 나라 영웅 디펜스' },
+    { package_name: 'com.t.heroes', display_name: '랜덤 히어로즈: 역사 대전' },
+    { package_name: 'com.t.link', display_name: '바로링크' },
+    { package_name: 'com.t.twin1', display_name: '쌍둥이' },
+    { package_name: 'com.t.twin2', display_name: '쌍 둥이' },
+  ];
+  const m = matchAdmobApps(
+    [
+      { appId: 'a1', packageName: 'com.t.link', name: '바로링크', platform: 'ANDROID' },
+      { appId: 'a2', packageName: '', name: '원시인의 나라 영웅 디펜스', platform: 'ANDROID' },
+      { appId: 'a3', packageName: '', name: '랜덤 히어로즈 - 역사 대전', platform: 'ANDROID' }, // 문장 부호·띄어쓰기는 달라도 된다
+      { appId: 'a4', packageName: '', name: '원시인의 나라 영웅 디펜스', platform: 'IOS' }, // 아이폰 앱은 짝짓지 않는다
+      { appId: 'a5', packageName: '', name: '바로링크', platform: 'ANDROID' }, // 이미 스토어 연결로 짝지어진 앱
+      { appId: 'a6', packageName: '', name: '쌍둥이', platform: 'ANDROID' }, // 현황판에 같은 이름이 둘
+      { appId: 'a7', packageName: '', name: '모르는 앱', platform: 'ANDROID' },
+    ],
+    registered,
+  );
+  assert.deepEqual(
+    m.map((x) => [x.appId, x.packageName, x.how]),
+    [
+      ['a1', 'com.t.link', 'store'],
+      ['a2', 'com.t.caveman', 'name'],
+      ['a3', 'com.t.heroes', 'name'],
+    ],
+  );
+  // 애드몹에 이름이 같은 안드로이드 앱이 둘이면 어느 쪽인지 몰라 짝짓지 않는다
+  const two = matchAdmobApps(
+    [
+      { appId: 'b1', packageName: '', name: '원시인의 나라 영웅 디펜스', platform: 'ANDROID' },
+      { appId: 'b2', packageName: '', name: '원시인의 나라 영웅 디펜스', platform: 'ANDROID' },
+    ],
+    registered,
+  );
+  assert.equal(two.length, 0);
+});
+
 /** 시험용 애드몹: 받은 기간을 기억하고, 그 기간의 날마다 앱 하나에 정해진 수입을 돌려준다 */
-function fakeSource(perDay) {
+function fakeSource(perDay, apps = APPS) {
   const asked = [];
   return {
     asked,
     account: async () => ({ publisherId: 'pub-1', reportingTimeZone: 'Asia/Seoul' }),
-    apps: async () => APPS,
+    apps: async () => apps,
     report: async (_p, start, end) => {
       asked.push([start, end]);
       const out = [{ header: { localizationSettings: { currencyCode: 'USD' } } }];
@@ -166,7 +215,28 @@ test('애드몹 저장: 처음엔 12달, 다음부턴 지난달부터 다시 받
   assert.equal(rv.months[0], '2026-12');
   assert.equal(rv.admob.daily.length, 30);
   assert.equal(rv.admob.monthly[0].month, '2026-12');
-  assert.equal((await revenueSummary(db, 'com.example.two')).admob.length, 0, '광고가 없는 앱은 빈 목록');
+  const two = await revenueSummary(db, 'com.example.two');
+  assert.equal(two.admob.length, 0, '광고 기록이 없는 앱은 빈 목록');
+  assert.equal(two.admobApp, true, '그래도 애드몹과 짝지어진 앱이라 화면에 광고 – 가 보인다');
+  assert.equal((await revenueSummary(db, 'com.example.none')).admobApp, false, '애드몹에 없는 앱');
+  assert.equal(rv.admob.link, 'store');
+});
+
+test('애드몹 저장: 새로 짝지어진 앱이 생기면 그 앱 기록을 위해 다시 12달을 받는다', async () => {
+  const db = makeD1();
+  await db.prepare("INSERT INTO apps (package_name, display_name, added_by, added_at) VALUES ('com.t.caveman', '원시인의 나라 영웅 디펜스', 'o', 'x')").run();
+  const now = new Date('2026-12-13T00:00:00Z');
+  await syncAdmob(db, fakeSource(1), { now });
+  const again = fakeSource(1);
+  await syncAdmob(db, again, { now });
+  assert.equal(again.asked[0][0], '2026-11-01', '짝이 그대로면 지난달부터');
+  const withCave = fakeSource(1, [...APPS, { appId: 'ca-app-pub-1~777', packageName: '', name: '원시인의 나라 영웅 디펜스', platform: 'ANDROID' }]);
+  const r = await syncAdmob(db, withCave, { now });
+  assert.equal(withCave.asked[0][0], '2025-12-01', '새 짝이 생기면 12달');
+  assert.equal(r.apps, 3);
+  const link = await db.prepare("SELECT how FROM admob_apps WHERE package_name = 'com.t.caveman'").first();
+  assert.equal(link.how, 'name');
+  assert.equal((await revenueSummary(db, 'com.t.caveman')).admobApp, true);
 });
 
 function setup(extra = {}) {

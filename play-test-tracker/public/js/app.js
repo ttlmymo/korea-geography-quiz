@@ -392,7 +392,7 @@ function revenueLine(rv) {
   if (rv.admob?.length) {
     const top = rv.admob[0];
     parts.push(`<span>${monthLabel(rv.admobMonth)} 광고 <b>${money(top.earnings, top.currency)}</b></span>`);
-  }
+  } else if (rv.admobApp) parts.push('<span>광고 <b>–</b></span>');
   return `<div class="stats revenue-line">${parts.join('')}</div>`;
 }
 
@@ -541,12 +541,13 @@ function summaryRevenue(d) {
   const box = (label, list) =>
     list.length ? `<div><span>${label}</span><b>${money(list[0].net, list[0].currency)}</b>${more(list)}</div>` : `<div><span>${label}</span><b>–</b></div>`;
   const ads = (rv.admob || []).map((x) => ({ net: x.earnings, currency: x.currency }));
+  const showAds = ads.length > 0 || !!rv.admobApp;
   const body =
-    rv.sales.length || rv.earnings.length || ads.length
-      ? `<div class="big-stats${ads.length ? '' : ' two'}">
+    rv.sales.length || rv.earnings.length || showAds
+      ? `<div class="big-stats${showAds ? '' : ' two'}">
           ${box(rv.salesMonth ? `${monthLabel(rv.salesMonth)} 매출` : '매출', rv.sales)}
           ${box(rv.earningsMonth ? `${monthLabel(rv.earningsMonth)} 실수령` : '실수령', rv.earnings)}
-          ${ads.length ? box(`${monthLabel(rv.admobMonth)} 광고`, ads) : ''}
+          ${showAds ? box(rv.admobMonth ? `${monthLabel(rv.admobMonth)} 광고` : '광고', ads) : ''}
         </div>`
       : '<p class="empty">아직 수입 기록이 없어요.</p>';
   return `<section class="card">
@@ -751,8 +752,9 @@ function tabRevenue(d) {
   // 애드몹 광고 수입(이 앱에 광고 기록이 있거나 받다가 오류가 났을 때만)
   const ad = st.admob || {};
   const hasAds = rv.admob.monthly.length > 0;
+  const adApp = hasAds || !!rv.admob.link;
   const adStatus =
-    ad.configured && (hasAds || ad.error)
+    ad.configured && (adApp || ad.error)
       ? `<div class="subnote">
           <small class="muted">${ad.syncedAt ? `애드몹 ${fmtTime(ad.syncedAt)}에 확인 · 6시간마다 새로 받아요` : '아직 애드몹 수입을 가져오지 않았어요'}</small>
           ${owner && !st.configured ? `<button class="btn small" data-act="revenue-sync" ${S.busy ? 'disabled' : ''}>가져오기</button>` : ''}
@@ -819,7 +821,19 @@ function tabRevenue(d) {
     .join('');
 
   // 광고 수입(애드몹). 통화가 여럿이면 가장 최근 달의 첫 통화만
+  // 이름으로 짝지은 앱은 그 사실을 알려 준다(이름을 바꾸면 짝이 풀린다)
+  const nameNote =
+    rv.admob.link === 'name'
+      ? '<p class="hint">애드몹에서 스토어에 연결되지 않은 앱이라, 애드몹 앱 이름이 이 앱 이름과 같아서 짝지었어요. 한쪽 이름을 바꾸면 짝이 풀려요.</p>'
+      : '';
   let ads = '';
+  if (!hasAds && adApp) {
+    ads = `<section class="card">
+      <h2>광고 수입 <small>애드몹 예상 수입</small></h2>
+      <p class="empty">아직 광고 수입 기록이 없어요.</p>
+      ${nameNote}
+    </section>`;
+  }
   if (hasAds) {
     const cur = rv.admob.monthly[0].currency;
     const day = rv.admob.daily.filter((x) => x.currency === cur);
@@ -848,12 +862,13 @@ function tabRevenue(d) {
         )
         .join('')}</ul>
       <p class="hint">애드몹이 계산한 예상 수입이에요. 실제로 받는 돈은 애드몹의 결제 화면에서 확인해 주세요.</p>
+      ${nameNote}
     </section>`;
   }
 
   // 인앱 결제(판매·상품별·월별 정산). 광고 기록만 있는 앱은 빈 칸 대신 한 줄 안내
   const inApp =
-    hasAds && !rv.hasInApp
+    adApp && !rv.hasInApp
       ? '<p class="hint">이 앱은 인앱 결제 기록이 없어 광고 수입만 보여요.</p>'
       : `<section class="card">
     <h2>${rv.month ? `${monthLabel(rv.month)} 판매` : '판매'} <small>환불 뺀 결제 금액(세금 포함)</small>${hasAds ? '' : monthPicker}</h2>

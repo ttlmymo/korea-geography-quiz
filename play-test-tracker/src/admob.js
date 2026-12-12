@@ -81,8 +81,13 @@ export function admobSource(token, fetchImpl = fetch) {
         const q = new URLSearchParams({ pageSize: '100', ...(pageToken ? { pageToken } : {}) });
         const d = await call(`${API}/accounts/${encodeURIComponent(publisherId)}/apps?${q}`, '앱 목록');
         for (const a of d.apps || []) {
-          const pkg = a.linkedAppInfo?.appStoreId;
-          if (a.appId && pkg) out.push({ appId: a.appId, packageName: pkg });
+          if (!a.appId) continue;
+          out.push({
+            appId: a.appId,
+            packageName: a.linkedAppInfo?.appStoreId || '',
+            name: a.manualAppInfo?.displayName || a.linkedAppInfo?.displayName || '',
+            platform: a.platform || '',
+          });
         }
         pageToken = d.nextPageToken || '';
         if (!pageToken) break;
@@ -100,6 +105,46 @@ export function admobSource(token, fetchImpl = fetch) {
       return Array.isArray(rows) ? rows : [];
     },
   };
+}
+
+const normName = (s) =>
+  String(s || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s\p{P}\p{S}]/gu, '');
+
+/**
+ * 애드몹 앱을 현황판 앱(패키지)과 짝짓는다.
+ * 1) 애드몹이 스토어에 연결해 둔 앱은 그 패키지 이름(how 'store').
+ * 2) 스토어 연결이 없는 안드로이드 앱(비공개 테스트 중이라 연결할 수 없는 앱 등)은
+ *    현황판에 등록된 앱 이름과 띄어쓰기·문장 부호를 빼고 같을 때만(how 'name').
+ *    이름이 같은 앱이 둘 이상이거나, 그 패키지가 이미 스토어 연결로 짝지어졌으면 짝짓지 않는다.
+ */
+export function matchAdmobApps(admobApps, registered) {
+  const out = [];
+  const taken = new Set();
+  for (const a of admobApps) {
+    if (a.packageName) {
+      out.push({ appId: a.appId, packageName: a.packageName, name: a.name || '', how: 'store' });
+      taken.add(a.packageName);
+    }
+  }
+  const byName = new Map();
+  for (const r of registered) {
+    const k = normName(r.display_name);
+    if (k) byName.set(k, byName.has(k) ? null : r.package_name);
+  }
+  const unlinked = admobApps.filter((a) => !a.packageName && (!a.platform || a.platform === 'ANDROID'));
+  const count = new Map();
+  for (const a of unlinked) count.set(normName(a.name), (count.get(normName(a.name)) || 0) + 1);
+  for (const a of unlinked) {
+    const k = normName(a.name);
+    const pkg = k ? byName.get(k) : null;
+    if (!pkg || taken.has(pkg) || count.get(k) > 1) continue;
+    out.push({ appId: a.appId, packageName: pkg, name: a.name, how: 'name' });
+    taken.add(pkg);
+  }
+  return out;
 }
 
 /**
@@ -148,19 +193,26 @@ function monthStart(ymd, shift) {
 }
 
 /**
- * 처음에는 지난 12달을, 그다음부터는 지난달 1일부터 오늘까지 다시 받아 그 기간을 통째로 바꾼다.
- * 애드몹 예상 수입은 며칠 뒤에도 조금씩 바뀌어서, 지난달까지는 늘 새로 받는다.
+ * 처음에는(또는 새로 짝지어진 앱이 생기면) 지난 12달을, 그다음부터는 지난달 1일부터 오늘까지 다시 받아
+ * 그 기간을 통째로 바꾼다. 애드몹 예상 수입은 며칠 뒤에도 조금씩 바뀌어서, 지난달까지는 늘 새로 받는다.
  */
 export async function syncAdmob(db, source, { now = new Date() } = {}) {
   const account = await source.account();
   const timeZone = account.reportingTimeZone || 'Asia/Seoul';
   const today = new Date(now).toLocaleDateString('en-CA', { timeZone });
+  const registered = (await db.prepare('SELECT package_name, display_name FROM apps').all()).results;
+  const apps = matchAdmobApps(await source.apps(account.publisherId), registered);
+  const before = new Set((await db.prepare('SELECT package_name FROM admob_apps').all()).results.map((r) => r.package_name));
+  const fresh = apps.some((a) => !before.has(a.packageName));
   const has = await db.prepare('SELECT 1 AS x FROM admob_daily LIMIT 1').first();
-  const start = monthStart(today, has ? -1 : -12);
-  const apps = await source.apps(account.publisherId);
+  const start = monthStart(today, has && !fresh ? -1 : -12);
   const entries = await source.report(account.publisherId, start, today);
   const { currency, rows, skipped } = parseAdmobReport(entries, apps);
-  const stmts = [db.prepare('DELETE FROM admob_daily WHERE date >= ? AND date <= ?').bind(start, today)];
+  const stmts = [db.prepare('DELETE FROM admob_apps')];
+  for (const a of apps) {
+    stmts.push(db.prepare('INSERT INTO admob_apps (app_id, package_name, name, how) VALUES (?, ?, ?, ?)').bind(a.appId, a.packageName, a.name, a.how));
+  }
+  stmts.push(db.prepare('DELETE FROM admob_daily WHERE date >= ? AND date <= ?').bind(start, today));
   for (const r of rows) {
     stmts.push(
       db
@@ -170,22 +222,28 @@ export async function syncAdmob(db, source, { now = new Date() } = {}) {
   }
   if (db.batch) await db.batch(stmts);
   else for (const s of stmts) await s.run();
-  return { start, end: today, rows: rows.length, skipped, currency };
+  return { start, end: today, rows: rows.length, skipped, currency, apps: apps.length };
 }
 
 // ───────── 보여 주기 ─────────
 
-/** 홈 카드·요약 탭: 가장 최근 달의 광고 예상 수입(통화별) */
+/** 이 앱이 애드몹 앱과 짝지어졌는지(짝지은 방법) */
+async function admobLink(db, pkg) {
+  return (await db.prepare('SELECT how FROM admob_apps WHERE package_name = ? LIMIT 1').bind(pkg).first())?.how || '';
+}
+
+/** 홈 카드·요약 탭: 가장 최근 달의 광고 예상 수입(통화별). admobApp 은 애드몹과 짝지어진 앱인지(기록이 없어도 '광고 –' 를 보이려고) */
 export async function admobSummary(db, pkg) {
+  const admobApp = !!(await admobLink(db, pkg));
   const month = (await db.prepare('SELECT MAX(substr(date, 1, 7)) AS m FROM admob_daily WHERE package_name = ?').bind(pkg).first())?.m;
-  if (!month) return { admobMonth: '', admob: [] };
+  if (!month) return { admobMonth: '', admob: [], admobApp };
   const list = (
     await db
       .prepare('SELECT currency, SUM(earnings) AS earnings FROM admob_daily WHERE package_name = ? AND substr(date, 1, 7) = ? GROUP BY currency ORDER BY earnings DESC')
       .bind(pkg, month)
       .all()
   ).results;
-  return { admobMonth: month, admob: list };
+  return { admobMonth: month, admob: list, admobApp: admobApp || list.length > 0 };
 }
 
 /** 수입 탭: 고른 달의 일별 값과 월별 합계(최근 36달) */
@@ -206,5 +264,5 @@ export async function admobForApp(db, pkg, month) {
       .bind(pkg)
       .all()
   ).results;
-  return { daily, monthly };
+  return { daily, monthly, link: await admobLink(db, pkg) };
 }
