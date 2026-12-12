@@ -88,3 +88,99 @@ export function makeDemoWorkspace(today = todayStr()) {
     },
   };
 }
+
+// ───────── 예시 수입(실제 재무 보고서와 같은 CSV 모양) ─────────
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+}
+
+const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
+const fmtAmount = (n, cur) => (cur === 'KRW' ? Math.round(n).toLocaleString('en-US') : n.toFixed(2));
+
+const DEMO_PRODUCTS = [
+  { pkg: 'com.example.demoapp', title: '예시 앱 · 지리 퀴즈', sku: 'hint_pack_10', type: 'inapp', krw: 1200, usd: 0.99, weight: 5 },
+  { pkg: 'com.example.demoapp', title: '예시 앱 · 지리 퀴즈', sku: 'remove_ads', type: 'inapp', krw: 3300, usd: 2.49, weight: 2 },
+  { pkg: 'com.example.demoapp', title: '예시 앱 · 지리 퀴즈', sku: 'premium_monthly', type: 'subscription', krw: 2900, usd: 1.99, weight: 3 },
+  { pkg: 'com.example.memo', title: '예시 앱 · 메모장', sku: 'theme_pack', type: 'inapp', krw: 1500, usd: 0.99, weight: 1 },
+];
+
+function demoOrders(year, month, lastDay) {
+  const r = rng(year * 100 + month);
+  const orders = [];
+  const totalWeight = DEMO_PRODUCTS.reduce((s, p) => s + p.weight, 0);
+  for (let day = 1; day <= lastDay; day++) {
+    const n = Math.floor(r() * 6) + (day % 7 === 6 || day % 7 === 0 ? 4 : 1);
+    for (let i = 0; i < n; i++) {
+      let w = r() * totalWeight;
+      const p = DEMO_PRODUCTS.find((x) => (w -= x.weight) < 0) || DEMO_PRODUCTS[0];
+      const foreign = r() < 0.12;
+      orders.push({
+        id: `GPA.0000-${year}${month}${day}-${i}`,
+        date: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+        p,
+        currency: foreign ? 'USD' : 'KRW',
+        price: foreign ? p.usd : p.krw,
+        country: foreign ? 'US' : 'KR',
+        refund: r() < 0.03,
+      });
+    }
+  }
+  return orders;
+}
+
+function salesCsv(orders) {
+  const head = 'Order Number,Order Charged Date,Order Charged Timestamp,Financial Status,Device Model,Product Title,Product ID,Product Type,SKU ID,Currency of Sale,Item Price,Taxes Collected,Charged Amount,City of Buyer,State of Buyer,Postal Code of Buyer,Country of Buyer';
+  const rows = orders.map((o) =>
+    [o.id, o.date, '0', o.refund ? 'Refund' : 'Charged', 'demo', o.p.title, o.p.pkg, o.p.type, o.p.sku, o.currency, fmtAmount(o.price, o.currency), '0', fmtAmount(o.price, o.currency), '', '', '', o.country]
+      .map(q)
+      .join(','),
+  );
+  return [head, ...rows].join('\n') + '\n';
+}
+
+function earningsCsv(orders) {
+  const head = 'Description,Transaction Date,Transaction Time,Tax Type,Transaction Type,Refund Type,Product Title,Product id,Product Type,Sku Id,Hardware,Buyer Country,Buyer State,Buyer Postal Code,Buyer Currency,Amount (Buyer Currency),Currency Conversion Rate,Merchant Currency,Amount (Merchant Currency)';
+  const rows = [];
+  for (const o of orders) {
+    const krw = o.currency === 'KRW' ? o.price : Math.round(o.price * 1380);
+    const line = (type, amount) =>
+      rows.push([o.id, o.date, '00:00:00 PST', '', type, '', o.p.title, o.p.pkg, o.p.type, o.p.sku, 'demo', o.country, '', '', o.currency, '', '', 'KRW', Math.round(amount)].map(q).join(','));
+    const vat = krw / 11;
+    line('Charge', krw);
+    line('Tax', -vat);
+    line('Google fee', -(krw - vat) * 0.15);
+    if (o.refund) {
+      line('Charge refund', -krw);
+      line('Tax refund', vat);
+      line('Google fee refund', (krw - vat) * 0.15);
+    }
+  }
+  return [head, ...rows].join('\n') + '\n';
+}
+
+/** syncRevenue 에 넘길 예시 원본: 최근 6개월 판매 보고서 + 지난 5개월 수익 보고서 */
+export function demoRevenueSource(now = new Date()) {
+  const files = [];
+  const texts = new Map();
+  for (let i = 0; i < 6; i++) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    const y = d.getUTCFullYear();
+    const m = d.getUTCMonth() + 1;
+    const ym = `${y}${String(m).padStart(2, '0')}`;
+    const lastDay = i === 0 ? now.getUTCDate() : new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const orders = demoOrders(y, m, lastDay);
+    const sales = `sales/salesreport_${ym}.zip`;
+    files.push({ name: sales, generation: i === 0 ? `${lastDay}` : '1' });
+    texts.set(sales, salesCsv(orders));
+    if (i > 0) {
+      const earn = `earnings/earnings_${ym}_000000000000-1.zip`;
+      files.push({ name: earn, generation: '1' });
+      texts.set(earn, earningsCsv(orders));
+    }
+  }
+  return {
+    list: async () => files,
+    read: async (name) => texts.get(name),
+  };
+}

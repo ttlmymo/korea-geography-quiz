@@ -20,6 +20,7 @@ function b64urlDecode(s) {
 const SA_SCOPES = [
   'https://www.googleapis.com/auth/androidpublisher',
   'https://www.googleapis.com/auth/playdeveloperreporting',
+  'https://www.googleapis.com/auth/devstorage.read_only', // 재무 보고서 버킷 읽기
 ].join(' ');
 
 let saCache = { token: null, exp: 0 };

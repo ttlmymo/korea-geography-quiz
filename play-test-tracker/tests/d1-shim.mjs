@@ -33,6 +33,19 @@ export function makeD1() {
   db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
   return {
     prepare: (sql) => new Stmt(db, sql),
+    // D1 의 batch 처럼 한 거래(transaction)로 묶어 실행
+    async batch(stmts) {
+      db.exec('BEGIN');
+      try {
+        const out = [];
+        for (const st of stmts) out.push(await st.run());
+        db.exec('COMMIT');
+        return out;
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    },
     _db: db,
   };
 }

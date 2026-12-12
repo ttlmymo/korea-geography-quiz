@@ -65,7 +65,7 @@ p { margin: 6px 0; }
 .subbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 16px 0; color: var(--muted); }
 .tabs { display: flex; gap: 4px; overflow-x: auto; padding: 10px 12px 0; scrollbar-width: none; }
 .tabs a {
-  flex: none; padding: 6px 12px; border-radius: 999px; text-decoration: none; font-size: 14px;
+  flex: none; padding: 6px 11px; border-radius: 999px; text-decoration: none; font-size: 14px;
   color: var(--muted); background: transparent; border: 1px solid var(--line);
 }
 .tabs a.on { background: var(--brand); border-color: var(--brand); color: #fff; }
@@ -181,6 +181,26 @@ details form { margin-top: 8px; }
 .legend .k1::before { background: var(--brand); }
 .legend .k2::before { background: var(--muted); }
 .legend .k3::before { background: var(--bad); }
+
+/* 수입 */
+.subnote { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.money-big { font-size: 28px; font-weight: 700; margin: 0; letter-spacing: -0.5px; }
+.small-line { font-size: 13px; margin: 2px 0 10px; }
+.chart.bars svg rect { fill: var(--brand); }
+.chart.bars svg text { fill: var(--muted); font-size: 10px; }
+.chart.bars .axis span:nth-child(2) { color: var(--muted); }
+.revenue-line { flex-wrap: wrap; gap: 4px 16px; }
+h2 select { margin-left: auto; font: inherit; font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+.products li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.products li:first-child { border-top: 0; }
+.products .sku { min-width: 0; overflow-wrap: anywhere; }
+.products .num { display: grid; text-align: right; flex: none; }
+.monthly li { padding: 10px 0; border-top: 1px solid var(--line); display: grid; gap: 2px; }
+.monthly li:first-child { border-top: 0; }
+.month-head { display: flex; justify-content: space-between; }
+.breakdown span { white-space: nowrap; }
+.switch { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); margin-top: 4px; cursor: pointer; }
+.switch input { width: 18px; height: 18px; accent-color: var(--brand); }
 
 /* 로그인·초대 */
 .center { min-height: 100dvh; display: grid; place-content: center; text-align: center; padding: 24px; }

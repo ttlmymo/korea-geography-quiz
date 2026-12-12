@@ -2,10 +2,12 @@
 // - /api/* 만 여기서 처리하고, 나머지(화면 파일)는 public/ 에서 그대로 나간다.
 // - 들어올 수 있는 사람: 주인(OWNER_EMAIL) + 초대 코드로 들어온 개발자 MAX_MEMBERS 명(기본 3명).
 // - Play Console 데이터는 서비스 계정으로 읽어 D1 에 담아 두고, 6시간마다 저절로 새로 가져온다.
+// - 인앱 결제 수입은 재무 보고서 버킷(PLAY_REPORTS_BUCKET)에서 읽는다. 주인과 '수입 보기'를 켠 팀원만 본다.
 
 import { verifyIdToken, serviceAccountToken, b64url } from './google.js';
 import * as play from './play.js';
-import { makeDemoWorkspace } from './demo.js';
+import { makeDemoWorkspace, demoRevenueSource } from './demo.js';
+import { gcsSource, syncRevenue, revenueForApp, revenueSummary, getMeta, setMeta } from './revenue.js';
 
 const COOKIE = 'ptt_session';
 const SESSION_DAYS = 30;
@@ -120,16 +122,29 @@ async function currentUser(req, env) {
   const s = await env.DB.prepare('SELECT email, expires_at FROM sessions WHERE token_hash = ?').bind(hash).first();
   if (!s || s.expires_at < nowIso()) return null;
   const role = await roleOf(env, s.email);
+  if (role === 'member') {
+    const m = await env.DB.prepare('SELECT can_view_revenue FROM members WHERE email = ?').bind(s.email).first();
+    return { email: s.email, role, canViewRevenue: !!m?.can_view_revenue };
+  }
   if (!role) {
     // 팀에서 빠진 사람의 로그인은 지운다
     await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(hash).run();
     return null;
   }
-  return { email: s.email, role };
+  return { email: s.email, role, canViewRevenue: true };
 }
 
 function meView(user, env) {
-  return { email: user.email, role: user.role, owner: ownerEmail(env) };
+  return {
+    email: user.email,
+    role: user.role,
+    owner: ownerEmail(env),
+    canViewRevenue: user.role === 'owner' || !!user.canViewRevenue,
+  };
+}
+
+function requireRevenue(me) {
+  if (!(me.role === 'owner' || me.canViewRevenue)) throw new HttpError(403, '수입은 주인과 허락받은 팀원만 볼 수 있어요.');
 }
 
 // ───────── 로그인 · 초대 ─────────
@@ -138,21 +153,20 @@ async function postSession(req, env, url) {
   const user = await identify(body, env, url);
   const role = await roleOf(env, user.email);
   if (!role) throw new HttpError(403, '아직 팀에 없는 계정이에요. 받은 초대 코드를 넣어 주세요.', { code: 'NEED_INVITE', email: user.email });
-  if (role === 'member' && user.name) {
-    await env.DB.prepare('UPDATE members SET name = ? WHERE email = ?').bind(user.name, user.email).run();
+  let canViewRevenue = role === 'owner';
+  if (role === 'member') {
+    if (user.name) await env.DB.prepare('UPDATE members SET name = ? WHERE email = ?').bind(user.name, user.email).run();
+    canViewRevenue = !!(await env.DB.prepare('SELECT can_view_revenue FROM members WHERE email = ?').bind(user.email).first())?.can_view_revenue;
   }
   const cookie = await startSession(env, url, user.email);
-  return json({ me: meView({ email: user.email, role }, env) }, 200, { 'Set-Cookie': cookie });
+  return json({ me: meView({ email: user.email, role, canViewRevenue }, env) }, 200, { 'Set-Cookie': cookie });
 }
 
 async function postJoin(req, env, url) {
   const body = await readJson(req);
   const user = await identify(body, env, url);
   const existing = await roleOf(env, user.email);
-  if (existing) {
-    const cookie = await startSession(env, url, user.email);
-    return json({ me: meView({ email: user.email, role: existing }, env) }, 200, { 'Set-Cookie': cookie });
-  }
+  if (existing) return postSession(new Request(req.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), env, url);
 
   const hourAgo = new Date(Date.now() - 3600_000).toISOString();
   const fails = await env.DB.prepare('SELECT COUNT(*) AS n FROM join_failures WHERE email = ? AND at > ?').bind(user.email, hourAgo).first();
@@ -200,7 +214,7 @@ async function activeInviteCount(env) {
 }
 
 async function getTeam(env) {
-  const members = (await env.DB.prepare('SELECT email, name, joined_at FROM members ORDER BY joined_at').all()).results;
+  const members = (await env.DB.prepare('SELECT email, name, joined_at, can_view_revenue FROM members ORDER BY joined_at').all()).results;
   const invites = (
     await env.DB.prepare('SELECT * FROM invites ORDER BY created_at DESC LIMIT 30').all()
   ).results.map((i) => ({
@@ -218,7 +232,7 @@ async function getTeam(env) {
     owner: ownerEmail(env),
     max: maxMembers(env),
     seatsLeft: Math.max(0, maxMembers(env) - members.length - active),
-    members: members.map((m) => ({ email: m.email, name: m.name, joinedAt: m.joined_at })),
+    members: members.map((m) => ({ email: m.email, name: m.name, joinedAt: m.joined_at, canViewRevenue: !!m.can_view_revenue })),
     invites,
   };
 }
@@ -345,7 +359,8 @@ async function appDetail(env, pkg) {
   };
 }
 
-async function listAppsWithSummary(env) {
+async function listAppsWithSummary(env, me) {
+  const showRevenue = meView(me, env).canViewRevenue;
   const apps = (await env.DB.prepare('SELECT * FROM apps ORDER BY added_at').all()).results;
   const out = [];
   for (const a of apps) {
@@ -356,6 +371,7 @@ async function listAppsWithSummary(env) {
       rule: { required: a.rule_required, days: a.rule_days },
       testers: testers.map((t) => ({ optedInDate: t.opted_in_date, leftDate: t.left_date })),
       summary: playSummary(await loadCache(env, a.package_name)),
+      ...(showRevenue ? { revenue: await revenueSummary(env.DB, a.package_name) } : {}),
     });
   }
   return out;
@@ -382,6 +398,41 @@ async function seedDemoManual(env, pkg, me) {
       .bind(crypto.randomUUID(), pkg, n.date, n.text, me.email, nowIso())
       .run();
   }
+}
+
+// ───────── 수입 ─────────
+const REVENUE_GAP_MS = 2 * 60 * 1000;
+
+function revenueConfigured(env) {
+  return env.PLAY_SOURCE === 'demo' || !!env.PLAY_REPORTS_BUCKET;
+}
+
+export async function runRevenueSync(env) {
+  if (!revenueConfigured(env)) return { skipped: true };
+  await setMeta(env.DB, 'revenue_tried_at', nowIso());
+  try {
+    const source = env.PLAY_SOURCE === 'demo' ? demoRevenueSource() : gcsSource(await serviceAccountToken(env), env.PLAY_REPORTS_BUCKET);
+    // 한 번에 6묶음씩, 남은 게 있으면 세 번까지 이어서 읽는다(그래도 남으면 다음 정기 실행에서)
+    let r = await syncRevenue(env.DB, source);
+    for (let i = 0; i < 2 && r.pending > 0; i++) r = await syncRevenue(env.DB, source);
+    await setMeta(env.DB, 'revenue_synced_at', nowIso());
+    await setMeta(env.DB, 'revenue_error', '');
+    await setMeta(env.DB, 'revenue_pending', r.pending);
+    return r;
+  } catch (e) {
+    await setMeta(env.DB, 'revenue_error', e.message);
+    throw e;
+  }
+}
+
+async function revenueStatus(env) {
+  return {
+    configured: revenueConfigured(env),
+    syncedAt: (await getMeta(env.DB, 'revenue_synced_at')) || '',
+    triedAt: (await getMeta(env.DB, 'revenue_tried_at')) || '',
+    error: (await getMeta(env.DB, 'revenue_error')) || '',
+    pending: Number((await getMeta(env.DB, 'revenue_pending')) || 0),
+  };
 }
 
 // ───────── 길 찾기 ─────────
@@ -428,6 +479,14 @@ async function handleApi(req, env) {
     return json(await getTeam(env));
   }
   m = path.match(/^\/members\/([^/]+)$/);
+  if (m && method === 'PATCH') {
+    requireOwner(me);
+    const body = await readJson(req);
+    const email = decodeURIComponent(m[1]).toLowerCase();
+    const r = await env.DB.prepare('UPDATE members SET can_view_revenue = ? WHERE email = ?').bind(body.canViewRevenue ? 1 : 0, email).run();
+    if (!r.meta?.changes) throw new HttpError(404, '없는 팀원이에요.');
+    return json(await getTeam(env));
+  }
   if (m && method === 'DELETE') {
     requireOwner(me);
     const email = decodeURIComponent(m[1]).toLowerCase();
@@ -436,8 +495,26 @@ async function handleApi(req, env) {
     return json(await getTeam(env));
   }
 
+  // 수입 동기화
+  if (path === '/revenue/status' && method === 'GET') {
+    requireRevenue(me);
+    return json(await revenueStatus(env));
+  }
+  if (path === '/revenue/sync' && method === 'POST') {
+    requireOwner(me);
+    if (!revenueConfigured(env)) throw new HttpError(400, '재무 보고서 버킷(PLAY_REPORTS_BUCKET)이 설정되지 않았어요. 안내서의 \'수입 보기 설정\'을 따라 주세요.');
+    const tried = Date.parse((await getMeta(env.DB, 'revenue_tried_at')) || 0) || 0;
+    if (Date.now() - tried < REVENUE_GAP_MS) return json({ ...(await revenueStatus(env)), throttled: true });
+    try {
+      await runRevenueSync(env);
+    } catch {
+      /* 오류는 상태에 적혀 있다 */
+    }
+    return json(await revenueStatus(env));
+  }
+
   // 앱
-  if (path === '/apps' && method === 'GET') return json({ apps: await listAppsWithSummary(env) });
+  if (path === '/apps' && method === 'GET') return json({ apps: await listAppsWithSummary(env, me) });
   if (path === '/play-apps' && method === 'GET') {
     requireOwner(me);
     if (env.PLAY_SOURCE === 'demo') return json({ apps: makeDemoWorkspace().apps });
@@ -459,6 +536,7 @@ async function handleApi(req, env) {
       .run();
     if (env.PLAY_SOURCE === 'demo') await seedDemoManual(env, pkg, me);
     await refreshApp(env, pkg, { force: true });
+    if (!(await getMeta(env.DB, 'revenue_synced_at'))) await runRevenueSync(env).catch(() => {});
     return json(await appDetail(env, pkg));
   }
 
@@ -475,6 +553,10 @@ async function handleApi(req, env) {
         await env.DB.prepare(`DELETE FROM ${t} WHERE package_name = ?`).bind(pkg).run();
       }
       return json({ ok: true });
+    }
+    if (sub === '/revenue' && method === 'GET') {
+      requireRevenue(me);
+      return json({ ...(await revenueForApp(env.DB, pkg, url.searchParams.get('month'))), status: await revenueStatus(env) });
     }
     if (sub === '/refresh' && method === 'POST') {
       const r = await refreshApp(env, pkg);
@@ -540,6 +622,7 @@ async function handleApi(req, env) {
 export async function refreshAll(env) {
   const apps = (await env.DB.prepare('SELECT package_name FROM apps').all()).results;
   for (const a of apps) await refreshApp(env, a.package_name, { force: true });
+  await runRevenueSync(env).catch((e) => console.error('수입 동기화 실패:', e.message));
   // 오래된 로그인·실패 기록 정리
   await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(nowIso()).run();
   await env.DB.prepare('DELETE FROM join_failures WHERE at < ?').bind(new Date(Date.now() - 86400000).toISOString()).run();

@@ -14,6 +14,8 @@ const S = {
   team: null,
   playApps: null,
   newInvite: null,
+  revenue: null, // 지금 보는 앱의 수입
+  revMonth: '',
   flash: null,
   busy: false,
 };
@@ -35,6 +37,20 @@ function fmtTime(iso) {
   const p = (n) => String(n).padStart(2, '0');
   return `${fmtDate(todayStr(t))} ${p(t.getHours())}:${p(t.getMinutes())}`;
 }
+
+function money(n, cur) {
+  const v = Number(n || 0);
+  try {
+    return new Intl.NumberFormat('ko-KR', { style: 'currency', currency: cur, maximumFractionDigits: ['KRW', 'JPY'].includes(cur) ? 0 : 2 }).format(v);
+  } catch {
+    return `${v.toLocaleString('ko-KR')} ${cur}`;
+  }
+}
+const monthLabel = (ym) => {
+  if (!ym) return '';
+  const [y, m] = ym.split('-').map(Number);
+  return y === new Date().getFullYear() ? `${m}월` : `${y}년 ${m}월`;
+};
 
 const pct = (x, digits = 2) => (x == null || Number.isNaN(x) ? '–' : `${(x * 100).toFixed(digits)}%`);
 
@@ -124,12 +140,21 @@ async function loadRoute() {
       S.detail = null;
       render();
       S.detail = await api(`/apps/${encodeURIComponent(r.pkg)}`);
+      S.revenue = null;
+      S.revMonth = '';
     }
+    if (r.name === 'app' && r.tab === 'revenue' && S.me.canViewRevenue && !S.revenue) await loadRevenue(r.pkg);
     if (r.name === 'team' && S.me.role === 'owner') S.team = await api('/team');
   } catch (e) {
     setFlash(e.message, 'bad');
   }
   render();
+}
+
+async function loadRevenue(pkg) {
+  const q = S.revMonth ? `?month=${encodeURIComponent(S.revMonth)}` : '';
+  S.revenue = await api(`/apps/${encodeURIComponent(pkg)}/revenue${q}`);
+  S.revMonth = S.revenue.month;
 }
 
 // ───────── 구글 로그인 ─────────
@@ -259,6 +284,20 @@ function chart(rows, key, sub, limit, label) {
   </figure>`;
 }
 
+function revenueLine(rv) {
+  if (!rv || (!rv.sales.length && !rv.earnings.length)) return '';
+  const parts = [];
+  if (rv.sales.length) {
+    const top = rv.sales[0];
+    parts.push(`<span>${monthLabel(rv.salesMonth)} 매출 <b>${money(top.net, top.currency)}</b>${rv.sales.length > 1 ? ` <small class="muted">외 ${rv.sales.length - 1}개 통화</small>` : ''}</span>`);
+  }
+  if (rv.earnings.length) {
+    const top = rv.earnings[0];
+    parts.push(`<span>${monthLabel(rv.earningsMonth)} 실수령 <b>${money(top.net, top.currency)}</b></span>`);
+  }
+  return `<div class="stats revenue-line">${parts.join('')}</div>`;
+}
+
 function stars(n) {
   return `<span class="stars" aria-label="별 ${n}개">${'★'.repeat(n)}${'☆'.repeat(Math.max(0, 5 - n))}</span>`;
 }
@@ -332,6 +371,7 @@ function viewHome() {
             <span>ANR <b class="${s.anrRate > ANR_LIMIT ? 'bad-text' : ''}">${pct(s.anrRate)}</b></span>
             <span>리뷰 <b>${s.reviewCount}</b></span>
           </div>
+          ${revenueLine(a.revenue)}
           <small class="muted">${s.fetchedAt ? `${fmtTime(s.fetchedAt)} 기준` : '아직 가져오지 않았어요'}${s.hasError ? ' · <span class="bad-text">가져오기 오류</span>' : ''}</small>
         </a>`;
       })
@@ -355,10 +395,11 @@ function viewHome() {
             : ''
         }
         <form data-form="add-app" class="row">
-          <input name="packageName" placeholder="패키지 이름 (com.example.app)" required>
+          <input name="packageName" placeholder="패키지 이름" aria-describedby="pkg-hint" required>
           <input name="displayName" placeholder="표시 이름(선택)">
           <button class="btn">직접 등록</button>
         </form>
+        <p class="hint" id="pkg-hint">패키지 이름 예: com.example.app</p>
       </section>`
     : '';
 
@@ -370,7 +411,8 @@ const TABS = [
   ['tracks', '트랙'],
   ['testers', '테스터'],
   ['vitals', '안정성'],
-  ['reviews', '리뷰·의견'],
+  ['reviews', '리뷰'],
+  ['revenue', '수입'],
 ];
 
 function viewApp(r) {
@@ -378,10 +420,10 @@ function viewApp(r) {
   if (!d) return `${header('불러오는 중', { back: '#/' })}${flashBar()}${viewLoading()}`;
   const pkgEnc = encodeURIComponent(d.app.packageName);
   const fetched = ['tracks', 'reviews', 'vitals'].map((k) => d.play?.[k]?.fetchedAt).filter(Boolean).sort().pop();
-  const tabs = TABS.map(
+  const tabs = TABS.filter(([id]) => id !== 'revenue' || S.me.canViewRevenue).map(
     ([id, label]) => `<a href="#/app/${pkgEnc}/${id}" class="${r.tab === id ? 'on' : ''}" ${r.tab === id ? 'aria-current="page"' : ''}>${label}</a>`,
   ).join('');
-  const body = { summary: tabSummary, tracks: tabTracks, testers: tabTesters, vitals: tabVitals, reviews: tabReviews }[r.tab] || tabSummary;
+  const body = { summary: tabSummary, tracks: tabTracks, testers: tabTesters, vitals: tabVitals, reviews: tabReviews, revenue: tabRevenue }[r.tab] || tabSummary;
   return `${header(d.app.displayName, { back: '#/' })}
   <div class="subbar">
     <small>${esc(d.app.packageName)} · ${fetched ? `${fmtTime(fetched)} 기준` : '아직 가져오지 않았어요'}</small>
@@ -576,6 +618,137 @@ function tabReviews(d) {
   </section>`;
 }
 
+function dailyBars(daily, currency, month) {
+  const [y, m] = month.split('-').map(Number);
+  const days = new Date(y, m, 0).getDate();
+  const byDay = new Map(daily.filter((d) => d.currency === currency).map((d) => [Number(d.date.slice(8, 10)), d.gross - d.refunded]));
+  const vals = Array.from({ length: days }, (_, i) => byDay.get(i + 1) ?? null);
+  const max = Math.max(1, ...vals.filter((v) => v != null));
+  const W = 320;
+  const H = 110;
+  const bw = W / days;
+  const bars = vals
+    .map((v, i) => {
+      if (v == null) return '';
+      const h = Math.max(1, (Math.max(0, v) / max) * (H - 14));
+      return `<rect x="${(i * bw + 1).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5"><title>${m}월 ${i + 1}일 ${money(v, currency)}</title></rect>`;
+    })
+    .join('');
+  return `<figure class="chart bars">
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${monthLabel(month)} 일별 매출(${currency})">${bars}</svg>
+    <div class="axis"><span>1일</span><span>최고 ${money(max, currency)}</span><span>${days}일</span></div>
+  </figure>`;
+}
+
+function monthBars(rows) {
+  if (rows.length < 2) return '';
+  const list = rows.slice().reverse();
+  const max = Math.max(1, ...list.map((r) => r.net));
+  const W = 320;
+  const H = 90;
+  const bw = W / list.length;
+  return `<figure class="chart bars">
+    <svg viewBox="0 0 ${W} ${H + 16}" role="img" aria-label="월별 실수령">
+      ${list
+        .map((r, i) => {
+          const h = Math.max(1, (Math.max(0, r.net) / max) * (H - 6));
+          return `<rect x="${(i * bw + 3).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw - 6).toFixed(1)}" height="${h.toFixed(1)}" rx="2"><title>${monthLabel(r.month)} ${money(r.net, r.currency)}</title></rect>
+          <text x="${(i * bw + bw / 2).toFixed(1)}" y="${H + 13}" text-anchor="middle">${Number(r.month.slice(5))}월</text>`;
+        })
+        .join('')}
+    </svg>
+  </figure>`;
+}
+
+const PRODUCT_TYPE = { inapp: '인앱', subscription: '구독', paidapp: '유료 앱' };
+
+function tabRevenue(d) {
+  if (!S.me.canViewRevenue) return '<p class="empty">수입은 주인과 허락받은 팀원만 볼 수 있어요.</p>';
+  const rv = S.revenue;
+  if (!rv) return viewLoading();
+  const st = rv.status;
+  const owner = S.me.role === 'owner';
+  const statusBox = !st.configured
+    ? `<section class="card"><h2>수입 보기 설정이 필요해요</h2><p class="hint">주인이 재무 보고서 버킷(PLAY_REPORTS_BUCKET)을 넣고, 서비스 계정에 '재무 데이터 보기' 권한을 줘야 해요. 안내서의 '수입 보기 설정'을 따라 주세요.</p></section>`
+    : `<div class="subnote">
+        <small class="muted">${st.syncedAt ? `재무 보고서 ${fmtTime(st.syncedAt)}에 확인` : '아직 재무 보고서를 가져오지 않았어요'}${st.pending ? ` · 남은 보고서 ${st.pending}개는 다음에 이어서 가져와요` : ''}</small>
+        ${owner ? `<button class="btn small" data-act="revenue-sync" ${S.busy ? 'disabled' : ''}>보고서 가져오기</button>` : ''}
+      </div>
+      ${st.error ? `<div class="flash bad small">재무 보고서를 가져오지 못했어요: ${esc(st.error)}</div>` : ''}`;
+
+  // 판매(그 달)
+  let sales = '<p class="empty">이 앱의 판매 기록이 아직 없어요.</p>';
+  if (rv.month && rv.daily.length) {
+    const byCur = new Map();
+    for (const x of rv.daily) {
+      const o = byCur.get(x.currency) || { currency: x.currency, orders: 0, refunds: 0, gross: 0, refunded: 0 };
+      o.orders += x.orders;
+      o.refunds += x.refunds;
+      o.gross += x.gross;
+      o.refunded += x.refunded;
+      byCur.set(x.currency, o);
+    }
+    const curs = [...byCur.values()].sort((a, b) => b.gross - a.gross);
+    const main = curs[0];
+    const others = curs.slice(1);
+    sales = `
+      <p class="money-big">${money(main.gross - main.refunded, main.currency)}</p>
+      <p class="muted small-line">주문 ${main.orders.toLocaleString('ko-KR')}건 · 환불 ${main.refunds}건${main.refunded ? `(${money(main.refunded, main.currency)})` : ''} · 결제 ${money(main.gross, main.currency)}</p>
+      ${dailyBars(rv.daily, main.currency, rv.month)}
+      ${
+        others.length
+          ? `<ul class="kv">${others
+              .map((o) => `<li><span>${esc(o.currency)}</span><b>${money(o.gross - o.refunded, o.currency)}</b><small class="muted">주문 ${o.orders}건 · 환불 ${o.refunds}건</small></li>`)
+              .join('')}</ul><p class="hint">통화가 다르면 환율을 몰라서 더하지 않았어요. 원화로 바꾼 금액은 아래 월별 정산에서 봐 주세요.</p>`
+          : ''
+      }`;
+  }
+  const monthPicker =
+    rv.months.length > 1
+      ? `<select data-change="rev-month" aria-label="달 고르기">${rv.months.map((m) => `<option value="${m}" ${m === rv.month ? 'selected' : ''}>${monthLabel(m)}</option>`).join('')}</select>`
+      : '';
+
+  const products = rv.products
+    .map(
+      (p) => `<li><span class="sku"><b>${esc(p.sku)}</b> <span class="chip muted">${PRODUCT_TYPE[p.type] || esc(p.type)}</span></span>
+        <span class="num"><b>${money(p.amount, p.currency)}</b><small class="muted">${p.count}건${p.refunds ? ` · 환불 ${p.refunds}건` : ''}</small></span></li>`,
+    )
+    .join('');
+
+  // 월별 정산(판매자 통화가 여럿이면 가장 큰 통화만 그래프)
+  const mainCur = rv.monthly[0]?.currency;
+  const monthly = rv.monthly
+    .map(
+      (r) => `<li>
+        <div class="month-head"><b>${monthLabel(r.month)}</b><b class="money">${money(r.net, r.currency)}</b></div>
+        <small class="muted breakdown">${[
+          ['매출', r.charges],
+          ['구글 수수료', r.fees],
+          ['세금', r.taxes],
+          ['환불', r.refunds],
+          ...(r.other ? [['기타', r.other]] : []),
+        ]
+          .map(([k, v]) => `<span>${k} ${money(v, r.currency)}</span>`)
+          .join(' · ')}</small>
+      </li>`,
+    )
+    .join('');
+
+  return `
+  ${statusBox}
+  <section class="card">
+    <h2>${rv.month ? `${monthLabel(rv.month)} 판매` : '판매'} <small>환불 뺀 결제 금액(세금 포함)</small>${monthPicker}</h2>
+    ${sales}
+    <p class="hint">판매 보고서 기준이에요. 하루 이틀 늦게 반영돼요.</p>
+  </section>
+  ${rv.products.length ? `<section class="card"><h2>상품별 <small>${monthLabel(rv.month)}</small></h2><ul class="products">${products}</ul></section>` : ''}
+  <section class="card">
+    <h2>월별 정산 <small>수수료·세금 뺀 실수령</small></h2>
+    ${rv.monthly.length ? monthBars(rv.monthly.filter((r) => r.currency === mainCur).slice(0, 12)) + `<ul class="monthly">${monthly}</ul>` : '<p class="empty">아직 수익 보고서가 없어요. 수익 보고서는 다음 달 초에 나와요.</p>'}
+    <p class="hint">수익 보고서 기준이에요. 실제로 받는 돈은 Play Console 의 지급 내역에서 확인해 주세요.</p>
+  </section>`;
+}
+
 function viewTeam() {
   if (S.me.role !== 'owner') return `${header('팀', { back: '#/' })}<main class="wrap"><p class="empty">주인만 볼 수 있어요.</p></main>`;
   const t = S.team;
@@ -592,7 +765,8 @@ function viewTeam() {
     : '';
   const members = t.members
     .map(
-      (m) => `<li><span><b>${esc(m.name || m.email)}</b><small>${esc(m.email)} · ${fmtTime(m.joinedAt)} 들어옴</small></span>
+      (m) => `<li><span><b>${esc(m.name || m.email)}</b><small>${esc(m.email)} · ${fmtTime(m.joinedAt)} 들어옴</small>
+          <label class="switch"><input type="checkbox" data-change="member-revenue" data-email="${esc(m.email)}" ${m.canViewRevenue ? 'checked' : ''}> 수입 보기</label></span>
         <button class="btn small ghost" data-act="remove-member" data-email="${esc(m.email)}">내보내기</button></li>`,
     )
     .join('');
@@ -609,6 +783,7 @@ function viewTeam() {
   <main class="wrap">
     <section class="card">
       <h2>팀원 <small>주인 + ${t.members.length} / ${t.max}명</small></h2>
+      <p class="hint">수입은 주인과 '수입 보기'를 켠 팀원만 볼 수 있어요.</p>
       <ul class="pick">
         <li><span><b>나(주인)</b><small>${esc(t.owner)}</small></span></li>
         ${members}
@@ -664,6 +839,7 @@ function render() {
   const focusedName = document.activeElement?.name;
   $root.innerHTML = html;
   if (!S.me && !S.pendingEmail) mountGoogleButton();
+  $root.querySelector('.tabs a.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   if (focusedName) $root.querySelector(`[name="${focusedName}"]`)?.focus();
 }
 
@@ -694,7 +870,17 @@ $root.addEventListener('click', (ev) => {
       run(async () => {
         const r = await api(`${pkgPath()}/refresh`, { method: 'POST' });
         S.detail = r;
+        if (route().tab === 'revenue' && S.me.canViewRevenue) await loadRevenue(r.app.packageName);
         setFlash(r.throttled ? '방금 가져왔어요. 2분 뒤에 다시 할 수 있어요.' : '새로 가져왔어요.', r.throttled ? 'info' : 'ok');
+      }),
+    'revenue-sync': () =>
+      run(async () => {
+        const st = await api('/revenue/sync', { method: 'POST' });
+        if (st.throttled) setFlash('방금 확인했어요. 2분 뒤에 다시 할 수 있어요.', 'info');
+        else if (st.error) setFlash(st.error, 'bad');
+        else setFlash('재무 보고서를 확인했어요.', 'ok');
+        S.revenue = null;
+        await loadRevenue(S.detail.app.packageName);
       }),
     'load-play-apps': () =>
       run(async () => {
@@ -756,6 +942,20 @@ $root.addEventListener('click', (ev) => {
 
 $root.addEventListener('change', (ev) => {
   const el = ev.target.closest('[data-change]');
+  if (el?.dataset.change === 'rev-month') {
+    S.revMonth = el.value;
+    run(async () => {
+      await loadRevenue(S.detail.app.packageName);
+    });
+    return;
+  }
+  if (el?.dataset.change === 'member-revenue') {
+    run(async () => {
+      S.team = await api(`/members/${encodeURIComponent(el.dataset.email)}`, { method: 'PATCH', body: { canViewRevenue: el.checked } });
+      setFlash(el.checked ? `${el.dataset.email} 님이 수입을 볼 수 있어요.` : `${el.dataset.email} 님은 이제 수입을 볼 수 없어요.`, 'ok');
+    });
+    return;
+  }
   if (el?.dataset.change === 'tester-date' && el.value) {
     run(async () => {
       S.detail = await api(`${pkgPath()}/testers/${el.dataset.id}`, { method: 'PATCH', body: { optedInDate: el.value } });
