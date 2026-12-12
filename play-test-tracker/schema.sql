@@ -17,7 +17,16 @@ CREATE TABLE IF NOT EXISTS invites (
   created_at TEXT NOT NULL,
   expires_at TEXT NOT NULL,
   used_by TEXT,
-  used_at TEXT
+  used_at TEXT,
+  app_list TEXT NOT NULL DEFAULT '' -- 들어오면 볼 수 있게 할 앱(패키지 이름, 쉼표로 나눔)
+);
+
+-- 팀원이 볼 수 있는 앱. 주인은 늘 모든 앱을 보고, 팀원은 여기 있는 앱만 본다(주인이 팀 화면에서 앱마다 켠다).
+CREATE TABLE IF NOT EXISTS member_apps (
+  email TEXT NOT NULL,
+  package_name TEXT NOT NULL,
+  granted_at TEXT NOT NULL,
+  PRIMARY KEY (email, package_name)
 );
 
 -- 로그인 유지(쿠키 값의 SHA-256 만 저장)

@@ -235,3 +235,9 @@ h2 select { margin-left: auto; font: inherit; font-size: 14px; color: var(--text
 .spinner { width: 32px; height: 32px; border: 3px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 40px auto; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } .bar i { transition: none; } }
+
+/* 팀원별 앱 권한 */
+.app-checks { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 2px 0 2px; }
+.sub-label { margin-top: 6px; }
+.app-pick { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 4px; margin: 4px 0 10px; }
+.app-pick legend { font-size: 13px; color: var(--muted); padding: 0 4px; }

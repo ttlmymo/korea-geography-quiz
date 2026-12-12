@@ -211,7 +211,7 @@ test('수입: 주인은 보고, 팀원은 주인이 켜 줘야 본다', async ()
   assert.ok(mine.data.status.syncedAt);
   assert.ok((await owner.get('/api/apps')).data.apps[0].revenue.sales.length > 0);
 
-  const { data: inv } = await owner.post('/api/invites', {});
+  const { data: inv } = await owner.post('/api/invites', { apps: ['com.example.demoapp'] });
   const dev = client();
   const joined = await dev.post('/api/join', { devEmail: 'dev@example.com', code: inv.code });
   assert.equal(joined.data.me.canViewRevenue, false);

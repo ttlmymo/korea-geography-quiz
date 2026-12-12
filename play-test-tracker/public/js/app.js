@@ -11,6 +11,7 @@ const S = {
   pendingEmail: '',
   apps: null,
   detail: null,
+  detailError: '', // 앱 상세를 열지 못한 까닭(권한 없음 등)
   team: null,
   playApps: null,
   newInvite: null,
@@ -164,8 +165,19 @@ async function loadRoute() {
     // 다른 앱이거나 다른 화면에서 들어왔을 때만 새로 받는다(탭만 바꿀 때는 그대로)
     if (r.name === 'app' && (prev?.name !== 'app' || S.detail?.app.packageName !== r.pkg)) {
       S.detail = null;
+      S.detailError = '';
       render();
-      S.detail = await api(`/apps/${encodeURIComponent(r.pkg)}`);
+      try {
+        S.detail = await api(`/apps/${encodeURIComponent(r.pkg)}`);
+      } catch (e) {
+        // 권한이 없거나 없는 앱이면 '불러오는 중'에 머물지 않고 까닭을 보여 준다
+        if (e.status === 403 || e.status === 404) {
+          S.detailError = e.message;
+          lastRoute = null;
+          return render();
+        }
+        throw e;
+      }
       S.revenue = null;
       S.revMonth = '';
     }
@@ -383,7 +395,7 @@ function viewHome() {
   let list;
   if (!apps) list = viewLoading();
   else if (!apps.length)
-    list = `<p class="empty">${owner ? '아래에서 볼 앱을 등록해 주세요.' : '주인이 아직 앱을 등록하지 않았어요.'}</p>`;
+    list = `<p class="empty">${owner ? '아래에서 볼 앱을 등록해 주세요.' : '아직 볼 수 있는 앱이 없어요. 주인에게 앱 권한을 요청해 주세요.'}</p>`;
   else
     list = apps
       .map((a) => {
@@ -447,6 +459,7 @@ const TABS = [
 
 function viewApp(r) {
   const d = S.detail;
+  if (!d && S.detailError) return `${header('볼 수 없는 앱', { back: '#/' })}<main class="wrap"><p class="empty">${esc(S.detailError)}</p></main>`;
   if (!d) return `${header('불러오는 중', { back: '#/' })}${flashBar()}${viewLoading()}`;
   const pkgEnc = encodeURIComponent(d.app.packageName);
   const fetched = ['tracks', 'reviews', 'vitals'].map((k) => d.play?.[k]?.fetchedAt).filter(Boolean).sort().pop();
@@ -785,7 +798,8 @@ function viewTeam() {
   if (!t) return `${header('팀', { back: '#/' })}${viewLoading()}`;
   const inv = S.newInvite
     ? `<div class="invite-box">
-        <p>이 코드를 개발자에게 전해 주세요. <b>${fmtTime(S.newInvite.expiresAt)}</b>까지 한 번만 쓸 수 있어요.${S.newInvite.forEmail ? `<br><b>${esc(S.newInvite.forEmail)}</b> 계정만 쓸 수 있어요.` : ''}</p>
+        <p>이 코드를 개발자에게 전해 주세요. <b>${fmtTime(S.newInvite.expiresAt)}</b>까지 한 번만 쓸 수 있어요.${S.newInvite.forEmail ? `<br><b>${esc(S.newInvite.forEmail)}</b> 계정만 쓸 수 있어요.` : ''}
+        <br>들어오면 볼 수 있는 앱: ${(S.newInvite.apps || []).length ? S.newInvite.apps.map((p) => `<b>${esc(t.apps.find((a) => a.packageName === p)?.displayName || p)}</b>`).join(', ') : '<b>없음</b>(팀원 목록에서 나중에 고를 수 있어요)'}</p>
         <div class="code">${esc(S.newInvite.code)}</div>
         <div class="row center-row">
           <button class="btn primary" data-act="copy-invite">복사</button>
@@ -793,9 +807,20 @@ function viewTeam() {
         </div>
       </div>`
     : '';
+  const appName = (pkg) => t.apps.find((a) => a.packageName === pkg)?.displayName || pkg;
+  const appChecks = (m) =>
+    t.apps.length
+      ? `<div class="app-checks" role="group" aria-label="${esc(m.name || m.email)} 님이 볼 수 있는 앱">${t.apps
+          .map(
+            (a) => `<label class="switch"><input type="checkbox" data-change="member-app" data-email="${esc(m.email)}" value="${esc(a.packageName)}" ${m.apps.includes(a.packageName) ? 'checked' : ''}> ${esc(a.displayName)}</label>`,
+          )
+          .join('')}</div>`
+      : '<small>등록된 앱이 없어요.</small>';
   const members = t.members
     .map(
       (m) => `<li><span><b>${esc(m.name || m.email)}</b><small>${esc(m.email)} · ${fmtTime(m.joinedAt)} 들어옴</small>
+          <small class="sub-label">볼 수 있는 앱 ${m.apps.length} / ${t.apps.length}</small>
+          ${appChecks(m)}
           <label class="switch"><input type="checkbox" data-change="member-revenue" data-email="${esc(m.email)}" ${m.canViewRevenue ? 'checked' : ''}> 수입 보기</label></span>
         <button class="btn small ghost" data-act="remove-member" data-email="${esc(m.email)}">내보내기</button></li>`,
     )
@@ -805,7 +830,8 @@ function viewTeam() {
     .map((i) => {
       const [label, tone] = STATUS_TXT[i.status];
       return `<li><span><span class="code-line"><b class="mono">${esc(i.code)}</b> <span class="chip ${tone}">${label}</span></span>
-        <small>${i.note ? `${esc(i.note)} · ` : ''}${i.forEmail ? `${esc(i.forEmail)} 전용 · ` : ''}${i.status === 'used' ? `${esc(i.usedBy)}` : `${fmtTime(i.expiresAt)}까지`}</small></span>
+        <small>${i.note ? `${esc(i.note)} · ` : ''}${i.forEmail ? `${esc(i.forEmail)} 전용 · ` : ''}${i.status === 'used' ? `${esc(i.usedBy)}` : `${fmtTime(i.expiresAt)}까지`}</small>
+        <small>볼 수 있는 앱: ${i.apps.length ? i.apps.map((p) => esc(appName(p))).join(', ') : '없음'}</small></span>
         ${i.status === 'active' ? `<button class="btn small ghost" data-act="del-invite" data-code="${esc(i.code)}">취소</button>` : ''}</li>`;
     })
     .join('');
@@ -813,7 +839,7 @@ function viewTeam() {
   <main class="wrap">
     <section class="card">
       <h2>팀원 <small>주인 + ${t.members.length} / ${t.max}명</small></h2>
-      <p class="hint">수입은 주인과 '수입 보기'를 켠 팀원만 볼 수 있어요.</p>
+      <p class="hint">주인은 모든 앱을 봐요. 팀원은 체크한 앱만 보고, 그 앱의 테스터·메모를 함께 써요. 수입은 '수입 보기'까지 켠 팀원만, 볼 수 있는 앱 것만 봐요.</p>
       <ul class="pick">
         <li><span><b>나(주인)</b><small>${esc(t.owner)}</small></span></li>
         ${members}
@@ -828,6 +854,15 @@ function viewTeam() {
               <input name="note" placeholder="메모(예: 민수 님)" maxlength="80">
               <input name="forEmail" type="email" placeholder="받는 사람 구글 이메일(선택)" aria-describedby="for-email-hint">
               <p class="hint" id="for-email-hint">이메일을 넣으면 그 구글 계정만 이 코드를 쓸 수 있어요. 코드가 다른 사람에게 새어도 안전해요.</p>
+              <fieldset class="app-pick">
+                <legend>들어오면 볼 수 있는 앱</legend>
+                ${
+                  t.apps.length
+                    ? `<div class="app-checks">${t.apps.map((a) => `<label class="switch"><input type="checkbox" name="apps" value="${esc(a.packageName)}"> ${esc(a.displayName)}</label>`).join('')}</div>`
+                    : '<p class="hint">등록된 앱이 없어요. 홈에서 앱을 먼저 등록해 주세요.</p>'
+                }
+                <p class="hint">고르지 않으면 들어와도 아무 앱도 보이지 않아요. 들어온 뒤에도 팀원 목록에서 바꿀 수 있어요.</p>
+              </fieldset>
               <button class="btn primary" ${S.busy ? 'disabled' : ''}>초대 코드 만들기</button>
             </form>`
           : '<p class="hint">자리가 없어요. 쓰지 않은 코드를 취소하거나 팀원을 내보내면 자리가 생겨요.</p>'
@@ -980,6 +1015,16 @@ $root.addEventListener('change', (ev) => {
     });
     return;
   }
+  if (el?.dataset.change === 'member-app') {
+    const email = el.dataset.email;
+    const apps = [...$root.querySelectorAll('[data-change="member-app"]')].filter((x) => x.dataset.email === email && x.checked).map((x) => x.value);
+    const name = el.closest('label')?.textContent.trim() || el.value;
+    run(async () => {
+      S.team = await api(`/members/${encodeURIComponent(email)}`, { method: 'PATCH', body: { apps } });
+      setFlash(el.checked ? `${email} 님이 이제 '${name}' 앱을 볼 수 있어요.` : `${email} 님은 이제 '${name}' 앱을 볼 수 없어요.`, 'ok');
+    });
+    return;
+  }
   if (el?.dataset.change === 'member-revenue') {
     run(async () => {
       S.team = await api(`/members/${encodeURIComponent(el.dataset.email)}`, { method: 'PATCH', body: { canViewRevenue: el.checked } });
@@ -1055,7 +1100,7 @@ $root.addEventListener('submit', (ev) => {
     });
   if (kind === 'invite')
     return run(async () => {
-      S.newInvite = await api('/invites', { method: 'POST', body: f });
+      S.newInvite = await api('/invites', { method: 'POST', body: { note: f.note, forEmail: f.forEmail, apps: new FormData(form).getAll('apps') } });
       S.team = await api('/team');
     });
 });

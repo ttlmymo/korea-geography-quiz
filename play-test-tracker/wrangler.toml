@@ -15,7 +15,7 @@ run_worker_first = ["/api/*"]
 binding = "DB"
 database_name = "play-test-tracker"
 # npx wrangler d1 create play-test-tracker 를 실행하면 나오는 database_id 로 바꾼다
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "96bb9a8a-6d27-4316-baac-95cb48a9dd47"
 
 [vars]
 # 주인 말고 들어올 수 있는 개발자 수

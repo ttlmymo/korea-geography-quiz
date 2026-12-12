@@ -3,6 +3,7 @@
 // - 들어올 수 있는 사람: 주인(OWNER_EMAIL) + 초대 코드로 들어온 개발자 MAX_MEMBERS 명(기본 3명).
 // - Play Console 데이터는 서비스 계정으로 읽어 D1 에 담아 두고, 6시간마다 저절로 새로 가져온다.
 // - 인앱 결제 수입은 재무 보고서 버킷(PLAY_REPORTS_BUCKET)에서 읽는다. 주인과 '수입 보기'를 켠 팀원만 본다.
+// - 주인은 모든 앱을 보고, 팀원은 주인이 앱마다 허락한 앱(member_apps)만 본다.
 
 import { verifyIdToken, serviceAccountToken, b64url } from './google.js';
 import * as play from './play.js';
@@ -147,6 +148,45 @@ function requireRevenue(me) {
   if (!(me.role === 'owner' || me.canViewRevenue)) throw new HttpError(403, '수입은 주인과 허락받은 팀원만 볼 수 있어요.');
 }
 
+// ───────── 팀원별 앱 권한 ─────────
+/** 팀원이 볼 수 있는 앱(패키지 이름 Set). 주인은 null(모든 앱). */
+async function allowedApps(env, me) {
+  if (me.role === 'owner') return null;
+  const rows = (await env.DB.prepare('SELECT package_name FROM member_apps WHERE email = ?').bind(me.email).all()).results;
+  return new Set(rows.map((r) => r.package_name));
+}
+
+async function requireAppAccess(env, me, pkg) {
+  const allowed = await allowedApps(env, me);
+  if (allowed && !allowed.has(pkg)) throw new HttpError(403, '이 앱을 볼 권한이 없어요. 주인에게 요청해 주세요.');
+}
+
+async function registeredApps(env) {
+  return new Set((await env.DB.prepare('SELECT package_name FROM apps').all()).results.map((a) => a.package_name));
+}
+
+/** 보낸 앱 목록 확인: 배열이어야 하고, 등록된 앱만, 겹친 것은 하나로 */
+async function cleanAppList(env, list) {
+  if (!Array.isArray(list)) throw new HttpError(400, '앱 목록은 배열로 보내 주세요.');
+  if (list.length > 100) throw new HttpError(400, '앱은 100개까지 고를 수 있어요.');
+  const known = await registeredApps(env);
+  const out = [...new Set(list.map((p) => str(p, 200)))];
+  const unknown = out.filter((p) => !known.has(p));
+  if (unknown.length) throw new HttpError(400, `등록되지 않은 앱이에요: ${unknown.join(', ')}`);
+  return out;
+}
+
+/** 팀원이 볼 앱을 통째로 바꾼다(한 거래로) */
+async function setMemberApps(env, email, pkgs) {
+  const at = nowIso();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM member_apps WHERE email = ?').bind(email),
+    ...pkgs.map((p) => env.DB.prepare('INSERT INTO member_apps (email, package_name, granted_at) VALUES (?, ?, ?)').bind(email, p, at)),
+  ]);
+}
+
+const splitList = (s) => String(s || '').split(',').filter(Boolean);
+
 // ───────── 로그인 · 초대 ─────────
 async function postSession(req, env, url) {
   const body = await readJson(req);
@@ -192,6 +232,10 @@ async function postJoin(req, env, url) {
   await env.DB.prepare('INSERT INTO members (email, name, joined_at, invite_code) VALUES (?, ?, ?, ?)')
     .bind(user.email, user.name || '', nowIso(), code)
     .run();
+  // 초대 코드에 고른 앱을 볼 수 있게 한다(그사이 지워진 앱은 뺀다)
+  const known = await registeredApps(env);
+  const grant = splitList(inv.app_list).filter((p) => known.has(p));
+  if (grant.length) await setMemberApps(env, user.email, grant);
   await env.DB.prepare('DELETE FROM join_failures WHERE email = ?').bind(user.email).run();
   const cookie = await startSession(env, url, user.email);
   return json({ me: meView({ email: user.email, role: 'member' }, env), joined: true }, 200, { 'Set-Cookie': cookie });
@@ -215,6 +259,9 @@ async function activeInviteCount(env) {
 
 async function getTeam(env) {
   const members = (await env.DB.prepare('SELECT email, name, joined_at, can_view_revenue FROM members ORDER BY joined_at').all()).results;
+  const apps = (await env.DB.prepare('SELECT package_name, display_name FROM apps ORDER BY added_at').all()).results;
+  const grants = (await env.DB.prepare('SELECT email, package_name FROM member_apps').all()).results;
+  const appsOf = (email) => grants.filter((g) => g.email === email).map((g) => g.package_name);
   const invites = (
     await env.DB.prepare('SELECT * FROM invites ORDER BY created_at DESC LIMIT 30').all()
   ).results.map((i) => ({
@@ -226,13 +273,21 @@ async function getTeam(env) {
     usedBy: i.used_by || '',
     usedAt: i.used_at || '',
     status: i.used_by ? 'used' : i.expires_at < nowIso() ? 'expired' : 'active',
+    apps: splitList(i.app_list),
   }));
   const active = invites.filter((i) => i.status === 'active').length;
   return {
     owner: ownerEmail(env),
     max: maxMembers(env),
     seatsLeft: Math.max(0, maxMembers(env) - members.length - active),
-    members: members.map((m) => ({ email: m.email, name: m.name, joinedAt: m.joined_at, canViewRevenue: !!m.can_view_revenue })),
+    apps: apps.map((a) => ({ packageName: a.package_name, displayName: a.display_name })),
+    members: members.map((m) => ({
+      email: m.email,
+      name: m.name,
+      joinedAt: m.joined_at,
+      canViewRevenue: !!m.can_view_revenue,
+      apps: appsOf(m.email),
+    })),
     invites,
   };
 }
@@ -245,13 +300,14 @@ async function postInvite(req, env) {
   if (members + (await activeInviteCount(env)) >= maxMembers(env)) {
     throw new HttpError(409, `자리가 없어요. 주인 말고 ${maxMembers(env)}명까지예요. 쓰지 않은 초대 코드를 지우거나 멤버를 내보낸 뒤 다시 만들어 주세요.`);
   }
+  const apps = body.apps === undefined ? [] : await cleanAppList(env, body.apps);
   let code = newInviteCode();
   for (let i = 0; i < 3 && (await env.DB.prepare('SELECT code FROM invites WHERE code = ?').bind(code).first()); i++) code = newInviteCode();
   const expiresAt = isoAfterDays(INVITE_DAYS);
-  await env.DB.prepare('INSERT INTO invites (code, note, for_email, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(code, str(body.note, 80), forEmail || null, nowIso(), expiresAt)
+  await env.DB.prepare('INSERT INTO invites (code, note, for_email, created_at, expires_at, app_list) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(code, str(body.note, 80), forEmail || null, nowIso(), expiresAt, apps.join(','))
     .run();
-  return json({ code: formatCode(code), expiresAt, forEmail });
+  return json({ code: formatCode(code), expiresAt, forEmail, apps });
 }
 
 // ───────── Play 데이터 ─────────
@@ -361,7 +417,8 @@ async function appDetail(env, pkg) {
 
 async function listAppsWithSummary(env, me) {
   const showRevenue = meView(me, env).canViewRevenue;
-  const apps = (await env.DB.prepare('SELECT * FROM apps ORDER BY added_at').all()).results;
+  const allowed = await allowedApps(env, me);
+  const apps = (await env.DB.prepare('SELECT * FROM apps ORDER BY added_at').all()).results.filter((a) => !allowed || allowed.has(a.package_name));
   const out = [];
   for (const a of apps) {
     const testers = (await env.DB.prepare('SELECT opted_in_date, left_date FROM testers WHERE package_name = ?').bind(a.package_name).all()).results;
@@ -484,14 +541,19 @@ async function handleApi(req, env) {
     requireOwner(me);
     const body = await readJson(req);
     const email = decodeURIComponent(m[1]).toLowerCase();
-    const r = await env.DB.prepare('UPDATE members SET can_view_revenue = ? WHERE email = ?').bind(body.canViewRevenue ? 1 : 0, email).run();
-    if (!r.meta?.changes) throw new HttpError(404, '없는 팀원이에요.');
+    if (!(await env.DB.prepare('SELECT email FROM members WHERE email = ?').bind(email).first())) throw new HttpError(404, '없는 팀원이에요.');
+    // 보낸 것만 바꾼다(앱만 바꿀 때 수입 보기가 꺼지지 않게)
+    if ('apps' in body) await setMemberApps(env, email, await cleanAppList(env, body.apps));
+    if ('canViewRevenue' in body) {
+      await env.DB.prepare('UPDATE members SET can_view_revenue = ? WHERE email = ?').bind(body.canViewRevenue ? 1 : 0, email).run();
+    }
     return json(await getTeam(env));
   }
   if (m && method === 'DELETE') {
     requireOwner(me);
     const email = decodeURIComponent(m[1]).toLowerCase();
     await env.DB.prepare('DELETE FROM members WHERE email = ?').bind(email).run();
+    await env.DB.prepare('DELETE FROM member_apps WHERE email = ?').bind(email).run();
     await env.DB.prepare('DELETE FROM sessions WHERE email = ?').bind(email).run();
     return json(await getTeam(env));
   }
@@ -545,12 +607,14 @@ async function handleApi(req, env) {
   if (m) {
     const pkg = decodeURIComponent(m[1]);
     const sub = m[2] || '';
+    // 팀원은 허락받은 앱만(등록 여부보다 먼저 확인해서, 허락받지 않은 앱이 있는지도 알 수 없게)
+    await requireAppAccess(env, me, pkg);
     await getApp(env, pkg);
 
     if (sub === '' && method === 'GET') return json(await appDetail(env, pkg));
     if (sub === '' && method === 'DELETE') {
       requireOwner(me);
-      for (const t of ['apps', 'play_cache', 'testers', 'notes']) {
+      for (const t of ['apps', 'play_cache', 'testers', 'notes', 'member_apps']) {
         await env.DB.prepare(`DELETE FROM ${t} WHERE package_name = ?`).bind(pkg).run();
       }
       return json({ ok: true });

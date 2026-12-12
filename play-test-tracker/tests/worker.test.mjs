@@ -210,7 +210,7 @@ test('앱 등록·테스터 기록·메모를 팀이 함께 쓴다(예시 데이
   assert.equal((await owner.post('/api/apps', { packageName: 'com.example.demoapp' })).status, 409);
   assert.equal((await owner.post('/api/apps', { packageName: '잘못된 이름' })).status, 400);
 
-  const { data } = await owner.post('/api/invites', {});
+  const { data } = await owner.post('/api/invites', { apps: ['com.example.demoapp'] });
   const dev = client(env);
   await dev.join('dev1@example.com', data.code);
   const p = '/api/apps/com.example.demoapp';
@@ -234,4 +234,132 @@ test('앱 등록·테스터 기록·메모를 팀이 함께 쓴다(예시 데이
   const list = await dev.get('/api/apps');
   assert.equal(list.data.apps[0].summary.tracks.length, 2);
   assert.ok(list.data.apps[0].summary.crashRate > 0);
+});
+
+// ───────── 팀원별 앱 권한 ─────────
+const A = 'com.example.demoapp';
+const B = 'com.example.memo';
+
+async function twoApps(env) {
+  const owner = client(env);
+  await owner.login(OWNER);
+  await owner.post('/api/apps', { packageName: A, displayName: '앱 가' });
+  await owner.post('/api/apps', { packageName: B, displayName: '앱 나' });
+  return owner;
+}
+const pkgsOf = (r) => r.data.apps.map((a) => a.packageName).sort();
+
+test('앱 권한: 주인은 모든 앱, 팀원은 초대 때 고른 앱만 본다', async () => {
+  const env = makeEnv();
+  const owner = await twoApps(env);
+  assert.deepEqual(pkgsOf(await owner.get('/api/apps')), [A, B]);
+
+  const { data } = await owner.post('/api/invites', { apps: [A] });
+  assert.deepEqual(data.apps, [A]);
+  const dev = client(env);
+  await dev.join('dev1@example.com', data.code);
+  assert.deepEqual(pkgsOf(await dev.get('/api/apps')), [A]);
+  assert.equal((await dev.get(`/api/apps/${A}`)).status, 200);
+
+  // 허락받지 않은 앱은 보기·쓰기·새로 가져오기 모두 막힌다
+  const before = (await owner.get(`/api/apps/${B}`)).data;
+  assert.equal((await dev.get(`/api/apps/${B}`)).status, 403);
+  assert.equal((await dev.post(`/api/apps/${B}/testers`, { name: '몰래', optedInDate: '2026-12-01' })).status, 403);
+  assert.equal((await dev.post(`/api/apps/${B}/notes`, { date: '2026-12-01', text: '몰래' })).status, 403);
+  assert.equal((await dev.put(`/api/apps/${B}/rule`, { required: 1, days: 1 })).status, 403);
+  assert.equal((await dev.post(`/api/apps/${B}/refresh`)).status, 403);
+  const tid = before.testers[0].id;
+  assert.equal((await dev.patch(`/api/apps/${B}/testers/${tid}`, { leftDate: '2026-12-10' })).status, 403);
+  assert.equal((await dev.del(`/api/apps/${B}/testers/${tid}`)).status, 403);
+  const after = (await owner.get(`/api/apps/${B}`)).data;
+  assert.deepEqual(after.testers, before.testers, '막힌 요청은 테스터를 바꾸지 않았다');
+  assert.deepEqual(after.notes, before.notes, '막힌 요청은 메모를 바꾸지 않았다');
+  assert.deepEqual(after.app.rule, before.app.rule, '막힌 요청은 조건을 바꾸지 않았다');
+  // 등록되지 않은 앱도 같은 답이라 어떤 앱이 있는지 알 수 없다
+  assert.equal((await dev.get('/api/apps/com.example.nothing')).status, 403);
+  assert.equal((await owner.get('/api/apps/com.example.nothing')).status, 404);
+});
+
+test('앱 권한: 수입 보기를 켜도 허락받은 앱의 수입만 본다', async () => {
+  const env = makeEnv();
+  const owner = await twoApps(env);
+  const { data } = await owner.post('/api/invites', { apps: [A] });
+  const dev = client(env);
+  await dev.join('dev1@example.com', data.code);
+  await owner.patch('/api/members/dev1%40example.com', { canViewRevenue: true });
+  assert.equal((await dev.get(`/api/apps/${A}/revenue`)).status, 200);
+  assert.equal((await dev.get(`/api/apps/${B}/revenue`)).status, 403);
+});
+
+test('앱 권한: 주인이 팀 화면에서 앱마다 켜고 끈다', async () => {
+  const env = makeEnv();
+  const owner = await twoApps(env);
+  const { data } = await owner.post('/api/invites', {});
+  assert.deepEqual(data.apps, []);
+  const dev = client(env);
+  await dev.join('dev1@example.com', data.code);
+  assert.deepEqual(pkgsOf(await dev.get('/api/apps')), [], '고르지 않고 초대하면 아무 앱도 안 보인다');
+
+  await owner.patch('/api/members/dev1%40example.com', { canViewRevenue: true });
+  let team = await owner.patch('/api/members/dev1%40example.com', { apps: [B, A, A] });
+  assert.equal(team.status, 200);
+  const m = team.data.members[0];
+  assert.deepEqual([...m.apps].sort(), [A, B], '겹친 것은 하나로');
+  assert.equal(m.canViewRevenue, true, '앱만 바꿔도 수입 보기는 그대로');
+  assert.deepEqual(team.data.apps.map((a) => a.packageName), [A, B]);
+  assert.deepEqual(pkgsOf(await dev.get('/api/apps')), [A, B]);
+
+  team = await owner.patch('/api/members/dev1%40example.com', { apps: [B] });
+  assert.deepEqual(pkgsOf(await dev.get('/api/apps')), [B]);
+  assert.equal((await dev.get(`/api/apps/${A}`)).status, 403, '끈 앱은 바로 막힌다');
+
+  // 수입 보기만 바꿔도 앱 권한은 그대로
+  team = await owner.patch('/api/members/dev1%40example.com', { canViewRevenue: false });
+  assert.deepEqual(team.data.members[0].apps, [B]);
+
+  // 잘못된 요청
+  assert.equal((await owner.patch('/api/members/dev1%40example.com', { apps: ['com.example.nothing'] })).status, 400);
+  assert.equal((await owner.patch('/api/members/dev1%40example.com', { apps: A })).status, 400);
+  assert.equal((await owner.patch('/api/members/nobody%40example.com', { apps: [A] })).status, 404);
+  assert.equal((await dev.patch('/api/members/dev1%40example.com', { apps: [A, B] })).status, 403, '팀원이 스스로 늘릴 수 없다');
+  assert.deepEqual(pkgsOf(await dev.get('/api/apps')), [B]);
+});
+
+test('앱 권한: 초대 코드에는 등록된 앱만 넣을 수 있다', async () => {
+  const env = makeEnv();
+  const owner = await twoApps(env);
+  assert.equal((await owner.post('/api/invites', { apps: ['com.example.nothing'] })).status, 400);
+  assert.equal((await owner.post('/api/invites', { apps: 'com.example.demoapp' })).status, 400);
+  assert.equal((await owner.get('/api/team')).data.invites.length, 0, '실패한 요청은 코드를 만들지 않는다');
+  const ok = await owner.post('/api/invites', { apps: [A, B] });
+  assert.equal(ok.status, 200);
+  assert.deepEqual((await owner.get('/api/team')).data.invites[0].apps, [A, B]);
+});
+
+test('앱 권한: 앱을 지우거나 팀원을 내보내면 권한도 지워진다', async () => {
+  const env = makeEnv();
+  const owner = await twoApps(env);
+  const { data } = await owner.post('/api/invites', { apps: [A, B] });
+  const dev = client(env);
+  await dev.join('dev1@example.com', data.code);
+
+  // 초대 코드를 만든 뒤 지운 앱은 들어올 때 빠진다
+  const { data: inv2 } = await owner.post('/api/invites', { apps: [A, B] });
+  assert.equal((await owner.del(`/api/apps/${B}`)).status, 200);
+  assert.deepEqual(pkgsOf(await dev.get('/api/apps')), [A]);
+  const dev2 = client(env);
+  await dev2.join('dev2@example.com', inv2.code);
+  assert.deepEqual(pkgsOf(await dev2.get('/api/apps')), [A]);
+
+  // 같은 이름의 앱을 다시 등록해도 예전 권한이 되살아나지 않는다
+  await owner.post('/api/apps', { packageName: B });
+  assert.deepEqual(pkgsOf(await dev.get('/api/apps')), [A]);
+
+  // 내보냈다가 새 코드로 다시 들어오면 예전 권한 없이 시작한다
+  await owner.del('/api/members/dev1%40example.com');
+  const { data: inv3 } = await owner.post('/api/invites', {});
+  const again = client(env);
+  await again.join('dev1@example.com', inv3.code);
+  assert.deepEqual(pkgsOf(await again.get('/api/apps')), []);
+  assert.equal(env.DB._db.prepare("SELECT COUNT(*) AS n FROM member_apps WHERE email = 'dev1@example.com'").get().n, 0);
 });
