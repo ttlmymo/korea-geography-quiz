@@ -52,7 +52,8 @@ CREATE TABLE IF NOT EXISTS apps (
   rule_required INTEGER NOT NULL DEFAULT 12,
   rule_days INTEGER NOT NULL DEFAULT 14,
   added_by TEXT NOT NULL,
-  added_at TEXT NOT NULL
+  added_at TEXT NOT NULL,
+  content_rating TEXT NOT NULL DEFAULT '' -- 콘텐츠 등급(예: 15세 이용가). API 로 못 읽어서 주인이 부탁하면 직접 넣는다
 );
 
 -- Play Console 에서 가져온 값(kind: tracks / reviews / vitals)

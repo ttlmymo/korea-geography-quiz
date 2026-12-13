@@ -18,7 +18,7 @@ const INVITE_DAYS = 7;
 const MAX_JOIN_FAILURES = 10; // 한 시간에 틀릴 수 있는 횟수
 const REFRESH_GAP_MS = 2 * 60 * 1000; // 너무 자주 새로 고치지 않게
 const ICON_TTL_MS = 7 * 86400000; // 앱 아이콘은 자주 안 바뀌니 7일에 한 번
-const ICON_RETRY_MS = 86400000; // 못 가져왔으면 하루 뒤 다시
+const ICON_RETRY_MS = 86400000; // 못 가져왔거나 등록정보에 아이콘이 없었으면 하루 뒤 다시
 const REPLY_MAX = 350; // Play 리뷰 답글 글자 수 한도
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 헷갈리는 0·O·1·I 빼고 32자
 const KINDS = ['tracks', 'reviews', 'vitals'];
@@ -271,18 +271,23 @@ async function getTeam(env) {
   const appsOf = (email) => grants.filter((g) => g.email === email).map((g) => g.package_name);
   const invites = (
     await env.DB.prepare('SELECT * FROM invites ORDER BY created_at DESC LIMIT 30').all()
-  ).results.map((i) => ({
-    code: formatCode(i.code),
-    note: i.note,
-    forEmail: i.for_email || '',
-    createdAt: i.created_at,
-    expiresAt: i.expires_at,
-    usedBy: i.used_by || '',
-    usedAt: i.used_at || '',
-    status: i.used_by ? 'used' : i.expires_at < nowIso() ? 'expired' : 'active',
-    apps: splitList(i.app_list),
-    canViewRevenue: !!i.can_view_revenue,
-  }));
+  ).results.map((i) => {
+    // 쓴 코드는 그 사람이 아직 팀에 있으면 지금 권한(나중에 더한 앱·바뀐 수입 보기)을 보여 준다
+    const member = i.used_by ? members.find((m) => m.email === i.used_by) : null;
+    return {
+      code: formatCode(i.code),
+      note: i.note,
+      forEmail: i.for_email || '',
+      createdAt: i.created_at,
+      expiresAt: i.expires_at,
+      usedBy: i.used_by || '',
+      usedAt: i.used_at || '',
+      status: i.used_by ? 'used' : i.expires_at < nowIso() ? 'expired' : 'active',
+      apps: member ? appsOf(member.email) : splitList(i.app_list),
+      canViewRevenue: member ? !!member.can_view_revenue : !!i.can_view_revenue,
+      current: !!member,
+    };
+  });
   const active = invites.filter((i) => i.status === 'active').length;
   return {
     owner: ownerEmail(env),
@@ -346,7 +351,8 @@ async function loadCache(env, pkg) {
 async function ensureIcon(env, pkg, cache) {
   const c = cache.icon;
   const age = c ? Date.now() - (Date.parse(c.fetchedAt) || 0) : Infinity;
-  if (c && age < (c.error ? ICON_RETRY_MS : ICON_TTL_MS)) return c;
+  const hasIcon = !c?.error && !!c?.data?.url;
+  if (c && age < (hasIcon ? ICON_TTL_MS : ICON_RETRY_MS)) return c;
   let data = c?.data ?? null;
   let error = null;
   try {
@@ -430,6 +436,11 @@ const testerView = (t) => ({
   updatedAt: t.updated_at,
 });
 
+/** 주인만 보는 앱(wrangler.toml 의 OWNER_ONLY_APPS, 쉼표로 나눔). 등록해도 팀원에게 자동으로 보이지 않는다 */
+function ownerOnlyApps(env) {
+  return new Set(String(env.OWNER_ONLY_APPS || '').split(',').map((s) => s.trim()).filter(Boolean));
+}
+
 async function getApp(env, pkg) {
   const app = await env.DB.prepare('SELECT * FROM apps WHERE package_name = ?').bind(pkg).first();
   if (!app) throw new HttpError(404, '등록되지 않은 앱이에요.');
@@ -441,7 +452,12 @@ async function appDetail(env, pkg, me) {
   const testers = (await env.DB.prepare('SELECT * FROM testers WHERE package_name = ? ORDER BY opted_in_date, name').bind(pkg).all()).results;
   const notes = (await env.DB.prepare('SELECT * FROM notes WHERE package_name = ? ORDER BY date DESC, created_at DESC').bind(pkg).all()).results;
   return {
-    app: { packageName: app.package_name, displayName: app.display_name, rule: { required: app.rule_required, days: app.rule_days } },
+    app: {
+      packageName: app.package_name,
+      displayName: app.display_name,
+      rule: { required: app.rule_required, days: app.rule_days },
+      contentRating: app.content_rating || '',
+    },
     testers: testers.map(testerView).sort(compareTesters),
     notes: notes.map((n) => ({ id: n.id, date: n.date, text: n.text, author: n.author, createdAt: n.created_at })),
     play: await loadCache(env, pkg),
@@ -464,6 +480,7 @@ async function listAppsWithSummary(env, me) {
       packageName: a.package_name,
       displayName: a.display_name,
       rule: { required: a.rule_required, days: a.rule_days },
+      contentRating: a.content_rating || '',
       testers: testers.map((t) => ({ optedInDate: t.opted_in_date, leftDate: t.left_date })),
       iconUrl: icon?.data?.url || '',
       summary: playSummary(cache),
@@ -656,6 +673,13 @@ async function handleApi(req, env) {
     await env.DB.prepare('INSERT INTO apps (package_name, display_name, added_by, added_at) VALUES (?, ?, ?, ?)')
       .bind(pkg, str(body.displayName, 80) || pkg, me.email, nowIso())
       .run();
+    // 새로 등록한 앱은 팀원 모두에게 바로 보이게 한다. 주인 전용 앱(OWNER_ONLY_APPS)만 뺀다.
+    // 수입은 팀원마다 켜 둔 '수입 보기' 권한을 그대로 따른다.
+    if (!ownerOnlyApps(env).has(pkg)) {
+      await env.DB.prepare('INSERT OR IGNORE INTO member_apps (email, package_name, granted_at) SELECT email, ?, ? FROM members')
+        .bind(pkg, nowIso())
+        .run();
+    }
     if (env.PLAY_SOURCE === 'demo') await seedDemoManual(env, pkg, me);
     await refreshApp(env, pkg, { force: true });
     if (!(await getMeta(env.DB, 'revenue_synced_at'))) await runRevenueSync(env).catch(() => {});

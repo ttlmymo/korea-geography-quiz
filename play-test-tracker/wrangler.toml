@@ -21,6 +21,8 @@ database_id = "96bb9a8a-6d27-4316-baac-95cb48a9dd47"
 [vars]
 # 주인 말고 들어올 수 있는 개발자 수
 MAX_MEMBERS = "3"
+# 주인만 보는 앱(패키지 이름, 쉼표로 나눔). 여기 없는 앱은 등록하면 팀원 모두에게 바로 보인다.
+OWNER_ONLY_APPS = "com.barolink.app"
 
 # 6시간마다 Play Console 데이터를 새로 가져온다
 [triggers]

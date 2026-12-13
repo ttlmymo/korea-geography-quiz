@@ -1,7 +1,7 @@
 // 서버 시험: 초대 코드로만 들어올 수 있는지, 주인만 할 수 있는 일은 막히는지, 인원 제한이 지켜지는지.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { normalizeCode, newInviteCode } from '../src/worker.js';
+import worker, { normalizeCode, newInviteCode, refreshAll } from '../src/worker.js';
 import { makeD1 } from './d1-shim.mjs';
 
 const ORIGIN = 'http://localhost:8787';
@@ -236,6 +236,20 @@ test('앱 등록·테스터 기록·메모를 팀이 함께 쓴다(예시 데이
   assert.ok(list.data.apps[0].summary.crashRate > 0);
 });
 
+test('콘텐츠 등급: 없으면 빈 글, 넣으면 목록·상세에 같이 나온다', async () => {
+  const env = makeEnv();
+  const owner = client(env);
+  await owner.login(OWNER);
+  const added = await owner.post('/api/apps', { packageName: 'com.example.demoapp', displayName: '예시 앱' });
+  assert.equal(added.data.app.contentRating, '');
+  assert.equal((await owner.get('/api/apps')).data.apps[0].contentRating, '');
+
+  // 등급은 화면에서 고치지 않고 주인이 부탁하면 데이터베이스에 직접 넣는다
+  await env.DB.prepare('UPDATE apps SET content_rating = ? WHERE package_name = ?').bind('15세 이용가', 'com.example.demoapp').run();
+  assert.equal((await owner.get('/api/apps')).data.apps[0].contentRating, '15세 이용가');
+  assert.equal((await owner.get('/api/apps/com.example.demoapp')).data.app.contentRating, '15세 이용가');
+});
+
 // ───────── 팀원별 앱 권한 ─────────
 const A = 'com.example.demoapp';
 const B = 'com.example.memo';
@@ -261,6 +275,68 @@ test('앱 아이콘: 카드에 아이콘 주소가 오고, 한 번 가져오면 
   await new Promise((r) => setTimeout(r, 5));
   await owner.get('/api/apps');
   assert.equal(await at(), first, '7일 안에는 다시 가져오지 않는다');
+});
+
+test('앱 아이콘: 아이콘이 없던 앱은 하루 뒤 다시 묻는다(나중에 올린 아이콘이 일주일씩 안 보이지 않게)', async () => {
+  const env = makeEnv();
+  const owner = await twoApps(env);
+  await owner.get('/api/apps');
+  const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString();
+  await env.DB.prepare("UPDATE play_cache SET fetched_at = ? WHERE kind = 'icon'").bind(twoDaysAgo).run();
+  await refreshAll(env); // 6시간마다 도는 정기 작업
+  const at = async (pkg) => (await env.DB.prepare("SELECT fetched_at FROM play_cache WHERE package_name = ? AND kind = 'icon'").bind(pkg).first()).fetched_at;
+  assert.notEqual(await at(B), twoDaysAgo, '아이콘이 없던 앱은 하루가 지나면 다시 가져온다');
+  assert.equal(await at(A), twoDaysAgo, '아이콘이 있는 앱은 7일 안에 다시 가져오지 않는다');
+});
+
+test('앱 권한: 새로 등록한 앱은 팀원 모두에게 바로 보이고, 주인 전용 앱(OWNER_ONLY_APPS)만 빠진다', async () => {
+  const env = makeEnv({ OWNER_ONLY_APPS: ` ${B} ` });
+  const owner = client(env);
+  await owner.login(OWNER);
+  const dev = client(env);
+  await dev.join('dev1@example.com', (await owner.post('/api/invites', { apps: [], canViewRevenue: true })).data.code);
+  const dev2 = client(env);
+  await dev2.join('dev2@example.com', (await owner.post('/api/invites', { apps: [] })).data.code);
+  assert.deepEqual(pkgsOf(await dev.get('/api/apps')), []);
+
+  await owner.post('/api/apps', { packageName: A, displayName: '앱 가' });
+  await owner.post('/api/apps', { packageName: B, displayName: '앱 나' });
+  for (const c of [dev, dev2]) {
+    assert.deepEqual(pkgsOf(await c.get('/api/apps')), [A], '주인 전용 앱 말고는 등록하자마자 팀원 모두에게 보인다');
+    assert.equal((await c.get(`/api/apps/${B}`)).status, 403);
+  }
+  // 수입은 팀원마다 켜는 권한 그대로: 켠 사람은 새 앱 수입도 보고, 끈 사람은 못 본다
+  assert.equal((await dev.get(`/api/apps/${A}/revenue`)).status, 200);
+  assert.equal((await dev2.get(`/api/apps/${A}/revenue`)).status, 403);
+  assert.deepEqual(pkgsOf(await owner.get('/api/apps')), [A, B], '주인은 모두 본다');
+});
+
+test('팀 화면: 쓴 초대 코드에는 그 팀원이 지금 볼 수 있는 앱과 수입 보기가 나온다', async () => {
+  const env = makeEnv();
+  const owner = client(env);
+  await owner.login(OWNER);
+  await owner.post('/api/apps', { packageName: A, displayName: '앱 가' });
+  const dev = client(env);
+  await dev.join('dev1@example.com', (await owner.post('/api/invites', { apps: [A] })).data.code);
+  const waiting = (await owner.post('/api/invites', { apps: [A] })).data;
+
+  // 들어온 뒤 새로 등록한 앱은 팀원에게 자동으로 보인다 → 팀 화면에도 그대로 나와야 한다
+  await owner.post('/api/apps', { packageName: B, displayName: '앱 나' });
+  await env.DB.prepare("UPDATE members SET can_view_revenue = 1 WHERE email = 'dev1@example.com'").run();
+  const invites = (await owner.get('/api/team')).data.invites;
+  const used = invites.find((i) => i.status === 'used');
+  assert.deepEqual(used.apps.slice().sort(), [A, B]);
+  assert.equal(used.canViewRevenue, true);
+  assert.equal(used.current, true, '지금 권한이라는 표시');
+  const active = invites.find((i) => i.code === waiting.code);
+  assert.deepEqual(active.apps, [A], '아직 안 쓴 코드는 만들 때 고른 앱 그대로');
+  assert.equal(active.current, false);
+
+  // 팀에서 내보낸 사람의 코드는 만들 때 값 그대로 둔다
+  await owner.del('/api/members/dev1%40example.com');
+  const gone = (await owner.get('/api/team')).data.invites.find((i) => i.status === 'used');
+  assert.deepEqual(gone.apps, [A]);
+  assert.equal(gone.current, false);
 });
 
 test('앱 권한: 주인은 모든 앱, 팀원은 초대 때 고른 앱만 본다', async () => {
@@ -355,7 +431,8 @@ test('앱 권한: 초대 코드에는 등록된 앱만 넣을 수 있다', async
 });
 
 test('앱 권한: 앱을 지우거나 팀원을 내보내면 권한도 지워진다', async () => {
-  const env = makeEnv();
+  // B 는 주인 전용: 다시 등록해도 자동으로 나눠 주지 않으니 '예전 권한이 되살아나지 않음'을 볼 수 있다
+  const env = makeEnv({ OWNER_ONLY_APPS: B });
   const owner = await twoApps(env);
   const { data } = await owner.post('/api/invites', { apps: [A, B] });
   const dev = client(env);

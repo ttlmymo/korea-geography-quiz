@@ -465,7 +465,7 @@ function viewHome() {
         const inProduction = stage?.track === 'production' && stage.status !== 'draft';
         const tracks = stage ? `<li><span>${esc(trackLabel(stage.track))}</span> <b>${esc(stage.name)}</b> ${statusChip(stage.status, stage.userFraction)}</li>` : '';
         return `<a class="card app-card" href="#/app/${encodeURIComponent(a.packageName)}/summary">
-          <div class="app-title">${appIcon(a)}<div><h2>${esc(a.displayName)}</h2><small>${esc(a.packageName)}</small></div></div>
+          <div class="app-title">${appIcon(a)}<div><h2>${esc(a.displayName)}${ratingChip(a.contentRating)}</h2><small>${esc(a.packageName)}</small></div></div>
           ${inProduction ? '' : progressCard(a.rule, a.testers, { compact: true })}
           ${tracks ? `<ul class="track-mini">${tracks}</ul>` : ''}
           <div class="stats">
@@ -501,6 +501,9 @@ function viewHome() {
 
   return `${header('테스트 현황판')}${flashBar()}<main class="wrap">${list}${add}</main>`;
 }
+
+/** 콘텐츠 등급 표(예: 15세 이용가). 넣지 않은 앱은 아무것도 안 그린다 */
+const ratingChip = (rating) => (rating ? ` <span class="chip rating">${esc(rating)}</span>` : '');
 
 const TABS = [
   ['summary', '요약'],
@@ -570,8 +573,12 @@ function tabSummary(d) {
   const lastAnr = v?.anr?.[v.anr.length - 1];
   const reviews = d.play.reviews?.data || [];
   const avg = reviews.length ? (reviews.reduce((s, x) => s + x.stars, 0) / reviews.length).toFixed(1) : '–';
+  const rating = d.app.contentRating
+    ? `<section class="card"><ul class="kv"><li><span>콘텐츠 등급</span><b>${esc(d.app.contentRating)}</b></li></ul></section>`
+    : '';
   return `
   ${progressCard(d.app.rule, d.testers)}
+  ${rating}
   <section class="card">
     <h2>트랙</h2>
     ${playError(d.play, 'tracks')}
@@ -911,8 +918,7 @@ function viewTeam() {
     .map((i) => {
       const [label, tone] = STATUS_TXT[i.status];
       return `<li><span><span class="code-line"><b class="mono">${esc(i.code)}</b> <span class="chip ${tone}">${label}</span></span>
-        <small>${i.note ? `${esc(i.note)} · ` : ''}${i.forEmail ? `${esc(i.forEmail)} 전용 · ` : ''}${i.status === 'used' ? `${esc(i.usedBy)}` : `${fmtTime(i.expiresAt)}까지`}</small>
-        <small>볼 수 있는 앱: ${i.apps.length ? i.apps.map((p) => esc(appName(p))).join(', ') : '없음'} · 수입 보기 ${i.canViewRevenue ? '켬' : '끔'}</small></span>
+        <small>${i.note ? `${esc(i.note)} · ` : ''}${i.forEmail ? `${esc(i.forEmail)} 전용 · ` : ''}${i.status === 'used' ? `${esc(i.usedBy)}` : `${fmtTime(i.expiresAt)}까지`}</small></span>
         ${i.status === 'active' ? `<button class="btn small ghost" data-act="del-invite" data-code="${esc(i.code)}">취소</button>` : ''}</li>`;
     })
     .join('');
