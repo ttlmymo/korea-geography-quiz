@@ -1,6 +1,6 @@
 // 서비스 워커: 화면 파일만 저장해 빨리 열리게 한다. /api 와 구글 주소는 건드리지 않는다(팀 데이터는 기기에 남기지 않음).
 const CACHE = 'ptt-shell-v2';
-const SHELL = ['/', '/index.html', '/styles.css', '/js/app.js', '/js/progress.js', '/js/theme.js', '/js/orientation.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png', '/icons/lockup-light.svg', '/icons/lockup-dark.svg', '/icons/brand-icon.svg', '/icons/wordmark-light.svg', '/icons/wordmark-dark.svg', '/img/login-moto.webp'];
+const SHELL = ['/', '/index.html', '/styles.css', '/js/app.js', '/js/progress.js', '/js/theme.js', '/js/orientation.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png', '/icons/lockup-light.svg', '/icons/lockup-dark.svg', '/icons/lockup-header.svg', '/icons/brand-icon.svg', '/icons/wordmark-light.svg', '/icons/wordmark-dark.svg', '/img/login-moto.webp', '/img/header-bg.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

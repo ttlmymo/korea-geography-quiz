@@ -157,6 +157,7 @@ function route() {
   // 홈의 '수입'·'지출' 칸은 수입 보기가 켜진 사람만(아니면 앱 목록으로)
   if ((parts[0] === 'income' || parts[0] === 'spend') && S.me?.canViewRevenue) return { name: parts[0] };
   if (parts[0] === 'me') return { name: 'me' };
+  if (parts[0] === 'settings') return { name: 'settings' };
   return { name: 'home' };
 }
 let lastRoute = null;
@@ -298,23 +299,11 @@ function themeToggle() {
   </button>`;
 }
 
+// 위 띠. 팀·내 계정·해달 스위치는 홈의 '설정' 칸으로 옮겼고, 홈 띠에는 로고만 화면 폭에 맞게 크게 둔다
 function header(title, { back } = {}) {
-  const owner = S.me?.role === 'owner';
-  const here = location.hash.replace(/^#\/?/, '').split('/')[0];
-  const navBtn = (to, label) => `<a class="nav-btn" href="#/${to}"${here === to ? ' aria-current="page"' : ''}>${label}</a>`;
-  return `
-  <header class="top">
-    ${
-      back
-        ? `<a class="icon-btn" href="${back}" aria-label="뒤로">‹</a><h1>${esc(title)}</h1>`
-        : `<h1 class="brand-title"><span class="brand" aria-hidden="true"></span><span class="sr-only">${esc(title)}</span></h1>`
-    }
-    <nav>
-      ${owner ? navBtn('team', '팀') : ''}
-      ${navBtn('me', '내 계정')}
-      ${themeToggle()}
-    </nav>
-  </header>`;
+  return back
+    ? `<header class="top"><a class="icon-btn" href="${back}" aria-label="뒤로">‹</a><h1>${esc(title)}</h1></header>`
+    : `<header class="top home-top"><h1 class="brand-title"><span class="brand" aria-hidden="true"></span><span class="sr-only">${esc(title)}</span></h1></header>`;
 }
 
 function flashBar() {
@@ -524,17 +513,22 @@ function viewHome() {
       </section>`
     : '';
 
-  return `${header('테스트 현황판')}${homeSeg('home')}${flashBar()}<main class="wrap">${list}${add}</main>`;
+  return `${homeTop('home')}${flashBar()}<main class="wrap">${list}${add}</main>`;
 }
 
-// ───────── 홈 위 '앱 | 수입 | 지출' 전환 ─────────
+// ───────── 홈 위 '앱 | 수입 | 지출 | 설정' 전환 ─────────
 const HOME_SEG = [
   ['home', '#/', '앱'],
   ['income', '#/income', '수입'],
   ['spend', '#/spend', '지출'],
+  ['settings', '#/settings', '설정'],
 ];
-/** 수입 보기가 켜진 사람에게만 보인다(꺼진 팀원은 앱 목록만이라 전환 칸이 없다) */
-const homeSegs = () => (S.me?.canViewRevenue ? HOME_SEG : []);
+/** 수입·지출 칸은 수입 보기가 켜진 사람에게만. 꺼진 팀원은 '앱 | 설정' 두 칸 */
+const homeSegs = () => (S.me?.canViewRevenue ? HOME_SEG : HOME_SEG.filter(([id]) => id === 'home' || id === 'settings'));
+/** 홈 위 띠(로고)와 전환 칸을 한 덩어리로: 스크롤해도 둘이 함께 맨 위에 붙어 있다 */
+function homeTop(here) {
+  return `<div class="head-stack">${header('테스트 현황판')}${homeSeg(here)}</div>`;
+}
 function homeSeg(here) {
   if (!homeSegs().length) return '';
   return `<nav class="seg">${homeSegs()
@@ -547,7 +541,7 @@ const moneyList = (totals) => totals.map((t) => money(t.amount, t.currency)).joi
 
 function viewIncome() {
   const v = S.income;
-  const top = `${header('테스트 현황판')}${homeSeg('income')}${flashBar()}`;
+  const top = `${homeTop('income')}${flashBar()}`;
   if (!v) return `${top}${viewLoading()}`;
   const picker =
     v.months.length > 1
@@ -669,7 +663,7 @@ function expenseFormCard(v) {
 
 function viewSpend() {
   const v = S.expenses;
-  const top = `${header('테스트 현황판')}${homeSeg('spend')}${flashBar()}`;
+  const top = `${homeTop('spend')}${flashBar()}`;
   if (!v) return `${top}${viewLoading()}`;
   const owner = S.me.role === 'owner';
   const s = v.summary;
@@ -708,7 +702,7 @@ function viewSpend() {
       <h2>지출 합계 <small>정산 전</small></h2>
       <div class="big-stats two">
         <div><span>총 지출</span><b>${won(s.total)}</b></div>
-        <div><span>1인당 (÷${s.people})</span><b>${won(s.perPerson)}</b></div>
+        <div><span>1인당 지출금액</span><b>${won(s.perPerson)}</b></div>
       </div>
       ${sumNote ? `<p class="hint">${sumNote}</p>` : ''}
       ${owner && s.total ? `<button class="btn small" data-act="settle-all" ${S.busy ? 'disabled' : ''}>남은 지출 모두 정산 완료</button>` : ''}
@@ -1121,9 +1115,9 @@ function tabRevenue(d) {
 }
 
 function viewTeam() {
-  if (S.me.role !== 'owner') return `${header('팀', { back: '#/' })}<main class="wrap"><p class="empty">관리자만 볼 수 있습니다.</p></main>`;
+  if (S.me.role !== 'owner') return `${header('팀', { back: '#/settings' })}<main class="wrap"><p class="empty">관리자만 볼 수 있습니다.</p></main>`;
   const t = S.team;
-  if (!t) return `${header('팀', { back: '#/' })}${viewLoading()}`;
+  if (!t) return `${header('팀', { back: '#/settings' })}${viewLoading()}`;
   const inv = S.newInvite
     ? `<div class="invite-box">
         <p>이 코드를 개발자에게 전해 주십시오. <b>${fmtTime(S.newInvite.expiresAt)}</b>까지 한 번만 쓸 수 있습니다.${S.newInvite.forEmail ? `<br><b>${esc(S.newInvite.forEmail)}</b> 계정만 쓸 수 있습니다.` : ''}
@@ -1146,7 +1140,7 @@ function viewTeam() {
         ${i.status === 'active' ? `<button class="btn small ghost" data-act="del-invite" data-code="${esc(i.code)}">취소</button>` : ''}</li>`;
     })
     .join('');
-  return `${header('팀', { back: '#/' })}${flashBar()}
+  return `${header('팀', { back: '#/settings' })}${flashBar()}
   <main class="wrap">
     <section class="card">
       <h2>초대 코드 만들기 <small>남은 자리 ${t.seatsLeft}</small></h2>
@@ -1183,8 +1177,22 @@ function viewTeam() {
   </main>`;
 }
 
+// 홈의 '설정' 칸: 팀(관리자만)·내 계정·어두운 화면
+function viewSettings() {
+  const owner = S.me.role === 'owner';
+  const go = (to, label) => `<a class="set-row" href="#/${to}"><span>${label}</span><span class="set-go" aria-hidden="true">›</span></a>`;
+  return `${homeTop('settings')}${flashBar()}
+  <main class="wrap">
+    <section class="card set-list">
+      ${owner ? go('team', '팀') : ''}
+      ${go('me', '내 계정')}
+      <div class="set-row"><span>어두운 화면</span>${themeToggle()}</div>
+    </section>
+  </main>`;
+}
+
 function viewMe() {
-  return `${header('내 계정', { back: '#/' })}${flashBar()}
+  return `${header('내 계정', { back: '#/settings' })}${flashBar()}
   <main class="wrap">
     <section class="card">
       <h2>로그인한 계정</h2>
@@ -1208,7 +1216,7 @@ function render() {
   else {
     const r = route();
     html =
-      r.name === 'app' ? viewApp(r) : r.name === 'team' ? viewTeam() : r.name === 'me' ? viewMe() : r.name === 'income' ? viewIncome() : r.name === 'spend' ? viewSpend() : viewHome();
+      r.name === 'app' ? viewApp(r) : r.name === 'team' ? viewTeam() : r.name === 'me' ? viewMe() : r.name === 'settings' ? viewSettings() : r.name === 'income' ? viewIncome() : r.name === 'spend' ? viewSpend() : viewHome();
   }
   if (!S.me) html += `<div class="corner">${themeToggle()}</div>`; // 머리줄이 없는 화면은 오른쪽 위 구석에
   const focusedName = document.activeElement?.name;
@@ -1531,6 +1539,16 @@ window.addEventListener('hashchange', () => {
     pull = 0;
     el.classList.remove('pulling', 'ready');
     el.style.transform = '';
+    // 손을 뗀 뒤 아이콘을 화면 밖 기본 자리로 돌린다. 머리줄 높이에 맞춘 자리가 남아 있으면
+    // 머리줄이 더 낮은 다음 화면(홈 100px → 앱 화면 77px)에서 아이콘이 머리줄 아래로 삐져나온다.
+    // 되돌아가는 움직임(.2초)이 끝난 뒤에 옮긴다.
+    if (el.style.top) {
+      setTimeout(() => {
+        if (startY != null || el.classList.contains('loading')) return;
+        el.style.top = '';
+        el.classList.remove('under-header');
+      }, 250);
+    }
   };
   window.addEventListener(
     'touchstart',
@@ -1539,8 +1557,9 @@ window.addEventListener('hashchange', () => {
       if (e.target.closest('input, textarea, select, [contenteditable], .modal')) return;
       startY = e.touches[0].clientY;
       startX = e.touches[0].clientX;
-      // 머리줄(테트라이더스)은 그대로 두고, 아이콘은 머리줄 밑에서 나온다(머리줄이 없는 로그인 화면은 맨 위에서)
-      const top = $root.querySelector('.top');
+      // 머리줄(테트라이더스)은 그대로 두고, 아이콘은 머리줄 밑에서 나온다(머리줄이 없는 로그인 화면은 맨 위에서).
+      // 홈은 머리줄과 전환 칸이 함께 붙어 있으므로(.head-stack) 그 덩어리 밑에서 나온다
+      const top = $root.querySelector('.head-stack') || $root.querySelector('.top');
       below = top ? [...$root.children].filter((n) => n !== top) : [];
       el.classList.toggle('under-header', !!top);
       el.style.top = top ? `${top.getBoundingClientRect().bottom - 40}px` : '';

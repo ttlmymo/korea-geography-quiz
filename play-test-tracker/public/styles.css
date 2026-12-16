@@ -75,19 +75,23 @@ p { margin: 6px 0; }
   background: var(--card); border-bottom: 1px solid var(--line);
 }
 .top h1 { font-size: 18px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.top nav { display: flex; gap: 8px; align-items: center; }
-/* 위 띠의 로고는 1.2배(28→33.6px). 폰이 좁아 버튼과 부딪히면 그만큼만 줄어든다 */
-.top .brand { height: 33.6px; max-width: 100%; }
-/* 머리줄 '팀'·'내 계정' 버튼 — 해·달 스위치와 같은 높이·테두리. 지금 보고 있는 화면의 버튼은 색을 칠한다 */
-.nav-btn {
-  display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px;
-  background: var(--card); border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
-  color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;
-  transition: border-color .15s, background .15s;
-}
-.nav-btn:hover { border-color: var(--brand); }
-.nav-btn[aria-current='page'] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
-.nav-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* 홈 위 띠: 로고(아이콘+TETRIDERS)만 화면 폭에 맞게 크게. 넓은 화면에서는 440px 까지. 띠 높이는 로고에 맞춰 늘어난다.
+   로고 위아래 여백은 12-17 에 절반으로(눈에 보이는 여백 약 18px → 9px. 로고 그림 안쪽 여백 약 4px 을 더한 값) */
+.top.home-top { height: auto; padding-top: calc(5px + env(safe-area-inset-top)); padding-bottom: 5px; }
+/* 홈 위 띠 바탕: 테트라이더스 배너의 블록 무늬를 띠 크기(폭 393 · 높이 82 기준)에 맞춰 새로 짠 그림 한 장(12-17 사장님).
+   그림 가운데(폰 띠에 맞춘 무늬)를 띠 가운데에 두고, 그 양옆으로 이어 그린 무늬가 넓은 화면에서도 띠 끝까지 채운다(로고만 가운데 정렬).
+   높이는 로고 줄에 맞추고(아이폰 위 상태 표시줄 자리는 뺀다), 배경이 검으므로 밝은 화면에서도 글자가 밝은 로고를 쓴다 */
+.top.home-top { background: url(/img/header-bg.svg) center bottom / auto calc(100% - env(safe-area-inset-top)) no-repeat, #08090d; }
+.top.home-top .brand { background-image: url(/icons/lockup-header.svg); } /* 아이콘 뒤 검은 네모를 뺀 로고(배너가 비친다) */
+/* 홈 위 띠 + '앱 | 수입 | 지출 | 설정' 칸 덩어리: 스크롤해도 맨 위에 붙어 있다. 뒤로 지나가는 내용이 비치지 않게 바탕색을 칠한다 */
+.head-stack { position: sticky; top: 0; z-index: 5; background: var(--bg); }
+.head-stack > .top { position: relative; }
+.head-stack .seg { padding-bottom: 8px; }
+.head-stack ~ .wrap { padding-top: 4px; } /* 칸과 첫 카드 사이는 예전과 같은 12px(칸 아래 8 + 여기 4) */
+.top.home-top .brand-title { flex: 1; }
+.top .brand { width: min(100%, 440px); height: auto; }
+/* 홈 로고는 띠 가운데에. 그림 왼쪽에 아이콘 바탕 자리(투명)가 남아 보이는 부분이 그림 상자보다 오른쪽에 있으므로 그 차이(폭의 0.96%)만큼 왼쪽으로 당긴다 */
+.top.home-top .brand { margin: 0 auto; transform: translateX(-0.96%); }
 /* 해·달 스위치: 달 쪽(켬)이 어두운 화면 */
 .theme-toggle {
   position: relative; flex: none; width: 56px; height: 30px; padding: 0; border-radius: 999px; cursor: pointer;
@@ -103,7 +107,7 @@ p { margin: 6px 0; }
 .theme-toggle .tt-moon { right: 6px; }
 .theme-toggle[aria-checked='false'] .tt-sun, .theme-toggle[aria-checked='true'] .tt-moon { color: #08090d; }
 .theme-toggle:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-@media (max-width: 360px) { .top { padding-left: 12px; padding-right: 12px; } .top .brand { height: 26.4px; } .top nav { gap: 6px; } .nav-btn { padding: 0 9px; } } /* 아주 좁은 폰에서 로고가 잘리지 않게 */
+@media (max-width: 360px) { .top { padding-left: 12px; padding-right: 12px; } } /* 아주 좁은 폰은 띠 양옆 여백을 줄인다 */
 .corner { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 6; }
 @media (prefers-reduced-motion: reduce) { .theme-toggle::before, .theme-toggle svg { transition: none; } }
 .icon-btn { font-size: 28px; line-height: 1; text-decoration: none; padding: 0 6px; color: var(--text); }
@@ -268,9 +272,11 @@ h2 select { margin-left: auto; font: inherit; font-size: 14px; color: var(--text
    화면이 아주 낮아도 서로 겹치지 않게 높이는 680px 아래로 줄이지 않는다(그때는 스크롤). */
 .login-stage { --H: max(100vh, 680px); position: relative; height: var(--H); }
 @supports (height: 100dvh) { .login-stage { --H: max(100dvh, 680px); } }
-.login-stage > .ll { position: absolute; display: block; left: 50%; transform: translateX(-50%); width: min(var(--w), 100% - 48px); top: calc(var(--H) * var(--t)); }
-.ll-icon { --t: .1568; --w: 86px; aspect-ratio: 1; background: url(/icons/brand-icon.svg) center / contain no-repeat; z-index: 1; }
-.ll-word { --t: .3176; --w: 297px; aspect-ratio: 110.4 / 14; background: var(--wordmark) center / contain no-repeat; z-index: 1; }
+.login-stage > .ll { position: absolute; display: block; left: 50%; transform: translateX(-50%); width: min(var(--w), 100% - 48px); top: calc(var(--H) * var(--t) + var(--dy, 0px)); }
+/* 아이콘은 1.5배(86→129px, 12-17 사장님). 가운데 자리는 그대로 두려고 늘어난 만큼의 절반(21.5px) 올린다 */
+.ll-icon { --t: .1568; --w: 129px; --dy: -21.5px; aspect-ratio: 1; background: url(/icons/brand-icon.svg) center / contain no-repeat; z-index: 1; }
+/* 글자는 1.5배(445px)를 바라지만 폰 폭보다 넓어 화면 폭 안에서 최대(393px 폰이면 345px)가 된다 */
+.ll-word { --t: .3176; --w: 445px; aspect-ratio: 110.4 / 14; background: var(--wordmark) center / contain no-repeat; z-index: 1; }
 .ll-photo { --t: .4654; --w: 387px; height: auto; z-index: 0; } /* 로고 뒤 */
 .login-stage > .ll-gbtn { --t: .794; --w: 320px; display: flex; justify-content: center; min-height: 44px; z-index: 1; }
 .ll-below { --t: .794; --w: 352px; margin-top: 60px; text-align: center; z-index: 1; } /* 구글 버튼 아래: 알림·시험용 로그인 */
@@ -364,3 +370,10 @@ main.wrap.swipe-in-left { animation: swipe-in-left .2s ease-out; }
 .picks span { display: inline-block; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: var(--muted); cursor: pointer; }
 .picks input:checked + span { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
 .picks input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* 홈 '설정' 칸: 팀·내 계정·어두운 화면 줄 */
+.set-list { padding: 4px 16px; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: 16px; font-weight: 600; }
+.set-row:last-child { border-bottom: 0; }
+a.set-row:hover .set-go, a.set-row:focus-visible .set-go { color: var(--brand); }
+.set-go { color: var(--muted); font-size: 22px; line-height: 1; }
