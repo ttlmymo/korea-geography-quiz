@@ -309,7 +309,10 @@ test('앱 권한: 새로 등록한 앱은 팀원 모두에게 바로 보이고, 
     assert.deepEqual(pkgsOf(await c.get('/api/apps')), [A], '주인 전용 앱 말고는 등록하자마자 팀원 모두에게 보인다');
     assert.equal((await c.get(`/api/apps/${B}`)).status, 403);
   }
-  // 수입은 팀원마다 켜는 권한 그대로: 켠 사람은 새 앱 수입도 보고, 끈 사람은 못 본다
+  // 수입은 앱마다 따로 켠다: 새 앱의 수입은 누구에게나 꺼진 채로 시작하고, 주인이 켠 사람만 본다
+  assert.equal((await dev.get(`/api/apps/${A}/revenue`)).status, 403);
+  assert.equal((await dev2.get(`/api/apps/${A}/revenue`)).status, 403);
+  await owner.patch('/api/members/dev1%40example.com', { revenueApps: [A] });
   assert.equal((await dev.get(`/api/apps/${A}/revenue`)).status, 200);
   assert.equal((await dev2.get(`/api/apps/${A}/revenue`)).status, 403);
   assert.deepEqual(pkgsOf(await owner.get('/api/apps')), [A, B], '주인은 모두 본다');
@@ -326,7 +329,7 @@ test('팀 화면: 쓴 초대 코드에는 그 팀원이 지금 볼 수 있는 �
 
   // 들어온 뒤 새로 등록한 앱은 팀원에게 자동으로 보인다 → 팀 화면에도 그대로 나와야 한다
   await owner.post('/api/apps', { packageName: B, displayName: '앱 나' });
-  await env.DB.prepare("UPDATE members SET can_view_revenue = 1 WHERE email = 'dev1@example.com'").run();
+  await owner.patch('/api/members/dev1%40example.com', { revenueApps: [B] });
   const invites = (await owner.get('/api/team')).data.invites;
   const used = invites.find((i) => i.status === 'used');
   assert.deepEqual(used.apps.slice().sort(), [A, B]);
@@ -398,22 +401,26 @@ test('앱 권한: 주인이 팀 화면에서 앱마다 켜고 끈다', async () 
   await dev.join('dev1@example.com', data.code);
   assert.deepEqual(pkgsOf(await dev.get('/api/apps')), [], '고르지 않고 초대하면 아무 앱도 안 보인다');
 
-  await owner.patch('/api/members/dev1%40example.com', { canViewRevenue: true });
   let team = await owner.patch('/api/members/dev1%40example.com', { apps: [B, A, A] });
   assert.equal(team.status, 200);
+  // 예전 방식(canViewRevenue)으로 켜면 볼 수 있는 앱 모두의 수입을 켠다
+  team = await owner.patch('/api/members/dev1%40example.com', { canViewRevenue: true });
   const m = team.data.members[0];
   assert.deepEqual([...m.apps].sort(), [A, B], '겹친 것은 하나로');
-  assert.equal(m.canViewRevenue, true, '앱만 바꿔도 수입 보기는 그대로');
+  assert.deepEqual([...m.revenueApps].sort(), [A, B]);
+  assert.equal(m.canViewRevenue, true);
   assert.deepEqual(team.data.apps.map((a) => a.packageName), [A, B]);
   assert.deepEqual(pkgsOf(await dev.get('/api/apps')), [A, B]);
 
   team = await owner.patch('/api/members/dev1%40example.com', { apps: [B] });
   assert.deepEqual(pkgsOf(await dev.get('/api/apps')), [B]);
   assert.equal((await dev.get(`/api/apps/${A}`)).status, 403, '끈 앱은 바로 막힌다');
+  assert.deepEqual(team.data.members[0].revenueApps, [B], '보기를 끈 앱은 수입 권한도 함께 지워지고, 남은 앱 것은 그대로');
 
-  // 수입 보기만 바꿔도 앱 권한은 그대로
+  // 수입만 바꿔도 앱 권한은 그대로
   team = await owner.patch('/api/members/dev1%40example.com', { canViewRevenue: false });
   assert.deepEqual(team.data.members[0].apps, [B]);
+  assert.deepEqual(team.data.members[0].revenueApps, []);
 
   // 잘못된 요청
   assert.equal((await owner.patch('/api/members/dev1%40example.com', { apps: ['com.example.nothing'] })).status, 400);
@@ -461,6 +468,84 @@ test('앱 권한: 앱을 지우거나 팀원을 내보내면 권한도 지워진
   await again.join('dev1@example.com', inv3.code);
   assert.deepEqual(pkgsOf(await again.get('/api/apps')), []);
   assert.equal(env.DB._db.prepare("SELECT COUNT(*) AS n FROM member_apps WHERE email = 'dev1@example.com'").get().n, 0);
+});
+
+test('앱별 수입: 주인이 앱마다 수입을 켜고, 팀원은 켠 앱의 수입만 본다', async () => {
+  const env = makeEnv();
+  const owner = await twoApps(env);
+  const dev = client(env);
+  await dev.join('dev1@example.com', (await owner.post('/api/invites', { apps: [A, B] })).data.code);
+  assert.equal((await dev.get('/api/me')).data.me.canViewRevenue, false);
+  assert.deepEqual((await dev.get('/api/me')).data.me.revenueApps, []);
+  assert.equal((await dev.get('/api/income')).status, 403, '수입을 켠 앱이 없으면 수입 칸도 없다');
+  assert.equal((await owner.get('/api/me')).data.me.revenueApps, null, '주인은 모든 앱');
+
+  let team = await owner.patch('/api/members/dev1%40example.com', { revenueApps: [A, A] });
+  assert.equal(team.status, 200);
+  assert.deepEqual(team.data.members[0].revenueApps, [A], '겹친 것은 하나로');
+  assert.equal(team.data.members[0].canViewRevenue, true);
+  const me = (await dev.get('/api/me')).data.me;
+  assert.equal(me.canViewRevenue, true);
+  assert.deepEqual(me.revenueApps, [A]);
+  assert.equal((await dev.get(`/api/apps/${A}/revenue`)).status, 200);
+  assert.equal((await dev.get(`/api/apps/${B}/revenue`)).status, 403, '수입을 켜지 않은 앱은 막힌다');
+  assert.equal('revenue' in (await dev.get(`/api/apps/${A}`)).data, true);
+  assert.equal('revenue' in (await dev.get(`/api/apps/${B}`)).data, false, '요약 탭에도 켠 앱 것만');
+  const cards = (await dev.get('/api/apps')).data.apps;
+  assert.equal('revenue' in cards.find((a) => a.packageName === A), true);
+  assert.equal('revenue' in cards.find((a) => a.packageName === B), false, '홈 카드에도 켠 앱 것만');
+  const inc = (await dev.get('/api/income')).data;
+  assert.deepEqual([...new Set(inc.items.flatMap((i) => i.apps.map((a) => a.pkg)))], [A], '전체 수입에도 켠 앱 것만');
+  assert.ok(inc.earnings.apps.every((a) => a.pkg === A));
+  assert.equal((await dev.get('/api/expenses')).status, 200, '수입을 켠 앱이 있으면 지출 칸도 열린다');
+
+  // 보기를 켜지 않은 앱은 수입을 켤 수 없고, 보기와 수입을 한 번에 켤 수는 있다
+  await owner.patch('/api/members/dev1%40example.com', { apps: [A] });
+  assert.equal((await owner.patch('/api/members/dev1%40example.com', { revenueApps: [B] })).status, 400);
+  assert.equal((await owner.patch('/api/members/dev1%40example.com', { revenueApps: B })).status, 400);
+  team = await owner.patch('/api/members/dev1%40example.com', { apps: [A, B], revenueApps: [B] });
+  assert.deepEqual(team.data.members[0].revenueApps, [B]);
+  assert.equal((await dev.patch('/api/members/dev1%40example.com', { revenueApps: [A, B] })).status, 403, '팀원이 스스로 켤 수 없다');
+
+  // 모두 끄면 수입·지출 칸도 닫히고, 예전 값도 맞춰 둔다
+  await owner.patch('/api/members/dev1%40example.com', { revenueApps: [] });
+  assert.equal((await dev.get('/api/income')).status, 403);
+  assert.equal((await dev.get('/api/expenses')).status, 403);
+  assert.equal(env.DB._db.prepare("SELECT can_view_revenue AS v FROM members WHERE email = 'dev1@example.com'").get().v, 0);
+});
+
+test('앱별 수입: 앱을 지우거나 팀원을 내보내면 수입 권한도 지워진다', async () => {
+  const env = makeEnv();
+  const owner = await twoApps(env);
+  const dev = client(env);
+  await dev.join('dev1@example.com', (await owner.post('/api/invites', { apps: [A, B], canViewRevenue: true })).data.code);
+  const count = (where) => env.DB._db.prepare(`SELECT COUNT(*) AS n FROM member_revenue WHERE ${where}`).get().n;
+  assert.equal(count("email = 'dev1@example.com'"), 2, '초대 코드에서 수입 보기를 켜면 고른 앱 모두의 수입');
+  await owner.del(`/api/apps/${B}`);
+  assert.equal(count(`package_name = '${B}'`), 0);
+  await owner.post('/api/apps', { packageName: B });
+  assert.equal((await dev.get(`/api/apps/${B}/revenue`)).status, 403, '다시 등록해도 예전 수입 권한이 되살아나지 않는다');
+  await owner.del('/api/members/dev1%40example.com');
+  assert.equal(count("email = 'dev1@example.com'"), 0);
+});
+
+test('앱별 수입 옮기기: 예전에 수입 보기를 켠 팀원은 볼 수 있는 앱 모두의 수입을 켜고, 다시 돌려도 되살아나지 않는다', async () => {
+  const { readFileSync } = await import('node:fs');
+  const upgrade = readFileSync(new URL('../member-revenue-upgrade.sql', import.meta.url), 'utf8');
+  const env = makeEnv();
+  const owner = await twoApps(env);
+  for (const [email, apps] of [['dev1@example.com', [A, B]], ['dev2@example.com', [A]]]) {
+    await client(env).join(email, (await owner.post('/api/invites', { apps })).data.code);
+  }
+  // 예전 모습: 수입 권한은 members.can_view_revenue 하나뿐
+  env.DB._db.exec("DELETE FROM member_revenue; UPDATE members SET can_view_revenue = 1 WHERE email = 'dev1@example.com'");
+  env.DB._db.exec(upgrade);
+  const rows = () => env.DB._db.prepare('SELECT email, package_name AS p FROM member_revenue ORDER BY email, p').all().map((r) => `${r.email}:${r.p}`);
+  assert.deepEqual(rows(), [`dev1@example.com:${A}`, `dev1@example.com:${B}`], '켠 팀원만, 볼 수 있는 앱 모두');
+  // 옮긴 뒤 관리자가 한 앱을 끄면, 다시 돌려도 되살아나지 않는다
+  await owner.patch('/api/members/dev1%40example.com', { revenueApps: [A] });
+  env.DB._db.exec(upgrade);
+  assert.deepEqual(rows(), [`dev1@example.com:${A}`]);
 });
 
 test('초대 코드에서 수입 보기를 켜면 들어오자마자 고른 앱의 수입을 본다', async () => {

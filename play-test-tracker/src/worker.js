@@ -2,7 +2,7 @@
 // - /api/* 만 여기서 처리하고, 나머지(화면 파일)는 public/ 에서 그대로 나간다.
 // - 들어올 수 있는 사람: 주인(OWNER_EMAIL) + 초대 코드로 들어온 개발자 MAX_MEMBERS 명(기본 3명).
 // - Play Console 데이터는 서비스 계정으로 읽어 D1 에 담아 두고, 6시간마다 저절로 새로 가져온다.
-// - 인앱 결제 수입은 재무 보고서 버킷(PLAY_REPORTS_BUCKET)에서 읽는다. 주인과 '수입 보기'를 켠 팀원만 본다.
+// - 인앱 결제 수입은 재무 보고서 버킷(PLAY_REPORTS_BUCKET)에서 읽는다. 주인은 모든 앱, 팀원은 주인이 수입까지 켠 앱(member_revenue)만 본다.
 // - 주인은 모든 앱을 보고, 팀원은 주인이 앱마다 허락한 앱(member_apps)만 본다.
 
 import { verifyIdToken, serviceAccountToken, b64url } from './google.js';
@@ -127,10 +127,7 @@ async function currentUser(req, env) {
   const s = await env.DB.prepare('SELECT email, expires_at FROM sessions WHERE token_hash = ?').bind(hash).first();
   if (!s || s.expires_at < nowIso()) return null;
   const role = await roleOf(env, s.email);
-  if (role === 'member') {
-    const m = await env.DB.prepare('SELECT can_view_revenue FROM members WHERE email = ?').bind(s.email).first();
-    return { email: s.email, role, canViewRevenue: !!m?.can_view_revenue };
-  }
+  if (role === 'member') return { email: s.email, role, ...(await memberRevenueOf(env, s.email)) };
   if (!role) {
     // 팀에서 빠진 사람의 로그인은 지운다
     await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(hash).run();
@@ -145,6 +142,8 @@ function meView(user, env) {
     role: user.role,
     owner: ownerEmail(env),
     canViewRevenue: user.role === 'owner' || !!user.canViewRevenue,
+    // 수입을 볼 수 있는 앱. 주인은 null(모든 앱)
+    revenueApps: user.role === 'owner' ? null : user.revenueApps || [],
   };
 }
 
@@ -158,6 +157,34 @@ async function allowedApps(env, me) {
   if (me.role === 'owner') return null;
   const rows = (await env.DB.prepare('SELECT package_name FROM member_apps WHERE email = ?').bind(me.email).all()).results;
   return new Set(rows.map((r) => r.package_name));
+}
+
+/** 팀원이 수입을 볼 수 있는 앱(배열): 볼 수 있는 앱 가운데 수입까지 켠 앱만 */
+async function revenueAppList(env, email) {
+  const sql = 'SELECT r.package_name FROM member_revenue r JOIN member_apps a ON a.email = r.email AND a.package_name = r.package_name WHERE r.email = ? ORDER BY r.package_name';
+  return (await env.DB.prepare(sql).bind(email).all()).results.map((r) => r.package_name);
+}
+
+/** 팀원의 수입 권한 묶음: 수입을 켠 앱이 하나라도 있으면 수입·지출 칸이 보인다 */
+async function memberRevenueOf(env, email) {
+  const revenueApps = await revenueAppList(env, email);
+  return { canViewRevenue: revenueApps.length > 0, revenueApps };
+}
+
+/** 이 사람이 수입을 볼 수 있는 앱(Set). 주인은 null(모든 앱) */
+async function revenueApps(env, me) {
+  if (me.role === 'owner') return null;
+  return new Set(await revenueAppList(env, me.email));
+}
+
+async function canSeeRevenue(env, me, pkg) {
+  const rev = await revenueApps(env, me);
+  return !rev || rev.has(pkg);
+}
+
+async function requireRevenueFor(env, me, pkg) {
+  requireRevenue(me);
+  if (!(await canSeeRevenue(env, me, pkg))) throw new HttpError(403, '이 앱의 수입을 볼 권한이 없습니다. 관리자에게 요청해 주십시오.');
 }
 
 async function requireAppAccess(env, me, pkg) {
@@ -180,12 +207,31 @@ async function cleanAppList(env, list) {
   return out;
 }
 
-/** 팀원이 볼 앱을 통째로 바꾼다(한 거래로) */
+/** 예전 값 members.can_view_revenue 를 '수입을 켠 앱이 하나라도 있나'로 맞춘다(되돌려 배포해도 비슷하게 동작하게) */
+const syncLegacyRevenue = (env, email) =>
+  env.DB.prepare('UPDATE members SET can_view_revenue = (SELECT COUNT(*) > 0 FROM member_revenue WHERE email = ?) WHERE email = ?').bind(email, email);
+
+/** 팀원이 볼 앱을 통째로 바꾼다(한 거래로). 보지 못하게 된 앱의 수입 권한도 함께 지운다 */
 async function setMemberApps(env, email, pkgs) {
   const at = nowIso();
+  const ph = pkgs.map(() => '?').join(', ');
   await env.DB.batch([
     env.DB.prepare('DELETE FROM member_apps WHERE email = ?').bind(email),
     ...pkgs.map((p) => env.DB.prepare('INSERT INTO member_apps (email, package_name, granted_at) VALUES (?, ?, ?)').bind(email, p, at)),
+    pkgs.length
+      ? env.DB.prepare(`DELETE FROM member_revenue WHERE email = ? AND package_name NOT IN (${ph})`).bind(email, ...pkgs)
+      : env.DB.prepare('DELETE FROM member_revenue WHERE email = ?').bind(email),
+    syncLegacyRevenue(env, email),
+  ]);
+}
+
+/** 팀원이 수입을 볼 앱을 통째로 바꾼다(볼 수 있는 앱 안에서만, 부르는 쪽에서 확인) */
+async function setMemberRevenue(env, email, pkgs) {
+  const at = nowIso();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM member_revenue WHERE email = ?').bind(email),
+    ...pkgs.map((p) => env.DB.prepare('INSERT INTO member_revenue (email, package_name, granted_at) VALUES (?, ?, ?)').bind(email, p, at)),
+    syncLegacyRevenue(env, email),
   ]);
 }
 
@@ -197,13 +243,13 @@ async function postSession(req, env, url) {
   const user = await identify(body, env, url);
   const role = await roleOf(env, user.email);
   if (!role) throw new HttpError(403, '아직 팀에 없는 계정입니다. 받은 초대 코드를 넣어 주십시오.', { code: 'NEED_INVITE', email: user.email });
-  let canViewRevenue = role === 'owner';
+  let rev = { canViewRevenue: role === 'owner' };
   if (role === 'member') {
     if (user.name) await env.DB.prepare('UPDATE members SET name = ? WHERE email = ?').bind(user.name, user.email).run();
-    canViewRevenue = !!(await env.DB.prepare('SELECT can_view_revenue FROM members WHERE email = ?').bind(user.email).first())?.can_view_revenue;
+    rev = await memberRevenueOf(env, user.email);
   }
   const cookie = await startSession(env, url, user.email);
-  return json({ me: meView({ email: user.email, role, canViewRevenue }, env) }, 200, { 'Set-Cookie': cookie });
+  return json({ me: meView({ email: user.email, role, ...rev }, env) }, 200, { 'Set-Cookie': cookie });
 }
 
 async function postJoin(req, env, url) {
@@ -238,13 +284,15 @@ async function postJoin(req, env, url) {
   await env.DB.prepare('INSERT INTO members (email, name, joined_at, invite_code, can_view_revenue) VALUES (?, ?, ?, ?, ?)')
     .bind(user.email, user.name || '', nowIso(), code, canViewRevenue ? 1 : 0)
     .run();
-  // 초대 코드에 고른 앱을 볼 수 있게 한다(그사이 지워진 앱은 뺀다)
+  // 초대 코드에 고른 앱을 볼 수 있게 한다(그사이 지워진 앱은 뺀다). 수입 보기를 켰으면 그 앱들의 수입도 켠다
   const known = await registeredApps(env);
   const grant = splitList(inv.app_list).filter((p) => known.has(p));
   if (grant.length) await setMemberApps(env, user.email, grant);
+  if (grant.length && canViewRevenue) await setMemberRevenue(env, user.email, grant);
   await env.DB.prepare('DELETE FROM join_failures WHERE email = ?').bind(user.email).run();
   const cookie = await startSession(env, url, user.email);
-  return json({ me: meView({ email: user.email, role: 'member', canViewRevenue }, env), joined: true }, 200, { 'Set-Cookie': cookie });
+  const rev = await memberRevenueOf(env, user.email);
+  return json({ me: meView({ email: user.email, role: 'member', ...rev }, env), joined: true }, 200, { 'Set-Cookie': cookie });
 }
 
 async function postLogout(req, env, url) {
@@ -267,7 +315,10 @@ async function getTeam(env) {
   const members = (await env.DB.prepare('SELECT email, name, joined_at, can_view_revenue FROM members ORDER BY joined_at').all()).results;
   const apps = (await env.DB.prepare('SELECT package_name, display_name FROM apps ORDER BY added_at').all()).results;
   const grants = (await env.DB.prepare('SELECT email, package_name FROM member_apps').all()).results;
+  const revGrants = (await env.DB.prepare('SELECT email, package_name FROM member_revenue').all()).results;
   const appsOf = (email) => grants.filter((g) => g.email === email).map((g) => g.package_name);
+  // 수입은 볼 수 있는 앱 가운데 켠 것만
+  const revenueOf = (email) => revGrants.filter((g) => g.email === email && appsOf(email).includes(g.package_name)).map((g) => g.package_name);
   const invites = (
     await env.DB.prepare('SELECT * FROM invites ORDER BY created_at DESC LIMIT 30').all()
   ).results.map((i) => {
@@ -283,7 +334,7 @@ async function getTeam(env) {
       usedAt: i.used_at || '',
       status: i.used_by ? 'used' : i.expires_at < nowIso() ? 'expired' : 'active',
       apps: member ? appsOf(member.email) : splitList(i.app_list),
-      canViewRevenue: member ? !!member.can_view_revenue : !!i.can_view_revenue,
+      canViewRevenue: member ? revenueOf(member.email).length > 0 : !!i.can_view_revenue,
       current: !!member,
     };
   });
@@ -297,8 +348,9 @@ async function getTeam(env) {
       email: m.email,
       name: m.name,
       joinedAt: m.joined_at,
-      canViewRevenue: !!m.can_view_revenue,
+      canViewRevenue: revenueOf(m.email).length > 0,
       apps: appsOf(m.email),
+      revenueApps: revenueOf(m.email),
     })),
     invites,
   };
@@ -470,7 +522,9 @@ async function visibleAppRows(env, me) {
 async function incomeOverview(env, me, wantMonth) {
   const owner = me.role === 'owner';
   const owned = ownerOnlyApps(env);
-  const appRows = await visibleAppRows(env, me);
+  // 팀원은 볼 수 있는 앱 가운데 수입까지 켠 앱만
+  const rev = await revenueApps(env, me);
+  const appRows = (await visibleAppRows(env, me)).filter((a) => !rev || rev.has(a.package_name));
   const names = new Map(appRows.map((a) => [a.package_name, a.display_name]));
   const pkgs = appRows.map((a) => a.package_name);
   if (!pkgs.length) return { months: [], month: '', totals: [], items: [], earnings: { month: '', totals: [], apps: [] } };
@@ -660,12 +714,13 @@ async function appDetail(env, pkg, me) {
     notes: notes.map((n) => ({ id: n.id, date: n.date, text: n.text, author: n.author, createdAt: n.created_at })),
     play: await loadCache(env, pkg),
     // 요약 탭의 수입 칸: 수입을 볼 수 있는 사람에게만
-    ...(me && meView(me, env).canViewRevenue ? { revenue: await revenueSummary(env.DB, pkg) } : {}),
+    ...(me && meView(me, env).canViewRevenue && (await canSeeRevenue(env, me, pkg)) ? { revenue: await revenueSummary(env.DB, pkg) } : {}),
   };
 }
 
 async function listAppsWithSummary(env, me) {
-  const showRevenue = meView(me, env).canViewRevenue;
+  const rev = meView(me, env).canViewRevenue ? await revenueApps(env, me) : new Set();
+  const showRevenue = (pkg) => !rev || rev.has(pkg);
   const allowed = await allowedApps(env, me);
   const apps = (await env.DB.prepare('SELECT * FROM apps ORDER BY added_at').all()).results.filter((a) => !allowed || allowed.has(a.package_name));
   const out = [];
@@ -682,7 +737,7 @@ async function listAppsWithSummary(env, me) {
       testers: testers.map((t) => ({ optedInDate: t.opted_in_date, leftDate: t.left_date })),
       iconUrl: icon?.data?.url || '',
       summary: playSummary(cache),
-      ...(showRevenue ? { revenue: await revenueSummary(env.DB, a.package_name) } : {}),
+      ...(showRevenue(a.package_name) ? { revenue: await revenueSummary(env.DB, a.package_name) } : {}),
     });
   }
   return out;
@@ -817,11 +872,16 @@ async function handleApi(req, env) {
     const body = await readJson(req);
     const email = decodeURIComponent(m[1]).toLowerCase();
     if (!(await env.DB.prepare('SELECT email FROM members WHERE email = ?').bind(email).first())) throw new HttpError(404, '없는 팀원입니다.');
-    // 보낸 것만 바꾼다(앱만 바꿀 때 수입 보기가 꺼지지 않게)
-    if ('apps' in body) await setMemberApps(env, email, await cleanAppList(env, body.apps));
-    if ('canViewRevenue' in body) {
-      await env.DB.prepare('UPDATE members SET can_view_revenue = ? WHERE email = ?').bind(body.canViewRevenue ? 1 : 0, email).run();
-    }
+    // 보낸 것만 바꾼다. 수입은 앱마다(revenueApps), 예전 방식 canViewRevenue 는 볼 수 있는 앱 모두 켜기·끄기
+    const apps = 'apps' in body ? await cleanAppList(env, body.apps) : null;
+    const viewing = apps || (await env.DB.prepare('SELECT package_name FROM member_apps WHERE email = ?').bind(email).all()).results.map((r) => r.package_name);
+    let revenue = null;
+    if ('revenueApps' in body) {
+      revenue = await cleanAppList(env, body.revenueApps);
+      if (revenue.some((p) => !viewing.includes(p))) throw new HttpError(400, '보기를 켠 앱만 수입을 켤 수 있습니다.');
+    } else if ('canViewRevenue' in body) revenue = body.canViewRevenue === true ? viewing : [];
+    if (apps) await setMemberApps(env, email, apps);
+    if (revenue) await setMemberRevenue(env, email, revenue);
     return json(await getTeam(env));
   }
   if (m && method === 'DELETE') {
@@ -829,6 +889,7 @@ async function handleApi(req, env) {
     const email = decodeURIComponent(m[1]).toLowerCase();
     await env.DB.prepare('DELETE FROM members WHERE email = ?').bind(email).run();
     await env.DB.prepare('DELETE FROM member_apps WHERE email = ?').bind(email).run();
+    await env.DB.prepare('DELETE FROM member_revenue WHERE email = ?').bind(email).run();
     await env.DB.prepare('DELETE FROM sessions WHERE email = ?').bind(email).run();
     return json(await getTeam(env));
   }
@@ -924,7 +985,7 @@ async function handleApi(req, env) {
       .bind(pkg, str(body.displayName, 80) || pkg, me.email, nowIso())
       .run();
     // 새로 등록한 앱은 팀원 모두에게 바로 보이게 한다. 주인 전용 앱(OWNER_ONLY_APPS)만 뺀다.
-    // 수입은 팀원마다 켜 둔 '수입 보기' 권한을 그대로 따른다.
+    // 수입은 앱마다 따로 켜므로, 새 앱의 수입은 꺼진 채로 시작한다(주인이 팀 화면에서 켠다).
     if (!ownerOnlyApps(env).has(pkg)) {
       await env.DB.prepare('INSERT OR IGNORE INTO member_apps (email, package_name, granted_at) SELECT email, ?, ? FROM members')
         .bind(pkg, nowIso())
@@ -948,13 +1009,13 @@ async function handleApi(req, env) {
     if (sub === '' && method === 'GET') return json(await appDetail(env, pkg, me));
     if (sub === '' && method === 'DELETE') {
       requireOwner(me);
-      for (const t of ['apps', 'play_cache', 'testers', 'notes', 'member_apps']) {
+      for (const t of ['apps', 'play_cache', 'testers', 'notes', 'member_apps', 'member_revenue']) {
         await env.DB.prepare(`DELETE FROM ${t} WHERE package_name = ?`).bind(pkg).run();
       }
       return json({ ok: true });
     }
     if (sub === '/revenue' && method === 'GET') {
-      requireRevenue(me);
+      await requireRevenueFor(env, me, pkg);
       // 애드몹을 한 번도 받지 못했으면 처음 한 번은 여기서 받는다(2분에 한 번까지)
       if (admobConfigured(env) && !(await getMeta(env.DB, 'admob_synced_at'))) {
         const tried = Date.parse((await getMeta(env.DB, 'admob_tried_at')) || 0) || 0;

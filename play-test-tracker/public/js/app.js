@@ -152,7 +152,7 @@ async function run(fn) {
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   // 없는 탭(예전 테스터 탭 등)과 볼 수 없는 탭(수입 보기가 꺼진 사람의 수입 탭)은 요약으로
-  if (parts[0] === 'app' && parts[1]) return { name: 'app', pkg: parts[1], tab: visibleTabs().some(([id]) => id === parts[2]) ? parts[2] : 'summary' };
+  if (parts[0] === 'app' && parts[1]) return { name: 'app', pkg: parts[1], tab: visibleTabs(parts[1]).some(([id]) => id === parts[2]) ? parts[2] : 'summary' };
   if (parts[0] === 'team') return { name: 'team' };
   // 홈의 '수입'·'지출' 칸은 수입 보기가 켜진 사람만(아니면 앱 목록으로)
   if ((parts[0] === 'income' || parts[0] === 'spend') && S.me?.canViewRevenue) return { name: parts[0] };
@@ -216,7 +216,7 @@ async function loadRoute() {
 // 앱 화면에 들어오면 수입 자료를 뒤에서 미리 받아 둔다(수입 탭으로 넘어갈 때 기다리지 않게)
 let revenueJob = null;
 function prefetchRevenue(pkg) {
-  if (!S.me?.canViewRevenue || S.revenue || revenueJob?.pkg === pkg) return;
+  if (!canSeeRevenue(pkg) || S.revenue || revenueJob?.pkg === pkg) return;
   const job = { pkg };
   revenueJob = job;
   const q = S.revMonth ? `?month=${encodeURIComponent(S.revMonth)}` : '';
@@ -730,8 +730,10 @@ const TABS = [
   ['revenue', '수입'],
 ];
 
-/** 이 사람에게 보이는 탭(수입은 허락받은 사람만) */
-const visibleTabs = () => TABS.filter(([id]) => id !== 'revenue' || S.me?.canViewRevenue);
+/** 이 앱의 수입을 볼 수 있나: 주인은 모든 앱, 팀원은 관리자가 수입까지 켠 앱만 */
+const canSeeRevenue = (pkg) => S.me?.role === 'owner' || !!S.me?.revenueApps?.includes(pkg);
+/** 이 사람에게 보이는 탭(수입은 그 앱의 수입을 허락받은 사람만) */
+const visibleTabs = (pkg) => TABS.filter(([id]) => id !== 'revenue' || canSeeRevenue(pkg));
 
 function viewApp(r) {
   const d = S.detail;
@@ -739,7 +741,7 @@ function viewApp(r) {
   if (!d) return `${header('불러오는 중', { back: '#/' })}${flashBar()}${viewLoading()}`;
   const pkgEnc = encodeURIComponent(d.app.packageName);
   const fetched = ['tracks', 'reviews', 'vitals'].map((k) => d.play?.[k]?.fetchedAt).filter(Boolean).sort().pop();
-  const tabs = visibleTabs().map(
+  const tabs = visibleTabs(d.app.packageName).map(
     ([id, label]) => `<a href="#/app/${pkgEnc}/${id}" class="${r.tab === id ? 'on' : ''}" ${r.tab === id ? 'aria-current="page"' : ''}>${label}</a>`,
   ).join('');
   const body = { summary: tabSummary, tracks: tabTracks, vitals: tabVitals, reviews: tabReviews, revenue: tabRevenue }[r.tab] || tabSummary;
@@ -961,7 +963,7 @@ function monthBars(rows, { value = (r) => r.net, label = '월별 실수령' } = 
 const PRODUCT_TYPE = { inapp: '인앱', subscription: '구독', paidapp: '유료 앱' };
 
 function tabRevenue(d) {
-  if (!S.me.canViewRevenue) return ''; // 수입 보기가 꺼진 사람은 경로에서 요약 탭으로 돌려보낸다
+  if (!canSeeRevenue(d.app.packageName)) return ''; // 이 앱의 수입을 볼 수 없는 사람은 경로에서 요약 탭으로 돌려보낸다
   const rv = S.revenue;
   if (!rv) return viewLoading();
   const st = rv.status;
@@ -1135,12 +1137,17 @@ function viewTeam() {
   const invites = t.invites
     .map((i) => {
       const [label, tone] = STATUS_TXT[i.status];
-      return `<li><span><span class="code-line"><b class="mono">${esc(i.code)}</b> <span class="chip ${tone}">${label}</span></span>
-        <small>${i.note ? `${esc(i.note)} · ` : ''}${i.forEmail ? `${esc(i.forEmail)} 전용 · ` : ''}${i.status === 'used' ? `${esc(i.usedBy)}` : `${fmtTime(i.expiresAt)}까지`}</small></span>
+      const body = `<span><span class="code-line"><b class="mono">${esc(i.code)}</b> <span class="chip ${tone}">${label}</span></span>
+        <small>${i.note ? `${esc(i.note)} · ` : ''}${i.forEmail ? `${esc(i.forEmail)} 전용 · ` : ''}${i.status === 'used' ? `${esc(i.usedBy)}` : `${fmtTime(i.expiresAt)}까지`}</small></span>`;
+      // 지금 팀에 있는 사람이 쓴 코드 줄은 눌러서 그 사람의 권한 창을 연다
+      if (i.status === 'used' && i.current) {
+        return `<li><button type="button" class="pick-btn" data-act="member-perm" data-email="${esc(i.usedBy)}" aria-label="${esc(i.usedBy)} 권한 설정">${body}<span class="set-go" aria-hidden="true">›</span></button></li>`;
+      }
+      return `<li>${body}
         ${i.status === 'active' ? `<button class="btn small ghost" data-act="del-invite" data-code="${esc(i.code)}">취소</button>` : ''}</li>`;
     })
     .join('');
-  return `${header('팀', { back: '#/settings' })}${flashBar()}
+  return `${header('팀', { back: '#/settings' })}${S.permFor ? '' : flashBar()}
   <main class="wrap">
     <section class="card">
       <h2>초대 코드 만들기 <small>남은 자리 ${t.seatsLeft}</small></h2>
@@ -1175,6 +1182,45 @@ function viewTeam() {
       ${invites ? `<ul class="pick">${invites}</ul>` : '<p class="empty">아직 없습니다.</p>'}
     </section>
   </main>`;
+}
+
+/** 팀원 권한 창: 앱마다 보기·수입을 켜고 끈다. 바꾸면 바로 저장된다. 보기를 끈 앱은 수입도 켤 수 없다 */
+function permModal() {
+  const t = S.team;
+  const m = t?.members.find((x) => x.email === S.permFor);
+  if (!m) return '';
+  const note = t.invites.find((i) => i.usedBy === m.email)?.note;
+  const off = S.busy ? 'disabled' : '';
+  const rows = t.apps
+    .map((a) => {
+      const sees = m.apps.includes(a.packageName);
+      const earns = sees && (m.revenueApps || []).includes(a.packageName);
+      const attrs = `data-email="${esc(m.email)}" data-name="${esc(a.displayName)}" value="${esc(a.packageName)}"`;
+      return `<span class="perm-app">${esc(a.displayName)}</span>
+        <label class="perm-cell"><input type="checkbox" data-change="member-app" ${attrs} ${sees ? 'checked' : ''} ${off}><span class="sr-only">${esc(a.displayName)} 보기</span></label>
+        <label class="perm-cell"><input type="checkbox" data-change="member-rev-app" ${attrs} ${earns ? 'checked' : ''} ${sees ? off : 'disabled'}><span class="sr-only">${esc(a.displayName)} 수입</span></label>`;
+    })
+    .join('');
+  return `<div class="modal" data-perm-back>
+    <div class="modal-box perm-box" role="dialog" aria-modal="true" aria-labelledby="perm-title">
+      <h2 id="perm-title">권한 설정</h2>
+      <p class="perm-who"><b>${esc(m.email)}</b>${note ? `<br><small>${esc(note)}</small>` : ''}</p>
+      ${flashBar()}
+      ${
+        t.apps.length
+          ? `<div class="perm-grid"><span class="perm-h">앱</span><span class="perm-h">보기</span><span class="perm-h">수입</span>${rows}</div>
+            <p class="hint">보기를 끄면 그 앱의 수입도 함께 꺼집니다.</p>`
+          : '<p class="hint">등록된 앱이 없습니다.</p>'
+      }
+      <div class="row end"><button class="btn primary" data-act="perm-close">닫기</button></div>
+    </div>
+  </div>`;
+}
+
+function closePerm() {
+  S.permFor = null;
+  S.flash = null;
+  render();
 }
 
 // 홈의 '설정' 칸: 팀(관리자만)·내 계정·어두운 화면
@@ -1217,6 +1263,7 @@ function render() {
     const r = route();
     html =
       r.name === 'app' ? viewApp(r) : r.name === 'team' ? viewTeam() : r.name === 'me' ? viewMe() : r.name === 'settings' ? viewSettings() : r.name === 'income' ? viewIncome() : r.name === 'spend' ? viewSpend() : viewHome();
+    if (S.permFor && r.name === 'team') html += permModal();
   }
   if (!S.me) html += `<div class="corner">${themeToggle()}</div>`; // 머리줄이 없는 화면은 오른쪽 위 구석에
   const focusedName = document.activeElement?.name;
@@ -1234,6 +1281,7 @@ function render() {
 const pkgPath = () => `/apps/${encodeURIComponent(S.detail.app.packageName)}`;
 
 $root.addEventListener('click', (ev) => {
+  if (ev.target.matches('[data-perm-back]')) return closePerm(); // 권한 창 바깥을 누르면 닫는다
   const el = ev.target.closest('[data-act]');
   if (!el) return;
   const act = el.dataset.act;
@@ -1321,7 +1369,7 @@ $root.addEventListener('click', (ev) => {
       run(async () => {
         const r = await api(`${pkgPath()}/refresh`, { method: 'POST' });
         S.detail = r;
-        if (route().tab === 'revenue' && S.me.canViewRevenue) await loadRevenue(r.app.packageName);
+        if (route().tab === 'revenue' && canSeeRevenue(r.app.packageName)) await loadRevenue(r.app.packageName);
         setFlash(r.throttled ? '방금 가져왔습니다. 2분 뒤에 다시 할 수 있습니다.' : '새로 가져왔습니다.', r.throttled ? 'info' : 'ok');
       }),
     'revenue-sync': () =>
@@ -1361,6 +1409,13 @@ $root.addEventListener('click', (ev) => {
         S.team = await api(`/invites/${encodeURIComponent(el.dataset.code)}`, { method: 'DELETE' });
         if (S.newInvite?.code === el.dataset.code) S.newInvite = null;
       }),
+    'member-perm': () => {
+      S.permFor = el.dataset.email;
+      S.flash = null;
+      render();
+      $root.querySelector('.perm-box [data-act="perm-close"]')?.focus();
+    },
+    'perm-close': () => closePerm(),
     'remove-member': async () =>
       (await ask(`${el.dataset.email} 님을 팀에서 내보내시겠습니까? 바로 로그아웃되고 다시 들어오려면 새 초대 코드가 필요합니다.`, '내보내기')) &&
       run(async () => {
@@ -1390,20 +1445,26 @@ $root.addEventListener('change', (ev) => {
     });
     return;
   }
-  if (el?.dataset.change === 'member-app') {
+  if (el?.dataset.change === 'member-app' || el?.dataset.change === 'member-rev-app') {
     const email = el.dataset.email;
-    const apps = [...$root.querySelectorAll('[data-change="member-app"]')].filter((x) => x.dataset.email === email && x.checked).map((x) => x.value);
-    const name = el.closest('label')?.textContent.trim() || el.value;
+    const kind = el.dataset.change;
+    const picked = (k) => [...$root.querySelectorAll(`[data-change="${k}"]`)].filter((x) => x.dataset.email === email && x.checked).map((x) => x.value);
+    const name = el.dataset.name || el.value;
+    // 보기를 끄는 앱의 수입이 켜져 있었으면 서버가 함께 끈다
+    const revWasOn = kind === 'member-app' && !el.checked && picked('member-rev-app').includes(el.value);
+    // 보낼 목록은 지금 읽어 둔다(run 이 곧 화면을 다시 그려서 누른 칸이 원래대로 돌아가기 때문)
+    const body = kind === 'member-app' ? { apps: picked('member-app') } : { revenueApps: picked('member-rev-app') };
     run(async () => {
-      S.team = await api(`/members/${encodeURIComponent(email)}`, { method: 'PATCH', body: { apps } });
-      setFlash(el.checked ? `${email} 님이 이제 '${name}' 앱을 볼 수 있습니다.` : `${email} 님은 이제 '${name}' 앱을 볼 수 없습니다.`, 'ok');
-    });
-    return;
-  }
-  if (el?.dataset.change === 'member-revenue') {
-    run(async () => {
-      S.team = await api(`/members/${encodeURIComponent(el.dataset.email)}`, { method: 'PATCH', body: { canViewRevenue: el.checked } });
-      setFlash(el.checked ? `${el.dataset.email} 님이 수입을 볼 수 있습니다.` : `${el.dataset.email} 님은 이제 수입을 볼 수 없습니다.`, 'ok');
+      S.team = await api(`/members/${encodeURIComponent(email)}`, { method: 'PATCH', body });
+      const text =
+        kind === 'member-rev-app'
+          ? el.checked
+            ? `${email} 님이 이제 '${name}' 수입을 볼 수 있습니다.`
+            : `${email} 님은 이제 '${name}' 수입을 볼 수 없습니다.`
+          : el.checked
+            ? `${email} 님이 이제 '${name}' 앱을 볼 수 있습니다.`
+            : `${email} 님은 이제 '${name}' 앱을 볼 수 없습니다.${revWasOn ? ' 수입도 함께 꺼졌습니다.' : ''}`;
+      setFlash(text, 'ok');
     });
     return;
   }
@@ -1494,7 +1555,11 @@ $root.addEventListener('submit', (ev) => {
 
 window.addEventListener('hashchange', () => {
   S.flash = null;
+  S.permFor = null;
   loadRoute();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && S.permFor && !document.querySelector('.modal-box[role="alertdialog"]')) closePerm(); // 확인 창이 떠 있으면 그 창이 먼저 닫힌다
 });
 
 // ───────── 시작 ─────────
@@ -1649,7 +1714,7 @@ window.addEventListener('hashchange', () => {
     const r = route();
     let to;
     if (r.name === 'app') {
-      const ids = visibleTabs().map(([id]) => id);
+      const ids = visibleTabs(r.pkg).map(([id]) => id);
       const i = ids.indexOf(r.tab) + (dx < 0 ? 1 : -1);
       to = i < 0 ? '#/' : ids[i] ? `#/app/${encodeURIComponent(r.pkg)}/${ids[i]}` : null; // 요약 탭에서 오른쪽으로 밀면 홈
     } else {

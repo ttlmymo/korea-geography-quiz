@@ -30,6 +30,15 @@ CREATE TABLE IF NOT EXISTS member_apps (
   PRIMARY KEY (email, package_name)
 );
 
+-- 팀원이 수입을 볼 수 있는 앱(2026-12-17부터 앱마다 따로). 볼 수 있는 앱(member_apps) 가운데 주인이 수입까지 켠 앱만 여기 있다.
+-- members.can_view_revenue 는 예전(앱 구분 없이 켜고 끄던) 값이라 이제 읽지 않고, '수입을 켠 앱이 하나라도 있나'로만 맞춰 적는다.
+CREATE TABLE IF NOT EXISTS member_revenue (
+  email TEXT NOT NULL,
+  package_name TEXT NOT NULL,
+  granted_at TEXT NOT NULL,
+  PRIMARY KEY (email, package_name)
+);
+
 -- 로그인 유지(쿠키 값의 SHA-256 만 저장)
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
