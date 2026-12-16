@@ -71,11 +71,13 @@ p { margin: 6px 0; }
 .top {
   position: sticky; top: 0; z-index: 5;
   display: flex; align-items: center; gap: 10px;
-  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  padding: calc(23px + env(safe-area-inset-top)) 16px 23px; height: calc(77px + env(safe-area-inset-top)); /* 띠 높이 77px(예전 51px 의 1.5배)로 고정. 로고가 버튼보다 조금 커도 띠는 그대로 */
   background: var(--card); border-bottom: 1px solid var(--line);
 }
 .top h1 { font-size: 18px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top nav { display: flex; gap: 8px; align-items: center; }
+/* 위 띠의 로고는 1.2배(28→33.6px). 폰이 좁아 버튼과 부딪히면 그만큼만 줄어든다 */
+.top .brand { height: 33.6px; max-width: 100%; }
 /* 머리줄 '팀'·'내 계정' 버튼 — 해·달 스위치와 같은 높이·테두리. 지금 보고 있는 화면의 버튼은 색을 칠한다 */
 .nav-btn {
   display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px;
@@ -101,7 +103,7 @@ p { margin: 6px 0; }
 .theme-toggle .tt-moon { right: 6px; }
 .theme-toggle[aria-checked='false'] .tt-sun, .theme-toggle[aria-checked='true'] .tt-moon { color: #08090d; }
 .theme-toggle:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-@media (max-width: 360px) { .top { padding-left: 12px; padding-right: 12px; } .top .brand { height: 22px; } .top nav { gap: 6px; } .nav-btn { padding: 0 9px; } } /* 아주 좁은 폰에서 로고가 잘리지 않게 */
+@media (max-width: 360px) { .top { padding-left: 12px; padding-right: 12px; } .top .brand { height: 26.4px; } .top nav { gap: 6px; } .nav-btn { padding: 0 9px; } } /* 아주 좁은 폰에서 로고가 잘리지 않게 */
 .corner { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 6; }
 @media (prefers-reduced-motion: reduce) { .theme-toggle::before, .theme-toggle svg { transition: none; } }
 .icon-btn { font-size: 28px; line-height: 1; text-decoration: none; padding: 0 6px; color: var(--text); }
@@ -168,7 +170,7 @@ details form { margin-top: 8px; }
 .chip.info { background: var(--info-soft); color: var(--info); }
 .chip.rating { background: none; border: 1px solid var(--line); color: var(--muted); font-weight: 500; vertical-align: 3px; }
 .ok-text { color: var(--ok); }
-.bad-text { color: var(--bad); }
+.bad-text, .btn.bad-text { color: var(--bad); }
 .flash { margin: 10px 12px 0; padding: 10px 12px; border-radius: 10px; background: var(--info-soft); color: var(--info); }
 .flash.ok { background: var(--brand-soft); color: var(--ok); }
 .flash.bad { background: var(--bad-soft); color: var(--bad); }
@@ -322,3 +324,43 @@ main.wrap.swipe-in-left { animation: swipe-in-left .2s ease-out; }
 }
 .rotate-note p { margin: 0; line-height: 1.6; }
 .rotate-note small { color: var(--muted); }
+
+/* 홈 위 '앱 | 수입 | 지출' 전환 칸 */
+.seg { display: flex; gap: 4px; max-width: 760px; margin: 0 auto; padding: 10px 12px 0; }
+.seg a { flex: 1; text-align: center; text-decoration: none; padding: 9px 0; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-weight: 600; font-size: 15px; }
+.seg a.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+/* 앱별·항목별 금액 줄 */
+.share { list-style: none; margin: 0; padding: 0; }
+.share li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.share li:first-child { border-top: 0; }
+.share li > span { color: var(--muted); min-width: 0; }
+.share li > b { white-space: nowrap; }
+.income-item + .income-item { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.income-item .share { margin-top: 4px; }
+/* 지출 상세 */
+.ex { list-style: none; margin: 0; padding: 0; }
+.ex li { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; padding: 11px 0; border-top: 1px solid var(--line); }
+.ex li:first-child { border-top: 0; }
+.ex .amt { font-weight: 700; text-align: right; white-space: nowrap; }
+.ex small { color: var(--muted); grid-column: 1 / -1; }
+.ex .ex-acts { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; }
+.ex li.done b, .ex li.done .amt { color: var(--muted); }
+.expense-form { padding: 12px; margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.expense-form input { width: 100%; }
+.expense-form .switch input { width: 18px; }
+.expense-form .fld { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.expense-form .fld input { color: var(--text); font-size: 15px; }
+.expense-form input[readonly] { background: var(--card, transparent); color: var(--muted); }
+.item-rows { display: grid; gap: 6px; margin-bottom: 8px; }
+.item-row { display: flex; gap: 6px; align-items: center; }
+.expense-form fieldset { min-width: 0; } /* 기본값(내용 너비)이면 입력칸 때문에 화면 밖으로 넓어진다 */
+.expense-form .item-row input[name='itemName'] { flex: 1 1 0; width: 0; min-width: 0; }
+.expense-form .item-row input[name='itemAmount'] { flex: 0 0 104px; width: 104px; }
+.item-row .btn { flex: 0 0 auto; padding: 5px 8px; }
+/* 결제 수단: 단추처럼 고른다 */
+.picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.picks label { position: relative; }
+.expense-form .picks input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.picks span { display: inline-block; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: var(--muted); cursor: pointer; }
+.picks input:checked + span { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+.picks input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }

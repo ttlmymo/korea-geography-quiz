@@ -277,16 +277,20 @@ test('앱 아이콘: 카드에 아이콘 주소가 오고, 한 번 가져오면 
   assert.equal(await at(), first, '7일 안에는 다시 가져오지 않는다');
 });
 
-test('앱 아이콘: 아이콘이 없던 앱은 하루 뒤 다시 묻는다(나중에 올린 아이콘이 일주일씩 안 보이지 않게)', async () => {
+test('앱 아이콘: 아이콘이 없던 앱은 새로 가져올 때마다 다시 묻는다(나중에 올린 아이콘이 바로 보이게)', async () => {
   const env = makeEnv();
   const owner = await twoApps(env);
   await owner.get('/api/apps');
-  const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString();
-  await env.DB.prepare("UPDATE play_cache SET fetched_at = ? WHERE kind = 'icon'").bind(twoDaysAgo).run();
-  await refreshAll(env); // 6시간마다 도는 정기 작업
   const at = async (pkg) => (await env.DB.prepare("SELECT fetched_at FROM play_cache WHERE package_name = ? AND kind = 'icon'").bind(pkg).first()).fetched_at;
-  assert.notEqual(await at(B), twoDaysAgo, '아이콘이 없던 앱은 하루가 지나면 다시 가져온다');
-  assert.equal(await at(A), twoDaysAgo, '아이콘이 있는 앱은 7일 안에 다시 가져오지 않는다');
+  // 한 시간 전에 받은 기록(아이콘 없음·있음 둘 다). 다른 정보도 한 시간 전으로 돌려 '새로 가져오기'가 막히지 않게 한다
+  const hourAgo = new Date(Date.now() - 3600000).toISOString();
+  await env.DB.prepare('UPDATE play_cache SET fetched_at = ?').bind(hourAgo).run();
+  await owner.post(`/api/apps/${encodeURIComponent(B)}/refresh`, {}); // 화면의 '새로 가져오기'
+  assert.notEqual(await at(B), hourAgo, '아이콘이 없던 앱은 새로 가져오기를 누르면 바로 다시 묻는다');
+  await env.DB.prepare('UPDATE play_cache SET fetched_at = ?').bind(hourAgo).run();
+  await refreshAll(env); // 6시간마다 도는 정기 작업
+  assert.notEqual(await at(B), hourAgo, '정기 작업도 아이콘이 없던 앱은 다시 묻는다');
+  assert.equal(await at(A), hourAgo, '아이콘이 있는 앱은 7일 안에 다시 가져오지 않는다');
 });
 
 test('앱 권한: 새로 등록한 앱은 팀원 모두에게 바로 보이고, 주인 전용 앱(OWNER_ONLY_APPS)만 빠진다', async () => {
@@ -532,4 +536,178 @@ test('리뷰 답글: Play API 에 reviews/{id}:reply 로 replyText 를 보낸다
   assert.equal(seen[0].init.method, 'POST');
   assert.deepEqual(JSON.parse(seen[0].init.body), { replyText: '고마워요' });
   assert.equal(seen[0].init.headers.Authorization, 'Bearer 토큰');
+});
+
+// ───────── 홈의 '수입'·'지출' 칸 ─────────
+/** 주인 + 팀원 둘(dev 는 A 만·수입 보기 켬, dev2 는 A 만·수입 보기 끔). B 는 주인 전용 앱 */
+async function teamWithOwnerOnly(env) {
+  const owner = await twoApps(env);
+  const dev = client(env);
+  await dev.join('dev1@example.com', (await owner.post('/api/invites', { apps: [A], canViewRevenue: true })).data.code);
+  const dev2 = client(env);
+  await dev2.join('dev2@example.com', (await owner.post('/api/invites', { apps: [A] })).data.code);
+  return { owner, dev, dev2 };
+}
+const sumBy = (rows, key) => {
+  const m = {};
+  for (const r of rows) m[r.currency] = Math.round(((m[r.currency] || 0) + r[key]) * 100) / 100;
+  return m;
+};
+
+test('전체 수입: 볼 수 있는 앱의 수입을 모두 더하고 항목별로 나눈다, 주인 전용 앱은 주인만', async () => {
+  const env = makeEnv({ OWNER_ONLY_APPS: B });
+  const { owner, dev, dev2 } = await teamWithOwnerOnly(env);
+  assert.equal((await dev2.get('/api/income')).status, 403, '수입 보기가 꺼진 팀원은 못 본다');
+
+  const o = (await owner.get('/api/income')).data;
+  const d = (await dev.get('/api/income')).data;
+  const appsIn = (r) => [...new Set(r.items.flatMap((i) => i.apps.map((a) => a.pkg)))].sort();
+  assert.deepEqual(appsIn(o), [A, B], '주인은 모든 앱');
+  assert.deepEqual(appsIn(d), [A], '팀원은 볼 수 있는 앱만(주인 전용 앱 빠짐)');
+  assert.ok(o.items.some((i) => i.key === 'ads') && o.items.some((i) => i.key === 'inapp'), '인앱 결제와 광고가 항목으로 나뉜다');
+  for (const r of [o, d]) {
+    // 항목마다 앱 금액을 더하면 그 항목 합계, 항목 합계를 모두 더하면 전체 합계(통화별)
+    for (const i of r.items) assert.deepEqual(sumBy(i.apps, 'amount'), sumBy(i.totals, 'amount'));
+    assert.deepEqual(sumBy(r.items.flatMap((i) => i.totals), 'amount'), sumBy(r.totals, 'amount'));
+  }
+  assert.ok(o.items.flatMap((i) => i.apps).filter((a) => a.pkg === B).every((a) => a.ownerOnly), '주인 화면에는 주인 전용 앱에 표시');
+  assert.ok(o.items.flatMap((i) => i.apps).filter((a) => a.pkg === A).every((a) => !a.ownerOnly));
+  assert.ok(d.earnings.apps.every((a) => a.pkg === A), '실수령도 볼 수 있는 앱만');
+
+  // 달을 고를 수 있다
+  assert.ok(o.months.length >= 2);
+  const r2 = (await owner.get(`/api/income?month=${o.months[1]}`)).data;
+  assert.equal(r2.month, o.months[1]);
+  assert.equal((await owner.get('/api/income?month=1999-01')).data.month, o.months[0], '없는 달이면 가장 최근 달');
+});
+
+const EX = {
+  date: '2026-12-07',
+  title: '등록 신청 수수료',
+  items: [
+    { name: '민원수수료', amount: 20000 },
+    { name: '우송료', amount: 2920 },
+    { name: '부가수수료', amount: 910 },
+  ],
+  amount: 23830,
+  method: '신용카드',
+  apps: [],
+};
+
+test('지출: 주인만 적고, 수입 보기가 켜진 팀원은 공통·자기 앱 지출을 본다, 주인 전용 앱 지출은 주인만', async () => {
+  const env = makeEnv({ OWNER_ONLY_APPS: B });
+  const { owner, dev, dev2 } = await teamWithOwnerOnly(env);
+  assert.equal((await owner.post('/api/expenses', EX)).status, 200);
+  assert.equal((await owner.post('/api/expenses', { date: '2026-12-11', title: '비공개 테스트 비용', amount: 50000, method: '현금', apps: [A] })).status, 200);
+  assert.equal((await owner.post('/api/expenses', { date: '2026-12-12', title: '바로링크 서버', amount: 9900, method: '신용카드', apps: [B] })).status, 200);
+  assert.equal((await dev.post('/api/expenses', EX)).status, 403, '팀원은 적을 수 없다');
+  assert.equal((await dev2.get('/api/expenses')).status, 403, '수입 보기가 꺼진 팀원은 못 본다');
+
+  const d = (await dev.get('/api/expenses')).data;
+  assert.deepEqual(d.entries.map((e) => e.title), ['비공개 테스트 비용', '등록 신청 수수료'], '최근 것부터, 주인 전용 앱 지출 빠짐');
+  assert.equal(d.summary.total, 73830);
+  assert.equal(d.summary.people, 3, '팀원 2 + 주인 1');
+  assert.equal(d.summary.perPerson, Math.round(73830 / 3));
+  assert.equal(d.summary.ownerOnlyTotal, undefined, '팀원에게는 주인 전용 지출 합계도 안 보낸다');
+  assert.equal(JSON.stringify(d).includes(B), false, '주인 전용 앱 이름이 팀원 응답에 아예 없다');
+
+  const o = (await owner.get('/api/expenses')).data;
+  assert.equal(o.entries.length, 3);
+  assert.equal(o.summary.total, 73830, '주인 전용 앱 지출은 팀 합계·1인당에서 뺀다');
+  assert.equal(o.summary.ownerOnlyTotal, 9900);
+  assert.equal(o.entries.find((e) => e.apps.includes(B)).ownerOnly, true);
+});
+
+test('지출 내역: 여러 앱 몫은 똑같이 나누고 앱 없는 지출은 공통, 고치기·지우기·잘못된 값', async () => {
+  const env = makeEnv();
+  const owner = await twoApps(env);
+  await owner.post('/api/expenses', EX);
+  const two = (await owner.post('/api/expenses', { date: '2026-12-16', title: '비공개 테스트 비용', amount: 100000, method: '현금', apps: [A, B] })).data;
+  let s = (await owner.get('/api/expenses')).data.summary;
+  assert.equal(s.common, 23830);
+  assert.deepEqual(s.byApp.map((x) => [x.pkg, x.amount]).sort(), [[A, 50000], [B, 50000]]);
+  assert.equal(s.people, 1, '팀원이 없으면 주인 혼자');
+
+  const id = two.entry.id;
+  assert.equal((await owner.patch(`/api/expenses/${id}`, { amount: 120000, apps: [A] })).status, 200);
+  s = (await owner.get('/api/expenses')).data.summary;
+  assert.deepEqual(s.byApp.map((x) => [x.pkg, x.amount]), [[A, 120000]]);
+  assert.equal(s.total, 143830);
+
+  for (const bad of [{ ...EX, date: '12월 7일' }, { ...EX, title: ' ' }, { ...EX, items: [], amount: -1 }, { ...EX, items: [], amount: 1.5 }, { ...EX, apps: ['com.example.nothing'] }]) {
+    assert.equal((await owner.post('/api/expenses', bad)).status, 400, JSON.stringify(bad));
+  }
+  assert.equal((await owner.del(`/api/expenses/${id}`)).status, 200);
+  assert.deepEqual((await owner.get('/api/expenses')).data.entries.map((e) => e.title), [EX.title]);
+  assert.equal((await owner.patch('/api/expenses/9999', { amount: 1 })).status, 404);
+});
+
+test('지출 정산: 주인이 정산 완료로 바꾸면 총 지출·1인당에서 빠지고(지출 내역은 그대로), 한꺼번에 완료도 된다', async () => {
+  const env = makeEnv({ OWNER_ONLY_APPS: B });
+  const { owner, dev } = await teamWithOwnerOnly(env);
+  const e1 = (await owner.post('/api/expenses', EX)).data.entry;
+  await owner.post('/api/expenses', { date: '2026-12-11', title: '비공개 테스트 비용', amount: 50000, method: '현금', apps: [A] });
+  await owner.post('/api/expenses', { date: '2026-12-12', title: '바로링크 서버', amount: 9900, method: '신용카드', apps: [B] });
+  let s = (await owner.get('/api/expenses')).data.summary;
+  assert.equal(s.total, 73830, '처음엔 모두 정산 전(주인 전용 지출은 정산에 안 들어감)');
+  assert.equal(s.perPerson, Math.round(73830 / 3));
+  assert.equal(s.settledTotal, 0);
+
+  assert.equal((await dev.patch(`/api/expenses/${e1.id}`, { settled: true })).status, 403, '팀원은 정산 완료를 못 누른다');
+  const done = (await owner.patch(`/api/expenses/${e1.id}`, { settled: true })).data.entry;
+  assert.equal(done.settled, true);
+  assert.match(done.settledAt, /^\d{4}-\d{2}-\d{2}$/);
+  s = (await dev.get('/api/expenses')).data.summary;
+  assert.equal(s.total, 50000, '정산 완료한 지출은 총 지출에서 뺀다');
+  assert.equal(s.perPerson, Math.round(50000 / 3), '1인당도 정산 완료한 지출을 빼고 센다');
+  assert.equal(s.settledTotal, 23830);
+  assert.equal(s.common, 23830, '지출 내역(앱별·공통)은 정산과 상관없이 그대로');
+
+  assert.equal((await owner.patch(`/api/expenses/${e1.id}`, { settled: false })).data.entry.settled, false, '되돌릴 수 있다');
+  assert.equal((await owner.post('/api/expenses/settle-all')).status, 200);
+  assert.equal((await dev.post('/api/expenses/settle-all')).status, 403);
+  const all = (await owner.get('/api/expenses')).data;
+  assert.equal(all.summary.total, 0);
+  assert.equal(all.summary.perPerson, 0);
+  assert.ok(all.entries.filter((e) => !e.ownerOnly).every((e) => e.settled));
+  assert.equal(all.entries.find((e) => e.ownerOnly).settled, false, '주인 전용 지출은 정산 대상이 아니라 그대로');
+});
+
+test('지출 내역 줄: 이름과 금액을 따로 받고, 금액이 있는 줄이 있으면 지출 금액은 그 합계', async () => {
+  const env = makeEnv();
+  const owner = await twoApps(env);
+  const e = (await owner.post('/api/expenses', { ...EX, amount: 1 })).data.entry;
+  assert.equal(e.amount, 23830, '보낸 금액 대신 내역 금액을 더한다');
+  assert.deepEqual(e.items, EX.items);
+  assert.equal('detail' in e, false, '저장 모양(JSON)은 밖으로 내보내지 않는다');
+
+  // 금액 없는 줄만 있으면 보낸 금액 그대로, 빈 줄은 버린다
+  const z = (await owner.post('/api/expenses', { date: '2026-12-07', title: '신고', items: [{ name: '수수료 없음', amount: '' }, { name: ' ', amount: '' }], amount: 0, method: '' })).data.entry;
+  assert.deepEqual(z.items, [{ name: '수수료 없음', amount: null }]);
+  assert.equal(z.amount, 0);
+
+  // 내역 없이 금액만
+  const plain = (await owner.post('/api/expenses', { date: '2026-12-11', title: '비공개 테스트 비용', amount: 50000, method: '현금', apps: [A] })).data.entry;
+  assert.deepEqual(plain.items, []);
+  assert.equal(plain.amount, 50000);
+
+  // '정산 완료' 단추(settled 만 보냄)는 내역을 그대로 둔다
+  await owner.patch(`/api/expenses/${e.id}`, { settled: true });
+  const again = (await owner.get('/api/expenses')).data.entries.find((x) => x.id === e.id);
+  assert.deepEqual(again.items, EX.items);
+  assert.equal(again.amount, 23830);
+
+  // 고치기: 줄을 바꾸면 금액도 다시 더한다(숫자 글자도 받는다)
+  const p = (await owner.patch(`/api/expenses/${e.id}`, { items: [{ name: '민원수수료', amount: 20000 }, { name: '우송료', amount: '3000' }] })).data.entry;
+  assert.equal(p.amount, 23000);
+  assert.deepEqual(p.items, [{ name: '민원수수료', amount: 20000 }, { name: '우송료', amount: 3000 }]);
+
+  // 예전처럼 글로 적힌 내역은 금액 없는 한 줄로 읽는다
+  await env.DB.prepare("INSERT INTO expenses (date, title, detail, amount, method, apps, settled_at, created_at, updated_at) VALUES ('2026-12-01', '옛 지출', '정부24 · 수수료', 1000, '', '', '', 'x', 'x')").run();
+  const old = (await owner.get('/api/expenses')).data.entries.find((x) => x.title === '옛 지출');
+  assert.deepEqual(old.items, [{ name: '정부24 · 수수료', amount: null }]);
+
+  for (const items of [[{ name: '', amount: 500 }], [{ name: '우송료', amount: -1 }], [{ name: '우송료', amount: 1.5 }], [{ name: '우송료', amount: '이천' }], Array.from({ length: 21 }, (_, i) => ({ name: `줄${i}`, amount: 1 })), '민원수수료']) {
+    assert.equal((await owner.post('/api/expenses', { ...EX, items })).status, 400, JSON.stringify(items));
+  }
 });

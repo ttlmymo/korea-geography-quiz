@@ -1,5 +1,5 @@
 // 테스트 현황판 화면. 모든 데이터는 서버(/api)에서 받고, 로그인한 팀원만 볼 수 있다.
-import { closedTestProgress, todayStr, trackOrder as TRACK_ORDER, currentStage } from './progress.js';
+import { closedTestProgress, todayStr, trackOrder as TRACK_ORDER, currentStage, summarizeTracks, inProduction } from './progress.js';
 
 const $root = document.getElementById('app');
 
@@ -17,6 +17,10 @@ const S = {
   newInvite: null,
   revenue: null, // 지금 보는 앱의 수입
   revMonth: '',
+  income: null, // 홈 '수입' 칸(볼 수 있는 앱 전체)
+  incomeMonth: '',
+  expenses: null, // 홈 '지출' 칸(팀 지출 장부)
+  expenseForm: null, // 지출 적기·고치기 화면: null | { id? }
   flash: null,
   busy: false,
 };
@@ -149,6 +153,8 @@ function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   if (parts[0] === 'app' && parts[1]) return { name: 'app', pkg: parts[1], tab: TABS.some(([id]) => id === parts[2]) ? parts[2] : 'summary' }; // 없는 탭(예전 테스터 탭 등)은 요약으로
   if (parts[0] === 'team') return { name: 'team' };
+  // 홈의 '수입'·'지출' 칸은 수입 보기가 켜진 사람만(아니면 앱 목록으로)
+  if ((parts[0] === 'income' || parts[0] === 'spend') && S.me?.canViewRevenue) return { name: parts[0] };
   if (parts[0] === 'me') return { name: 'me' };
   return { name: 'home' };
 }
@@ -189,6 +195,16 @@ async function loadRoute() {
     }
     if (r.name === 'app') prefetchRevenue(r.pkg); // 기다리지 않는다: 수입 탭은 받는 동안 '불러오는 중'
     if (r.name === 'team' && S.me.role === 'owner') S.team = await api('/team');
+    // 받아 둔 것이 있으면 먼저 그리고 새로 받는다
+    if (r.name === 'income') {
+      render();
+      S.income = await api(`/income${S.incomeMonth ? `?month=${encodeURIComponent(S.incomeMonth)}` : ''}`);
+      S.incomeMonth = S.income.month;
+    }
+    if (r.name === 'spend') {
+      render();
+      S.expenses = await api('/expenses');
+    }
   } catch (e) {
     setFlash(e.message, 'bad');
   }
@@ -331,6 +347,16 @@ function progressCard(rule, testers, { compact = false } = {}) {
   </section>`;
 }
 
+/** 프로덕션에 나간 앱은 테스터 조건 대신 지금 단계를 보여 준다 */
+function liveCard(stage) {
+  return `
+  <section class="card">
+    <h2>지금 단계</h2>
+    <p class="headline">프로덕션 <b>${esc(stage.name)}</b> ${statusChip(stage.status, stage.userFraction)}</p>
+    <p class="hint">프로덕션에 출시한 앱이라 비공개 테스트 조건(테스터 수·연속 일수)은 보여 주지 않아요.</p>
+  </section>`;
+}
+
 function playError(cache, kind) {
   const c = cache?.[kind];
   if (!c?.error) return '';
@@ -462,11 +488,10 @@ function viewHome() {
         const s = a.summary;
         // 카드에는 앱이 지금 있는 단계 한 줄만. 프로덕션에 나간 앱은 비공개 테스트 진행 막대도 뺀다.
         const stage = currentStage(s.tracks);
-        const inProduction = stage?.track === 'production' && stage.status !== 'draft';
         const tracks = stage ? `<li><span>${esc(trackLabel(stage.track))}</span> <b>${esc(stage.name)}</b> ${statusChip(stage.status, stage.userFraction)}</li>` : '';
         return `<a class="card app-card" href="#/app/${encodeURIComponent(a.packageName)}/summary">
           <div class="app-title">${appIcon(a)}<div><h2>${esc(a.displayName)}${ratingChip(a.contentRating)}</h2><small>${esc(a.packageName)}</small></div></div>
-          ${inProduction ? '' : progressCard(a.rule, a.testers, { compact: true })}
+          ${inProduction(stage) ? '' : progressCard(a.rule, a.testers, { compact: true })}
           ${tracks ? `<ul class="track-mini">${tracks}</ul>` : ''}
           <div class="stats">
             <span>크래시 <b class="${s.crashRate > CRASH_LIMIT ? 'bad-text' : ''}">${pct(s.crashRate)}</b></span>
@@ -499,7 +524,209 @@ function viewHome() {
       </section>`
     : '';
 
-  return `${header('테스트 현황판')}${flashBar()}<main class="wrap">${list}${add}</main>`;
+  return `${header('테스트 현황판')}${homeSeg('home')}${flashBar()}<main class="wrap">${list}${add}</main>`;
+}
+
+// ───────── 홈 위 '앱 | 수입 | 지출' 전환 ─────────
+const HOME_SEG = [
+  ['home', '#/', '앱'],
+  ['income', '#/income', '수입'],
+  ['spend', '#/spend', '지출'],
+];
+/** 수입 보기가 켜진 사람에게만 보인다(꺼진 팀원은 앱 목록만이라 전환 칸이 없다) */
+const homeSegs = () => (S.me?.canViewRevenue ? HOME_SEG : []);
+function homeSeg(here) {
+  if (!homeSegs().length) return '';
+  return `<nav class="seg">${homeSegs()
+    .map(([id, to, label]) => `<a href="${to}" class="${id === here ? 'on' : ''}"${id === here ? ' aria-current="page"' : ''}>${label}</a>`)
+    .join('')}</nav>`;
+}
+
+const INCOME_LABEL = { inapp: '인앱 결제', subscription: '구독', paidapp: '유료 앱 판매', ads: '광고 (애드몹 예상)' };
+const moneyList = (totals) => totals.map((t) => money(t.amount, t.currency)).join(' · ');
+
+function viewIncome() {
+  const v = S.income;
+  const top = `${header('테스트 현황판')}${homeSeg('income')}${flashBar()}`;
+  if (!v) return `${top}${viewLoading()}`;
+  const picker =
+    v.months.length > 1
+      ? `<select data-change="income-month" aria-label="달 고르기">${v.months.map((m) => `<option value="${m}" ${m === v.month ? 'selected' : ''}>${monthLabel(m)}</option>`).join('')}</select>`
+      : '';
+  const lines = (apps, unit) =>
+    `<ul class="share">${apps
+      .map((a) => `<li><span>${esc(a.name)}</span><b>${money(a.amount, a.currency)}${a.count != null && unit ? ` <small class="muted">${a.count}${unit}</small>` : ''}</b></li>`)
+      .join('')}</ul>`;
+  const total = v.totals.length
+    ? `${v.totals.map((t) => `<p class="money-big">${money(t.amount, t.currency)}</p>`).join('')}
+       <p class="hint">인앱 결제(환불 뺌)와 광고 예상 수입을 더했어요.${v.totals.length > 1 ? ' 통화가 다르면 환율을 몰라서 따로 보여 줘요.' : ''}</p>`
+    : '<p class="empty">이 달의 수입 기록이 아직 없어요.</p>';
+  const items = v.items.length
+    ? v.items
+        .map(
+          (i) => `<div class="income-item">
+            <div class="month-head"><b>${esc(INCOME_LABEL[i.key] || i.key)}</b><b>${moneyList(i.totals)}</b></div>
+            ${lines(i.apps, i.key === 'ads' ? '' : '건')}
+          </div>`,
+        )
+        .join('')
+    : '<p class="empty">항목별로 나눌 수입이 아직 없어요.</p>';
+  const earn = v.earnings.month
+    ? `<section class="card">
+        <h2>${monthLabel(v.earnings.month)} 실수령 <small>구글 수수료·세금 뺀 정산</small></h2>
+        <div class="month-head"><span class="muted">합계</span><b>${moneyList(v.earnings.totals)}</b></div>
+        ${lines(v.earnings.apps)}
+      </section>`
+    : '';
+  const st = v.status || {};
+  return `${top}<main class="wrap">
+    <section class="card">
+      <div class="month-head"><h2>${v.month ? `${monthLabel(v.month)} 전체 수입` : '전체 수입'}</h2>${picker}</div>
+      ${total}
+    </section>
+    <section class="card"><h2>항목별</h2>${items}</section>
+    ${earn}
+    <p class="hint">${st.syncedAt ? `재무 보고서 ${fmtTime(st.syncedAt)}에 확인 · ` : ''}앱마다 자세한 수입은 앱 화면의 '수입' 탭에서 볼 수 있어요.</p>
+  </main>`;
+}
+
+const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+const PAY_METHODS = ['현금', '신용카드', '계좌이체'];
+const itemsText = (items) => items.map((x) => (x.amount == null ? esc(x.name) : `${esc(x.name)} ${won(x.amount)}`)).join(' · ');
+const pricedSum = (items) => {
+  const priced = items.filter((x) => String(x.amount ?? '').trim() !== '');
+  return priced.length ? priced.reduce((sum, x) => sum + (Number(x.amount) || 0), 0) : null;
+};
+
+/** 적던 내용(화면을 다시 그려도 남게 S.expenseForm.draft 에 둔다) */
+function expenseDraft(v) {
+  const f = S.expenseForm;
+  if (f.draft) return f.draft;
+  const e = f.id ? v.entries.find((x) => x.id === f.id) : null;
+  return {
+    date: e ? e.date : todayStr(),
+    title: e ? e.title : '',
+    items: e?.items.length ? e.items.map((x) => ({ name: x.name, amount: x.amount == null ? '' : String(x.amount) })) : [{ name: '', amount: '' }],
+    amount: e ? String(e.amount) : '',
+    method: e ? e.method : '',
+    apps: e ? e.apps : [],
+  };
+}
+function readExpenseForm(form) {
+  const fd = new FormData(form);
+  const amounts = fd.getAll('itemAmount');
+  return {
+    date: fd.get('date') || '',
+    title: fd.get('title') || '',
+    items: fd.getAll('itemName').map((name, i) => ({ name, amount: amounts[i] ?? '' })),
+    amount: fd.get('amount') || '',
+    method: fd.get('method') ?? '',
+    apps: fd.getAll('apps'),
+  };
+}
+
+function expenseFormCard(v) {
+  const f = S.expenseForm;
+  const e = f.id ? v.entries.find((x) => x.id === f.id) : null;
+  const d = expenseDraft(v);
+  const sum = pricedSum(d.items);
+  const picked = new Set(d.apps);
+  const methods = [...PAY_METHODS, ...(d.method && !PAY_METHODS.includes(d.method) ? [d.method] : [])];
+  const rows = d.items
+    .map(
+      (x, i) => `<div class="item-row">
+        <input name="itemName" value="${esc(x.name)}" placeholder="예: 민원수수료" maxlength="100" aria-label="내역 ${i + 1}">
+        <input name="itemAmount" type="number" inputmode="numeric" min="0" step="1" value="${esc(x.amount)}" placeholder="금액" aria-label="내역 ${i + 1} 금액">
+        <button type="button" class="btn small ghost" data-act="item-del" data-i="${i}" aria-label="내역 ${i + 1} 줄 지우기">✕</button>
+      </div>`,
+    )
+    .join('');
+  return `<form data-form="expense" ${e ? `data-id="${e.id}"` : ''} class="expense-form">
+    <label class="fld"><span>날짜</span><input type="date" name="date" value="${esc(d.date)}" required></label>
+    <label class="fld"><span>항목</span><input name="title" value="${esc(d.title)}" placeholder="예: 비공개 테스트 비용" maxlength="60" required></label>
+    <fieldset class="app-pick"><legend>내역 (선택)</legend>
+      <div class="item-rows">${rows}</div>
+      <button type="button" class="btn small" data-act="item-add">+ 줄 추가</button>
+    </fieldset>
+    <label class="fld"><span>금액(원)</span><input name="amount" type="number" inputmode="numeric" min="0" step="1" value="${esc(sum ?? d.amount)}" placeholder="예: 50000" required ${sum != null ? 'readonly' : ''}></label>
+    <p class="hint" data-sum-hint ${sum != null ? '' : 'hidden'}>내역 금액을 더한 값이에요.</p>
+    <fieldset class="app-pick"><legend>결제 수단</legend>
+      <div class="picks">${methods
+        .map((m) => `<label><input type="checkbox" name="method" value="${esc(m)}" ${d.method === m ? 'checked' : ''}><span>${esc(m)}</span></label>`)
+        .join('')}</div>
+      <p class="hint">하나만 골라요. 고른 단추를 다시 누르면 풀려요.</p>
+    </fieldset>
+    <fieldset class="app-pick"><legend>어느 앱 몫인가요?</legend>
+      <div class="app-checks">${v.apps
+        .map((a) => `<label class="switch"><input type="checkbox" name="apps" value="${esc(a.pkg)}" ${picked.has(a.pkg) ? 'checked' : ''}> ${esc(a.name)}</label>`)
+        .join('')}</div>
+      <p class="hint">고르지 않으면 공통 지출이에요. 여러 앱을 고르면 똑같이 나눠 세요. 나만 보이는 앱을 고르면 팀원에게 안 보이고 정산에서도 빠져요.</p>
+    </fieldset>
+    <div class="row end">
+      ${e ? `<button type="button" class="btn ghost bad-text" data-act="expense-del" data-id="${e.id}" data-title="${esc(e.title)}" data-amount="${won(e.amount)}">삭제</button>` : ''}
+      <button type="button" class="btn" data-act="expense-cancel">취소</button>
+      <button class="btn primary" ${S.busy ? 'disabled' : ''}>${e ? '고친 내용 저장' : '지출 적기'}</button>
+    </div>
+  </form>`;
+}
+
+function viewSpend() {
+  const v = S.expenses;
+  const top = `${header('테스트 현황판')}${homeSeg('spend')}${flashBar()}`;
+  if (!v) return `${top}${viewLoading()}`;
+  const owner = S.me.role === 'owner';
+  const s = v.summary;
+  const name = (pkg) => v.apps.find((a) => a.pkg === pkg)?.name || s.byApp.find((x) => x.pkg === pkg)?.name || pkg;
+  const hasTeam = v.entries.some((e) => !e.ownerOnly);
+  const sumNote = [
+    s.settledTotal ? `정산 완료한 ${won(s.settledTotal)}은 뺐어요.` : '',
+    hasTeam && !s.total ? '모두 정산했어요.' : '',
+    owner && s.ownerOnlyTotal ? `나만 보이는 앱 지출 ${won(s.ownerOnlyTotal)}도 빼고 셌어요.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const share = [
+    ...s.byApp.map((x) => `<li><span>${esc(x.name)}</span><b>${won(x.amount)}</b></li>`),
+    ...(s.common ? [`<li><span>공통</span><b>${won(s.common)}</b></li>`] : []),
+  ].join('');
+  const rows = v.entries
+    .map((e) => {
+      const chips = e.apps.length ? e.apps.map((p) => `<span class="chip">${esc(name(p))}</span>`).join(' ') : '<span class="chip">공통</span>';
+      const state = e.ownerOnly ? '' : e.settled ? `<span class="chip ok">정산 완료</span>` : '<span class="chip muted">정산 전</span>';
+      const acts = owner
+        ? `<span class="ex-acts">${
+            e.ownerOnly ? '' : `<button class="btn small" data-act="expense-settle" data-id="${e.id}" data-on="${e.settled ? '0' : '1'}">${e.settled ? '정산 취소' : '정산 완료'}</button>`
+          }<button class="btn small ghost" data-act="expense-edit" data-id="${e.id}">고치기</button><button class="btn small ghost bad-text" data-act="expense-del" data-id="${e.id}" data-title="${esc(e.title)}" data-amount="${won(e.amount)}">삭제</button></span>`
+        : '';
+      return `<li class="${e.settled ? 'done' : ''}">
+        <b>${esc(e.title)}</b><span class="amt">${won(e.amount)}</span>
+        <small>${fmtDate(e.date)}${e.method ? ` · ${esc(e.method)}` : ''} · ${chips} ${state}</small>
+        ${e.items.length ? `<small class="ex-detail">${itemsText(e.items)}</small>` : ''}
+        ${acts}
+      </li>`;
+    })
+    .join('');
+  return `${top}<main class="wrap">
+    <section class="card">
+      <h2>지출 합계 <small>정산 전</small></h2>
+      <div class="big-stats two">
+        <div><span>총 지출</span><b>${won(s.total)}</b></div>
+        <div><span>1인당 (÷${s.people})</span><b>${won(s.perPerson)}</b></div>
+      </div>
+      ${sumNote ? `<p class="hint">${sumNote}</p>` : ''}
+      ${owner && s.total ? `<button class="btn small" data-act="settle-all" ${S.busy ? 'disabled' : ''}>남은 지출 모두 정산 완료</button>` : ''}
+    </section>
+    <section class="card">
+      <h2>지출 내역</h2>
+      ${share ? `<ul class="share">${share}</ul>` : '<p class="empty">아직 적은 지출이 없어요.</p>'}
+    </section>
+    <section class="card">
+      <div class="month-head"><h2>지출 상세</h2>${owner && !S.expenseForm ? `<button class="btn small primary" data-act="expense-new">+ 지출 추가</button>` : ''}</div>
+      ${owner && S.expenseForm ? expenseFormCard(v) : ''}
+      ${rows ? `<ul class="ex">${rows}</ul>` : '<p class="empty">아직 적은 지출이 없어요.</p>'}
+    </section>
+    <p class="hint">'수입 보기'가 켜진 팀원만 볼 수 있어요. 지출 적기·고치기·삭제·정산 완료는 주인만 해요.</p>
+  </main>`;
 }
 
 /** 콘텐츠 등급 표(예: 15세 이용가). 넣지 않은 앱은 아무것도 안 그린다 */
@@ -576,8 +803,10 @@ function tabSummary(d) {
   const rating = d.app.contentRating
     ? `<section class="card"><ul class="kv"><li><span>콘텐츠 등급</span><b>${esc(d.app.contentRating)}</b></li></ul></section>`
     : '';
+  // 요약 맨 위는 앱 단계에 맞게: 프로덕션에 나갔으면 지금 단계, 아직 테스트 중이면 프로덕션 신청 조건
+  const stage = currentStage(summarizeTracks(d.play.tracks?.data));
   return `
-  ${progressCard(d.app.rule, d.testers)}
+  ${inProduction(stage) ? liveCard(stage) : progressCard(d.app.rule, d.testers)}
   ${rating}
   <section class="card">
     <h2>트랙</h2>
@@ -964,7 +1193,7 @@ function viewMe() {
   <main class="wrap">
     <section class="card">
       <h2>로그인한 계정</h2>
-      <p><b>${esc(S.me.email)}</b> <span class="chip ${S.me.role === 'owner' ? 'ok' : 'info'}">${S.me.role === 'owner' ? '주인' : '팀원'}</span></p>
+      <p><b>${esc(S.me.email)}</b></p>
       <button class="btn" data-act="logout">로그아웃</button>
     </section>
     <section class="card">
@@ -983,7 +1212,8 @@ function render() {
   else if (!S.me) html = viewLogin();
   else {
     const r = route();
-    html = r.name === 'app' ? viewApp(r) : r.name === 'team' ? viewTeam() : r.name === 'me' ? viewMe() : viewHome();
+    html =
+      r.name === 'app' ? viewApp(r) : r.name === 'team' ? viewTeam() : r.name === 'me' ? viewMe() : r.name === 'income' ? viewIncome() : r.name === 'spend' ? viewSpend() : viewHome();
   }
   if (!S.me) html += `<div class="corner">${themeToggle()}</div>`; // 머리줄이 없는 화면은 오른쪽 위 구석에
   const focusedName = document.activeElement?.name;
@@ -1015,6 +1245,60 @@ $root.addEventListener('click', (ev) => {
       document.querySelectorAll('.theme-toggle').forEach((b) => b.setAttribute('aria-checked', String(next === 'dark')));
     },
     'dev-owner': () => signIn({ devEmail: S.config.devOwner }),
+    'expense-new': () => {
+      S.expenseForm = {};
+      render();
+    },
+    'expense-edit': () => {
+      S.expenseForm = { id: Number(id) };
+      render();
+      $root.querySelector('.expense-form')?.scrollIntoView({ block: 'nearest' });
+    },
+    'item-add': () => {
+      const form = el.closest('form');
+      const d = readExpenseForm(form);
+      d.items.push({ name: '', amount: '' });
+      S.expenseForm.draft = d;
+      render();
+      [...$root.querySelectorAll('.expense-form [name="itemName"]')].pop()?.focus();
+    },
+    'item-del': () => {
+      const d = readExpenseForm(el.closest('form'));
+      d.items.splice(Number(el.dataset.i), 1);
+      if (!d.items.length) d.items.push({ name: '', amount: '' });
+      S.expenseForm.draft = d;
+      render();
+    },
+    'expense-cancel': () => {
+      S.expenseForm = null;
+      render();
+    },
+    'expense-del': () =>
+      (async () => {
+        const what = el.dataset.title ? `'${el.dataset.title}' ${el.dataset.amount || ''} 지출을` : '이 지출을';
+        if (!(await ask(`${what} 삭제할까요? 되돌릴 수 없어요.`, '삭제'))) return;
+        await run(async () => {
+          await api(`/expenses/${id}`, { method: 'DELETE' });
+          if (S.expenseForm?.id === Number(id)) S.expenseForm = null;
+          S.expenses = await api('/expenses');
+          setFlash('지출을 삭제했어요.', 'ok');
+        });
+      })(),
+    'expense-settle': () =>
+      run(async () => {
+        const on = el.dataset.on === '1';
+        await api(`/expenses/${id}`, { method: 'PATCH', body: { settled: on } });
+        S.expenses = await api('/expenses');
+        setFlash(on ? '정산 완료로 바꿨어요. 총 지출·1인당에서 빠져요.' : '정산 전으로 되돌렸어요.', 'ok');
+      }),
+    'settle-all': () =>
+      (async () => {
+        if (!(await ask('정산 전인 지출을 모두 정산 완료로 바꿀까요?', '모두 정산 완료'))) return;
+        await run(async () => {
+          S.expenses = await api('/expenses/settle-all', { method: 'POST' });
+          setFlash('모두 정산 완료로 바꿨어요.', 'ok');
+        });
+      })(),
     'other-account': () => {
       S.pendingEmail = '';
       S.credential = null;
@@ -1026,7 +1310,8 @@ $root.addEventListener('click', (ev) => {
         await api('/logout', { method: 'POST' });
         window.google?.accounts?.id?.disableAutoSelect?.();
         S.me = null;
-        S.apps = S.detail = S.team = S.playApps = null;
+        S.apps = S.detail = S.team = S.playApps = S.income = S.expenses = S.expenseForm = null;
+        S.incomeMonth = '';
         location.hash = '#/';
       }),
     refresh: () =>
@@ -1094,6 +1379,14 @@ $root.addEventListener('change', (ev) => {
     });
     return;
   }
+  if (el?.dataset.change === 'income-month') {
+    S.incomeMonth = el.value;
+    run(async () => {
+      S.income = await api(`/income?month=${encodeURIComponent(S.incomeMonth)}`);
+      S.incomeMonth = S.income.month;
+    });
+    return;
+  }
   if (el?.dataset.change === 'member-app') {
     const email = el.dataset.email;
     const apps = [...$root.querySelectorAll('[data-change="member-app"]')].filter((x) => x.dataset.email === email && x.checked).map((x) => x.value);
@@ -1113,6 +1406,28 @@ $root.addEventListener('change', (ev) => {
   }
 });
 
+// 지출 적기: 적던 내용을 남기고, 내역 금액이 있으면 더해서 금액 칸에 넣는다
+$root.addEventListener('input', (ev) => {
+  const form = ev.target.closest('form[data-form="expense"]');
+  if (!form || !S.expenseForm) return;
+  // 결제 수단은 하나만: 새로 고르면 다른 것은 풀고, 고른 것을 다시 누르면 아무것도 안 고른 상태
+  if (ev.target.name === 'method' && ev.target.checked) {
+    form.querySelectorAll('[name="method"]').forEach((x) => {
+      if (x !== ev.target) x.checked = false;
+    });
+  }
+  const d = readExpenseForm(form);
+  const sum = pricedSum(d.items);
+  const amount = form.querySelector('[name="amount"]');
+  if (sum != null) {
+    amount.value = String(sum);
+    d.amount = String(sum);
+  }
+  amount.readOnly = sum != null;
+  form.querySelector('[data-sum-hint]').hidden = sum == null;
+  S.expenseForm.draft = d;
+});
+
 // 답글 글자 수 세기
 $root.addEventListener('input', (ev) => {
   const ta = ev.target.closest('form[data-form="review-reply"] textarea');
@@ -1128,6 +1443,16 @@ $root.addEventListener('submit', (ev) => {
   const f = Object.fromEntries(new FormData(form));
   const kind = form.dataset.form;
   if (kind === 'dev-login') return signIn({ devEmail: f.email });
+  if (kind === 'expense')
+    return run(async () => {
+      const d = readExpenseForm(form);
+      const body = { date: d.date, title: d.title, items: d.items, amount: Number(d.amount), method: d.method, apps: d.apps };
+      const eid = form.dataset.id;
+      await api(eid ? `/expenses/${eid}` : '/expenses', { method: eid ? 'PATCH' : 'POST', body });
+      S.expenseForm = null;
+      S.expenses = await api('/expenses');
+      setFlash(eid ? '고친 내용을 저장했어요.' : '지출을 적었어요.', 'ok');
+    });
   if (kind === 'review-reply')
     return (async () => {
       const id = form.dataset.id;
@@ -1277,7 +1602,9 @@ window.addEventListener('hashchange', () => {
     'touchstart',
     (e) => {
       s = null;
-      if (e.touches.length !== 1 || route().name !== 'app' || !S.detail || S.busy) return;
+      const rn = route().name;
+      const onHome = homeSegs().some(([sid]) => sid === rn);
+      if (e.touches.length !== 1 || (rn !== 'app' && !onHome) || (rn === 'app' && !S.detail) || S.busy) return;
       const t = e.touches[0];
       if (t.clientX < EDGE || t.clientX > window.innerWidth - EDGE) return;
       if (e.target.closest('input, textarea, select, [contenteditable], .modal') || scrollsSideways(e.target)) return;
@@ -1306,10 +1633,17 @@ window.addEventListener('hashchange', () => {
     if (cur.dir !== 'h') return;
     const dx = e.changedTouches[0].clientX - cur.x;
     const dy = e.changedTouches[0].clientY - cur.y;
-    const ids = visibleTabs().map(([id]) => id);
     const r = route();
-    const i = ids.indexOf(r.tab) + (dx < 0 ? 1 : -1);
-    const to = i < 0 ? '#/' : ids[i] ? `#/app/${encodeURIComponent(r.pkg)}/${ids[i]}` : null; // 요약 탭에서 오른쪽으로 밀면 홈
+    let to;
+    if (r.name === 'app') {
+      const ids = visibleTabs().map(([id]) => id);
+      const i = ids.indexOf(r.tab) + (dx < 0 ? 1 : -1);
+      to = i < 0 ? '#/' : ids[i] ? `#/app/${encodeURIComponent(r.pkg)}/${ids[i]}` : null; // 요약 탭에서 오른쪽으로 밀면 홈
+    } else {
+      // 홈의 '앱 | 수입 | 지출' 칸끼리
+      const segs = homeSegs();
+      to = segs[segs.findIndex(([sid]) => sid === r.name) + (dx < 0 ? 1 : -1)]?.[1] || null;
+    }
     if (Math.abs(dx) < MIN || Math.abs(dx) < Math.abs(dy) * 1.5 || !to) return settle(cur.main);
     settle(cur.main); // 수입 탭처럼 새로 받아야 하면 그동안 제자리에
     S.swipeIn = dx < 0 ? 'right' : 'left';

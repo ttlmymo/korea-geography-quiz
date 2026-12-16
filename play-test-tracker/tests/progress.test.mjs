@@ -1,7 +1,7 @@
 // 프로덕션 신청 조건(테스터 N명 · M일 연속) 진행도 계산 시험
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closedTestProgress, testerDays, addDays, diffDays, pickRelease, currentStage } from '../public/js/progress.js';
+import { closedTestProgress, testerDays, addDays, diffDays, pickRelease, currentStage, summarizeTracks, inProduction } from '../public/js/progress.js';
 
 const T = '2026-12-12';
 const people = (n, date, extra = {}) => Array.from({ length: n }, () => ({ optedInDate: date, ...extra }));
@@ -102,4 +102,34 @@ test('테스터 순서: 이름 속 숫자는 크기대로(테스터 1, 2 … 10,
     { name: '', email: 'a@example.com', optedInDate: '2026-12-01', leftDate: null },
   ];
   assert.deepEqual(mixed.sort(compareTesters).map((t) => t.name || t.email), ['a@example.com', 'b@example.com', '테스터 10', '테스터 2']);
+});
+
+// ───────── 요약·홈에 보여 줄 단계: 프로덕션에 나갔나, 아직 테스트 중인가 ─────────
+// Play 에서 받은 트랙 원본(트랙마다 출시 여러 개)
+const raw = (track, ...releases) => ({ track, releases });
+
+test('트랙 원본 줄이기: 트랙마다 대표 출시 하나, 출시가 없는 트랙은 뺀다', () => {
+  const s = summarizeTracks([raw('production'), raw('alpha', rel(4, 'completed')), raw('internal', { versionCodes: ['8'], status: 'completed' })]);
+  assert.deepEqual(s, [
+    { track: 'alpha', name: 'v4', status: 'completed', userFraction: null },
+    { track: 'internal', name: '8', status: 'completed', userFraction: null },
+  ]);
+  assert.deepEqual(summarizeTracks(undefined), []);
+});
+
+test('프로덕션에 나갔나: 프로덕션 출시가 실제로 나갔으면(출시됨·단계적 출시 중·중지됨) 그렇다', () => {
+  const live = (...tracks) => inProduction(currentStage(summarizeTracks(tracks)));
+  // 바로링크처럼 비공개 테스트를 거쳐 프로덕션에 출시한 앱
+  assert.equal(live(raw('production', rel(20, 'completed')), raw('alpha', rel(4, 'completed')), raw('internal', rel(8, 'completed'))), true);
+  assert.equal(live(raw('production', rel(21, 'inProgress', { userFraction: 0.2 })), raw('alpha', rel(4, 'completed'))), true);
+  assert.equal(live(raw('production', rel(21, 'halted'))), true);
+});
+
+test('프로덕션에 나갔나: 프로덕션이 비었거나 초안뿐이면 아직 테스트 단계', () => {
+  const live = (...tracks) => inProduction(currentStage(summarizeTracks(tracks)));
+  // 아직 비공개 테스트 중인 앱
+  assert.equal(live(raw('production'), raw('beta'), raw('alpha', rel(2, 'completed')), raw('internal', rel(1, 'completed'))), false);
+  assert.equal(live(raw('production', rel(3, 'draft')), raw('alpha', rel(2, 'completed'))), false);
+  assert.equal(live(), false);
+  assert.equal(inProduction(null), false);
 });

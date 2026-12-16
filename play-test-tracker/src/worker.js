@@ -10,7 +10,7 @@ import * as play from './play.js';
 import { makeDemoWorkspace, demoRevenueSource, demoAdmobSource, demoIcon } from './demo.js';
 import { admobConfigured, admobAccessToken, admobSource, syncAdmob } from './admob.js';
 import { gcsSource, syncRevenue, revenueForApp, revenueSummary, getMeta, setMeta } from './revenue.js';
-import { pickRelease, compareTesters } from '../public/js/progress.js';
+import { summarizeTracks, compareTesters } from '../public/js/progress.js';
 
 const COOKIE = 'ptt_session';
 const SESSION_DAYS = 30;
@@ -18,7 +18,6 @@ const INVITE_DAYS = 7;
 const MAX_JOIN_FAILURES = 10; // 한 시간에 틀릴 수 있는 횟수
 const REFRESH_GAP_MS = 2 * 60 * 1000; // 너무 자주 새로 고치지 않게
 const ICON_TTL_MS = 7 * 86400000; // 앱 아이콘은 자주 안 바뀌니 7일에 한 번
-const ICON_RETRY_MS = 86400000; // 못 가져왔거나 등록정보에 아이콘이 없었으면 하루 뒤 다시
 const REPLY_MAX = 350; // Play 리뷰 답글 글자 수 한도
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 헷갈리는 0·O·1·I 빼고 32자
 const KINDS = ['tracks', 'reviews', 'vitals'];
@@ -347,12 +346,17 @@ async function loadCache(env, pkg) {
   return out;
 }
 
-/** 앱 아이콘(play_cache 의 kind 'icon'). 없거나 오래됐으면 가져와 저장한다. 실패해도 화면은 첫 글자로 대신한다. */
+/**
+ * 앱 아이콘(play_cache 의 kind 'icon'). 있는 아이콘은 7일 동안 그대로 쓴다.
+ * 아이콘이 없었거나 못 가져왔으면 부를 때마다 다시 묻는다. 부르는 곳은 기록이 아예 없을 때(홈 목록)와
+ * 실제로 새로 가져올 때(새로 가져오기·6시간마다 정기 작업)뿐이라 자주 묻지 않는다.
+ * 실패해도 화면은 첫 글자로 대신한다.
+ */
 async function ensureIcon(env, pkg, cache) {
   const c = cache.icon;
   const age = c ? Date.now() - (Date.parse(c.fetchedAt) || 0) : Infinity;
   const hasIcon = !c?.error && !!c?.data?.url;
-  if (c && age < (hasIcon ? ICON_TTL_MS : ICON_RETRY_MS)) return c;
+  if (hasIcon && age < ICON_TTL_MS) return c;
   let data = c?.data ?? null;
   let error = null;
   try {
@@ -405,12 +409,7 @@ export async function refreshApp(env, pkg, { force = false } = {}) {
 }
 
 function playSummary(cache) {
-  const tracks = (cache.tracks?.data || [])
-    .filter((t) => t.releases?.length)
-    .map((t) => {
-      const rel = pickRelease(t.releases);
-      return { track: t.track, name: rel.name || (rel.versionCodes || []).join(', '), status: rel.status, userFraction: rel.userFraction ?? null };
-    });
+  const tracks = summarizeTracks(cache.tracks?.data);
   const lastOf = (a) => (a && a.length ? a[a.length - 1] : null);
   const crash = lastOf(cache.vitals?.data?.crash);
   const anr = lastOf(cache.vitals?.data?.anr);
@@ -439,6 +438,205 @@ const testerView = (t) => ({
 /** 주인만 보는 앱(wrangler.toml 의 OWNER_ONLY_APPS, 쉼표로 나눔). 등록해도 팀원에게 자동으로 보이지 않는다 */
 function ownerOnlyApps(env) {
   return new Set(String(env.OWNER_ONLY_APPS || '').split(',').map((s) => s.trim()).filter(Boolean));
+}
+
+// ───────── 홈의 '수입' 칸: 볼 수 있는 앱 전체의 수입 ─────────
+const MONTH_RE = /^\d{4}-\d{2}$/;
+const INCOME_TYPES = ['inapp', 'subscription', 'paidapp']; // 판매 보고서 상품 종류(인앱·구독·유료 앱), 광고는 'ads'
+const round2 = (x) => Math.round(Number(x || 0) * 100) / 100;
+
+/** 통화별 합계. 원화를 먼저, 그다음은 큰 금액부터 */
+function currencyTotals(lines) {
+  const m = new Map();
+  for (const l of lines) m.set(l.currency, round2((m.get(l.currency) || 0) + l.amount));
+  return [...m]
+    .map(([currency, amount]) => ({ currency, amount }))
+    .sort((a, b) => (b.currency === 'KRW') - (a.currency === 'KRW') || b.amount - a.amount);
+}
+
+/** 이 사람이 볼 수 있는 등록 앱(주인은 모두, 팀원은 허락받은 앱만) */
+async function visibleAppRows(env, me) {
+  const allowed = await allowedApps(env, me);
+  return (await env.DB.prepare('SELECT package_name, display_name FROM apps ORDER BY added_at').all()).results.filter(
+    (a) => !allowed || allowed.has(a.package_name),
+  );
+}
+
+/**
+ * 고른 달의 수입을 항목(인앱·구독·유료 앱·광고)마다 앱별로 나눠 준다. 통화가 다르면 더하지 않는다(환율을 모름).
+ * 실수령(수익 보고서)은 고른 달 또는 그 앞에서 가장 최근 달 것을 따로 준다.
+ * 주인 전용 앱(바로링크 등)은 팀원에게 허락되지 않으므로 팀원 응답에는 처음부터 들어가지 않는다.
+ */
+async function incomeOverview(env, me, wantMonth) {
+  const owner = me.role === 'owner';
+  const owned = ownerOnlyApps(env);
+  const appRows = await visibleAppRows(env, me);
+  const names = new Map(appRows.map((a) => [a.package_name, a.display_name]));
+  const pkgs = appRows.map((a) => a.package_name);
+  if (!pkgs.length) return { months: [], month: '', totals: [], items: [], earnings: { month: '', totals: [], apps: [] } };
+  const ph = pkgs.map(() => '?').join(', ');
+  const all = async (sql, ...binds) => (await env.DB.prepare(sql).bind(...binds).all()).results;
+  const months = (
+    await all(
+      `SELECT DISTINCT substr(date, 1, 7) AS m FROM revenue_daily WHERE package_name IN (${ph}) UNION SELECT DISTINCT substr(date, 1, 7) AS m FROM admob_daily WHERE package_name IN (${ph}) ORDER BY m DESC`,
+      ...pkgs,
+      ...pkgs,
+    )
+  ).map((r) => r.m);
+  const month = MONTH_RE.test(wantMonth || '') && months.includes(wantMonth) ? wantMonth : months[0] || '';
+  const line = (pkg, currency, amount, extra = {}) => ({ pkg, name: names.get(pkg) || pkg, currency, amount: round2(amount), ownerOnly: owner && owned.has(pkg), ...extra });
+  const item = (key, apps) => {
+    apps.sort((a, b) => b.amount - a.amount);
+    return { key, totals: currencyTotals(apps), apps };
+  };
+
+  const items = [];
+  if (month) {
+    const sales = await all(
+      `SELECT package_name, type, currency, SUM(amount) AS amount, SUM(count) AS count FROM revenue_products WHERE month = ? AND package_name IN (${ph}) GROUP BY package_name, type, currency`,
+      month,
+      ...pkgs,
+    );
+    const types = [...new Set([...INCOME_TYPES, ...sales.map((r) => r.type)])];
+    for (const t of types) {
+      const rows = sales.filter((r) => r.type === t);
+      if (rows.length) items.push(item(t, rows.map((r) => line(r.package_name, r.currency, r.amount, { count: r.count }))));
+    }
+    const ads = await all(
+      `SELECT package_name, currency, SUM(earnings) AS amount FROM admob_daily WHERE substr(date, 1, 7) = ? AND package_name IN (${ph}) GROUP BY package_name, currency`,
+      month,
+      ...pkgs,
+    );
+    if (ads.length) items.push(item('ads', ads.map((r) => line(r.package_name, r.currency, r.amount))));
+  }
+
+  const earnMonth = (
+    await env.DB.prepare(`SELECT MAX(month) AS m FROM revenue_monthly WHERE package_name IN (${ph})${month ? ' AND month <= ?' : ''}`)
+      .bind(...pkgs, ...(month ? [month] : []))
+      .first()
+  )?.m;
+  const earnApps = earnMonth
+    ? (await all(`SELECT package_name, currency, net FROM revenue_monthly WHERE month = ? AND package_name IN (${ph})`, earnMonth, ...pkgs))
+        .map((r) => line(r.package_name, r.currency, r.net))
+        .sort((a, b) => b.amount - a.amount)
+    : [];
+  return {
+    months,
+    month,
+    totals: currencyTotals(items.flatMap((i) => i.totals)),
+    items,
+    earnings: { month: earnMonth || '', totals: currencyTotals(earnApps), apps: earnApps },
+  };
+}
+
+// ───────── 홈의 '지출' 칸: 팀 지출 장부 ─────────
+const todayKst = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+
+// 내역 줄은 detail 칸에 [{ name, amount }] JSON 으로 담는다(amount 가 null 이면 금액 없는 줄).
+const ITEM_MAX = 20;
+function parseItems(text) {
+  if (!text) return [];
+  try {
+    const v = JSON.parse(text);
+    if (Array.isArray(v)) return v.map((x) => ({ name: String(x?.name ?? ''), amount: Number.isInteger(x?.amount) ? x.amount : null })).filter((x) => x.name);
+  } catch {}
+  return [{ name: String(text), amount: null }]; // 예전처럼 글로 적힌 내역은 금액 없는 한 줄로
+}
+function cleanItems(list) {
+  if (list == null) return [];
+  if (!Array.isArray(list)) throw new HttpError(400, '내역 모양이 맞지 않아요.');
+  const out = [];
+  for (const x of list) {
+    const name = str(x?.name, 300);
+    const blank = x?.amount == null || String(x.amount).trim() === '';
+    const amount = blank ? null : Number(x.amount);
+    if (!name && blank) continue; // 빈 줄은 버린다
+    if (!name) throw new HttpError(400, '금액만 있는 내역 줄이 있어요. 내역 이름을 넣어 주세요.');
+    if (!blank && (!Number.isInteger(amount) || amount < 0 || amount > 1e9)) throw new HttpError(400, '내역 금액은 0원부터 10억 원까지 원 단위 숫자로 넣어 주세요.');
+    out.push({ name, amount });
+  }
+  if (out.length > ITEM_MAX) throw new HttpError(400, `내역은 ${ITEM_MAX}줄까지 넣을 수 있어요.`);
+  return out;
+}
+
+function expenseView(r, owned) {
+  const apps = splitList(r.apps);
+  return {
+    id: r.id,
+    date: r.date,
+    title: r.title,
+    items: parseItems(r.detail),
+    amount: r.amount,
+    method: r.method,
+    apps,
+    settled: !!r.settled_at,
+    settledAt: r.settled_at || '',
+    ownerOnly: apps.some((p) => owned.has(p)), // 주인 전용 앱이 들어간 지출: 주인만 보고, 팀 합계·정산에 넣지 않는다
+  };
+}
+
+async function cleanExpense(env, b) {
+  const date = str(b.date, 10);
+  if (!DATE_RE.test(date)) throw new HttpError(400, '날짜는 2026-12-07 모양으로 넣어 주세요.');
+  const title = str(b.title, 60);
+  if (!title) throw new HttpError(400, '항목 이름을 넣어 주세요.');
+  const items = cleanItems(b.items);
+  // 금액이 있는 내역 줄이 있으면 지출 금액은 그 합계, 없으면 보낸 금액
+  const priced = items.filter((x) => x.amount != null);
+  const amount = priced.length ? priced.reduce((sum, x) => sum + x.amount, 0) : Number(b.amount);
+  if (!Number.isInteger(amount) || amount < 0 || amount > 1e9) throw new HttpError(400, '금액은 0원부터 10억 원까지 원 단위 숫자로 넣어 주세요.');
+  const apps = await cleanAppList(env, b.apps ?? []);
+  return { date, title, detail: items.length ? JSON.stringify(items) : '', amount, method: str(b.method, 30), apps };
+}
+
+/**
+ * 장부 전체와 요약.
+ * - 팀원은 수입 보기가 켜져 있어야 보고, 공통 지출과 자기가 볼 수 있는 앱의 지출만 본다(주인 전용 앱 지출은 빠짐).
+ * - 총 지출·1인당은 정산 전인 팀 지출만 센다(정산 완료·주인 전용 지출은 뺀다). 사람 수 = 팀원 + 주인.
+ * - 지출 내역(앱별·공통)은 정산과 상관없이 모두 센다. 여러 앱 몫인 지출은 똑같이 나눈다.
+ */
+async function expenseBook(env, me) {
+  const owner = me.role === 'owner';
+  const owned = ownerOnlyApps(env);
+  const allowed = await allowedApps(env, me);
+  const appRows = await visibleAppRows(env, me);
+  const names = new Map((await env.DB.prepare('SELECT package_name, display_name FROM apps').all()).results.map((a) => [a.package_name, a.display_name]));
+  const rows = (await env.DB.prepare('SELECT * FROM expenses ORDER BY date DESC, id DESC').all()).results;
+  const entries = rows.map((r) => expenseView(r, owned)).filter((e) => owner || (!e.ownerOnly && e.apps.every((p) => allowed.has(p))));
+  const people = 1 + Number((await env.DB.prepare('SELECT COUNT(*) AS n FROM members').first())?.n || 0);
+  let total = 0;
+  let settledTotal = 0;
+  let common = 0;
+  let ownerOnlyTotal = 0;
+  const byApp = new Map();
+  for (const e of entries) {
+    if (e.ownerOnly) ownerOnlyTotal += e.amount;
+    else if (e.settled) settledTotal += e.amount;
+    else total += e.amount;
+    if (!e.apps.length) common += e.amount;
+    for (const p of e.apps) byApp.set(p, (byApp.get(p) || 0) + e.amount / e.apps.length);
+  }
+  return {
+    entries,
+    summary: {
+      total,
+      perPerson: Math.round(total / people),
+      people,
+      settledTotal,
+      common,
+      byApp: [...byApp]
+        .map(([pkg, amount]) => ({ pkg, name: names.get(pkg) || pkg, amount: Math.round(amount), ownerOnly: owned.has(pkg) }))
+        .sort((a, b) => b.amount - a.amount),
+      ...(owner ? { ownerOnlyTotal } : {}),
+    },
+    // 지출을 적을 때 고르는 앱 목록(주인), 앱 이름 찾기
+    apps: appRows.map((a) => ({ pkg: a.package_name, name: a.display_name, ownerOnly: owner && owned.has(a.package_name) })),
+  };
+}
+
+async function expenseById(env, id) {
+  const r = await env.DB.prepare('SELECT * FROM expenses WHERE id = ?').bind(id).first();
+  return r ? expenseView(r, ownerOnlyApps(env)) : null;
 }
 
 async function getApp(env, pkg) {
@@ -650,6 +848,58 @@ async function handleApi(req, env) {
     await runRevenueSync(env).catch(() => {});
     await runAdmobSync(env).catch(() => {});
     return json(await revenueStatus(env));
+  }
+
+  // 홈의 '수입'·'지출' 칸(주인과 수입 보기가 켜진 팀원만)
+  if (path === '/income' && method === 'GET') {
+    requireRevenue(me);
+    return json({ ...(await incomeOverview(env, me, url.searchParams.get('month'))), status: await revenueStatus(env) });
+  }
+  if (path === '/expenses' && method === 'GET') {
+    requireRevenue(me);
+    return json(await expenseBook(env, me));
+  }
+  if (path === '/expenses' && method === 'POST') {
+    requireOwner(me);
+    const e = await cleanExpense(env, await readJson(req));
+    const at = nowIso();
+    const row = await env.DB.prepare(
+      'INSERT INTO expenses (date, title, detail, amount, method, apps, settled_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
+    )
+      .bind(e.date, e.title, e.detail, e.amount, e.method, e.apps.join(','), '', at, at)
+      .first();
+    return json({ entry: await expenseById(env, row.id) });
+  }
+  if (path === '/expenses/settle-all' && method === 'POST') {
+    requireOwner(me);
+    // 정산 전인 팀 지출을 모두 정산 완료로(주인 전용 앱 지출은 정산 대상이 아니라 그대로)
+    const owned = ownerOnlyApps(env);
+    const open = (await env.DB.prepare("SELECT id, apps FROM expenses WHERE settled_at = ''").all()).results.filter((r) => !splitList(r.apps).some((p) => owned.has(p)));
+    const day = todayKst();
+    const at = nowIso();
+    if (open.length) await env.DB.batch(open.map((r) => env.DB.prepare('UPDATE expenses SET settled_at = ?, updated_at = ? WHERE id = ?').bind(day, at, r.id)));
+    return json(await expenseBook(env, me));
+  }
+  m = path.match(/^\/expenses\/(\d+)$/);
+  if (m) {
+    requireOwner(me);
+    const id = Number(m[1]);
+    const old = await env.DB.prepare('SELECT * FROM expenses WHERE id = ?').bind(id).first();
+    if (!old) throw new HttpError(404, '그 지출을 찾을 수 없어요.');
+    if (method === 'PATCH') {
+      // 보낸 칸만 바꾼다(고치기 화면은 모두, '정산 완료' 단추는 settled 만 보낸다)
+      const body = await readJson(req);
+      const e = await cleanExpense(env, { date: old.date, title: old.title, items: parseItems(old.detail), amount: old.amount, method: old.method, apps: splitList(old.apps), ...body });
+      const settledAt = 'settled' in body ? (body.settled ? old.settled_at || todayKst() : '') : old.settled_at;
+      await env.DB.prepare('UPDATE expenses SET date = ?, title = ?, detail = ?, amount = ?, method = ?, apps = ?, settled_at = ?, updated_at = ? WHERE id = ?')
+        .bind(e.date, e.title, e.detail, e.amount, e.method, e.apps.join(','), settledAt, nowIso(), id)
+        .run();
+      return json({ entry: await expenseById(env, id) });
+    }
+    if (method === 'DELETE') {
+      await env.DB.prepare('DELETE FROM expenses WHERE id = ?').bind(id).run();
+      return json({ ok: true });
+    }
   }
 
   // 앱

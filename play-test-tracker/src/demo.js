@@ -81,7 +81,13 @@ export function makeDemoWorkspace(today = todayStr()) {
       },
       [pkg2]: {
         fetchedAt: new Date().toISOString(),
-        tracks: { data: [{ track: 'alpha', googleGroups: [], releases: [{ name: '0.9.0 (1)', versionCodes: ['1'], status: 'completed', releaseNotes: [] }] }] },
+        // 메모장은 비공개 테스트를 마치고 프로덕션에 출시한 앱(요약에 테스터 조건 대신 '지금 단계'가 나온다)
+        tracks: {
+          data: [
+            { track: 'production', releases: [{ name: '1.0.0 (3)', versionCodes: ['3'], status: 'completed', releaseNotes: [] }] },
+            { track: 'alpha', googleGroups: [], releases: [{ name: '0.9.0 (1)', versionCodes: ['1'], status: 'completed', releaseNotes: [] }] },
+          ],
+        },
         reviews: { data: [] },
         vitals: { data: { crash: [], anr: [], issues: [], warnings: [] } },
       },

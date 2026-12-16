@@ -95,3 +95,21 @@ export function currentStage(tracks) {
   const sorted = (tracks || []).slice().sort((a, b) => trackOrder(b.track) - trackOrder(a.track));
   return sorted.find((t) => t.status !== 'draft') || sorted[0] || null;
 }
+
+/**
+ * Play 에서 받은 트랙 원본(트랙마다 출시 여러 개)을 트랙마다 대표 출시 하나로 줄인다. 출시가 없는 트랙은 뺀다.
+ * 돌려주는 모양: [{ track, name, status, userFraction }] — currentStage 에 그대로 넣는다.
+ */
+export function summarizeTracks(tracks) {
+  return (tracks || [])
+    .filter((t) => t.releases?.length)
+    .map((t) => {
+      const rel = pickRelease(t.releases);
+      return { track: t.track, name: rel.name || (rel.versionCodes || []).join(', '), status: rel.status, userFraction: rel.userFraction ?? null };
+    });
+}
+
+/** 앱이 프로덕션에 나갔나: 지금 단계가 프로덕션이고 초안이 아니면(출시됨·단계적 출시 중·중지됨) 그렇다 */
+export function inProduction(stage) {
+  return stage?.track === 'production' && stage.status !== 'draft';
+}
