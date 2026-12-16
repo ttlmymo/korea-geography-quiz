@@ -123,7 +123,7 @@ async function api(path, { method = 'GET', body } = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.error || `요청이 실패했어요 (${res.status}).`);
+    const err = new Error(data.error || `요청이 실패했습니다 (${res.status}).`);
     err.status = res.status;
     err.data = data;
     if (res.status === 401 && data.code === 'LOGIN') {
@@ -151,7 +151,8 @@ async function run(fn) {
 // ───────── 길 ─────────
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
-  if (parts[0] === 'app' && parts[1]) return { name: 'app', pkg: parts[1], tab: TABS.some(([id]) => id === parts[2]) ? parts[2] : 'summary' }; // 없는 탭(예전 테스터 탭 등)은 요약으로
+  // 없는 탭(예전 테스터 탭 등)과 볼 수 없는 탭(수입 보기가 꺼진 사람의 수입 탭)은 요약으로
+  if (parts[0] === 'app' && parts[1]) return { name: 'app', pkg: parts[1], tab: visibleTabs().some(([id]) => id === parts[2]) ? parts[2] : 'summary' };
   if (parts[0] === 'team') return { name: 'team' };
   // 홈의 '수입'·'지출' 칸은 수입 보기가 켜진 사람만(아니면 앱 목록으로)
   if ((parts[0] === 'income' || parts[0] === 'spend') && S.me?.canViewRevenue) return { name: parts[0] };
@@ -251,7 +252,7 @@ function loadGis() {
     s.src = 'https://accounts.google.com/gsi/client';
     s.async = true;
     s.onload = resolve;
-    s.onerror = () => reject(new Error('구글 로그인을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'));
+    s.onerror = () => reject(new Error('구글 로그인을 불러오지 못했습니다. 인터넷 연결을 확인해 주십시오.'));
     document.head.append(s);
   });
 }
@@ -343,7 +344,7 @@ function progressCard(rule, testers, { compact = false } = {}) {
     <div class="bar"><i style="width:${testerPct}%"></i></div>
     <div class="meter"><span>${p.since ? `${fmtDate(p.since)}부터` : '인원이 차면 세기 시작'}</span><b>${p.daysDone} / ${p.days}일</b></div>
     <div class="bar"><i style="width:${dayPct}%"></i></div>
-    <p class="hint">Play Console 대시보드 숫자에 맞춘 참여 날짜로 계산한 예상이에요. 공식 값은 Play Console 대시보드에서 확인해 주세요.</p>
+    <p class="hint">Play Console 대시보드 숫자에 맞춘 참여 날짜로 계산한 예상입니다. 공식 값은 Play Console 대시보드에서 확인하세요.</p>
   </section>`;
 }
 
@@ -353,18 +354,17 @@ function liveCard(stage) {
   <section class="card">
     <h2>지금 단계</h2>
     <p class="headline">프로덕션 <b>${esc(stage.name)}</b> ${statusChip(stage.status, stage.userFraction)}</p>
-    <p class="hint">프로덕션에 출시한 앱이라 비공개 테스트 조건(테스터 수·연속 일수)은 보여 주지 않아요.</p>
   </section>`;
 }
 
 function playError(cache, kind) {
   const c = cache?.[kind];
   if (!c?.error) return '';
-  return `<div class="flash bad small">가져오지 못했어요: ${esc(c.error)}${c.data ? ' (전에 받은 값을 보여 줘요)' : ''}</div>`;
+  return `<div class="flash bad small">가져오지 못했습니다: ${esc(c.error)}${c.data ? ' (전에 받은 값을 보여 줍니다)' : ''}</div>`;
 }
 
 function chart(rows, key, sub, limit, label) {
-  if (!rows?.length) return `<p class="empty">${esc(label)} 데이터가 아직 없어요. 사용자가 적으면 Google 이 값을 보여 주지 않기도 해요.</p>`;
+  if (!rows?.length) return `<p class="empty">${esc(label)} 데이터가 아직 없습니다. 사용자가 적으면 Google 이 값을 보여 주지 않기도 합니다.</p>`;
   const W = 320;
   const H = 120;
   const pad = 6;
@@ -434,17 +434,17 @@ function viewLoading() {
 function viewNotReady() {
   return `<div class="center narrow login">
     <h1 class="brand-title"><span class="brand big" aria-hidden="true"></span><span class="sr-only">테스트 현황판</span></h1>
-    <p>서버 설정이 아직 끝나지 않았어요. 주인이 OWNER_EMAIL 과 GOOGLE_CLIENT_ID 를 넣어야 해요.</p>
+    <p>서버 설정이 아직 끝나지 않았습니다. EMAIL 과 GOOGLE_CLIENT_ID 를 넣어야 합니다.</p>
   </div>`;
 }
 
 function viewLogin() {
   const dev = S.config?.devLogin
     ? `<div class="dev">
-        <p class="hint">시험용 로그인이에요. 배포한 서버에서는 보이지 않아요.</p>
-        ${S.config.devOwner ? `<button class="btn primary wide" data-act="dev-owner">주인(${esc(S.config.devOwner)})으로 들어가기</button>` : ''}
+        <p class="hint">시험용 로그인입니다. 배포한 서버에서는 보이지 않습니다.</p>
+        ${S.config.devOwner ? `<button class="btn primary wide" data-act="dev-owner">관리자(${esc(S.config.devOwner)})로 들어가기</button>` : ''}
         <form data-form="dev-login">
-          <p class="hint">다른 이메일로 들어가면 초대받은 개발자처럼 초대 코드를 넣는 화면이 나와요.</p>
+          <p class="hint">다른 이메일로 들어가면 초대받은 개발자처럼 초대 코드를 넣는 화면이 나옵니다.</p>
           <input name="email" type="email" placeholder="dev@example.com" required>
           <button class="btn">이 이메일로 들어가기</button>
         </form>
@@ -465,7 +465,7 @@ function viewJoin() {
   return `<div class="center narrow">
     <span class="logo big" aria-hidden="true"></span>
     <h1>초대 코드 넣기</h1>
-    <p><b>${esc(S.pendingEmail)}</b> 계정은 아직 팀에 없어요.<br>주인에게 받은 초대 코드를 넣어 주세요.</p>
+    <p><b>${esc(S.pendingEmail)}</b> 계정은 아직 팀에 없습니다.<br>관리자에게 받은 초대 코드를 넣어 주십시오.</p>
     ${flashBar()}
     <form data-form="join" class="join">
       <input name="code" class="code-input" placeholder="ABCD-EFGH" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" required>
@@ -481,7 +481,7 @@ function viewHome() {
   let list;
   if (!apps) list = viewLoading();
   else if (!apps.length)
-    list = `<p class="empty">${owner ? '아래에서 볼 앱을 등록해 주세요.' : '아직 볼 수 있는 앱이 없어요. 주인에게 앱 권한을 요청해 주세요.'}</p>`;
+    list = `<p class="empty">${owner ? '앱을 등록하세요.' : '아직 볼 수 있는 앱이 없습니다.'}</p>`;
   else
     list = apps
       .map((a) => {
@@ -499,7 +499,7 @@ function viewHome() {
             <span>리뷰 <b>${s.reviewCount}</b></span>
           </div>
           ${revenueLine(a.revenue)}
-          <small class="muted">${s.fetchedAt ? `${fmtTime(s.fetchedAt)} 기준` : '아직 가져오지 않았어요'}${s.hasError ? ' · <span class="bad-text">가져오기 오류</span>' : ''}</small>
+          <small class="muted">${s.fetchedAt ? `${fmtTime(s.fetchedAt)} 기준` : '새로 가져오기를 눌러 주십시오'}${s.hasError ? ' · <span class="bad-text">가져오기 오류</span>' : ''}</small>
         </a>`;
       })
       .join('');
@@ -517,7 +517,7 @@ function viewHome() {
                     (p) => `<li><span><b>${esc(p.displayName)}</b><small>${esc(p.packageName)}</small></span>
                       <button class="btn small" data-act="add-app" data-pkg="${esc(p.packageName)}" data-name="${esc(p.displayName)}">등록</button></li>`,
                   )
-                  .join('') || '<li class="muted">더 등록할 앱이 없어요.</li>'
+                  .join('') || '<li class="muted">더 등록할 앱이 없습니다.</li>'
               }</ul>`
             : ''
         }
@@ -559,8 +559,8 @@ function viewIncome() {
       .join('')}</ul>`;
   const total = v.totals.length
     ? `${v.totals.map((t) => `<p class="money-big">${money(t.amount, t.currency)}</p>`).join('')}
-       <p class="hint">인앱 결제(환불 뺌)와 광고 예상 수입을 더했어요.${v.totals.length > 1 ? ' 통화가 다르면 환율을 몰라서 따로 보여 줘요.' : ''}</p>`
-    : '<p class="empty">이 달의 수입 기록이 아직 없어요.</p>';
+       <p class="hint">인앱 결제와 광고 수입 합계</p>`
+    : '<p class="empty">이 달의 수입 기록이 아직 없습니다.</p>';
   const items = v.items.length
     ? v.items
         .map(
@@ -570,7 +570,7 @@ function viewIncome() {
           </div>`,
         )
         .join('')
-    : '<p class="empty">항목별로 나눌 수입이 아직 없어요.</p>';
+    : '<p class="empty">항목별로 나눌 수입이 아직 없습니다.</p>';
   const earn = v.earnings.month
     ? `<section class="card">
         <h2>${monthLabel(v.earnings.month)} 실수령 <small>구글 수수료·세금 뺀 정산</small></h2>
@@ -586,7 +586,7 @@ function viewIncome() {
     </section>
     <section class="card"><h2>항목별</h2>${items}</section>
     ${earn}
-    <p class="hint">${st.syncedAt ? `재무 보고서 ${fmtTime(st.syncedAt)}에 확인 · ` : ''}앱마다 자세한 수입은 앱 화면의 '수입' 탭에서 볼 수 있어요.</p>
+    <p class="hint">${st.syncedAt ? `재무 보고서 ${fmtTime(st.syncedAt)}에 확인 · ` : ''}앱마다 자세한 수입은 앱 화면의 '수입' 탭에서 볼 수 있습니다.</p>
   </main>`;
 }
 
@@ -649,18 +649,15 @@ function expenseFormCard(v) {
       <button type="button" class="btn small" data-act="item-add">+ 줄 추가</button>
     </fieldset>
     <label class="fld"><span>금액(원)</span><input name="amount" type="number" inputmode="numeric" min="0" step="1" value="${esc(sum ?? d.amount)}" placeholder="예: 50000" required ${sum != null ? 'readonly' : ''}></label>
-    <p class="hint" data-sum-hint ${sum != null ? '' : 'hidden'}>내역 금액을 더한 값이에요.</p>
     <fieldset class="app-pick"><legend>결제 수단</legend>
       <div class="picks">${methods
         .map((m) => `<label><input type="checkbox" name="method" value="${esc(m)}" ${d.method === m ? 'checked' : ''}><span>${esc(m)}</span></label>`)
         .join('')}</div>
-      <p class="hint">하나만 골라요. 고른 단추를 다시 누르면 풀려요.</p>
     </fieldset>
-    <fieldset class="app-pick"><legend>어느 앱 몫인가요?</legend>
+    <fieldset class="app-pick"><legend>앱 선택</legend>
       <div class="app-checks">${v.apps
         .map((a) => `<label class="switch"><input type="checkbox" name="apps" value="${esc(a.pkg)}" ${picked.has(a.pkg) ? 'checked' : ''}> ${esc(a.name)}</label>`)
         .join('')}</div>
-      <p class="hint">고르지 않으면 공통 지출이에요. 여러 앱을 고르면 똑같이 나눠 세요. 나만 보이는 앱을 고르면 팀원에게 안 보이고 정산에서도 빠져요.</p>
     </fieldset>
     <div class="row end">
       ${e ? `<button type="button" class="btn ghost bad-text" data-act="expense-del" data-id="${e.id}" data-title="${esc(e.title)}" data-amount="${won(e.amount)}">삭제</button>` : ''}
@@ -677,11 +674,11 @@ function viewSpend() {
   const owner = S.me.role === 'owner';
   const s = v.summary;
   const name = (pkg) => v.apps.find((a) => a.pkg === pkg)?.name || s.byApp.find((x) => x.pkg === pkg)?.name || pkg;
-  const hasTeam = v.entries.some((e) => !e.ownerOnly);
+  const teamEntries = v.entries.filter((e) => !e.ownerOnly);
+  // 팀 지출이 하나 이상 있고 모두 정산 완료일 때만 '정산 완료'(일부만 끝났으면 아무것도 안 적는다)
+  const allSettled = teamEntries.length > 0 && teamEntries.every((e) => e.settled);
   const sumNote = [
-    s.settledTotal ? `정산 완료한 ${won(s.settledTotal)}은 뺐어요.` : '',
-    hasTeam && !s.total ? '모두 정산했어요.' : '',
-    owner && s.ownerOnlyTotal ? `나만 보이는 앱 지출 ${won(s.ownerOnlyTotal)}도 빼고 셌어요.` : '',
+    allSettled ? '정산 완료' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -718,14 +715,13 @@ function viewSpend() {
     </section>
     <section class="card">
       <h2>지출 내역</h2>
-      ${share ? `<ul class="share">${share}</ul>` : '<p class="empty">아직 적은 지출이 없어요.</p>'}
+      ${share ? `<ul class="share">${share}</ul>` : '<p class="empty">지출이 없습니다.</p>'}
     </section>
     <section class="card">
       <div class="month-head"><h2>지출 상세</h2>${owner && !S.expenseForm ? `<button class="btn small primary" data-act="expense-new">+ 지출 추가</button>` : ''}</div>
       ${owner && S.expenseForm ? expenseFormCard(v) : ''}
-      ${rows ? `<ul class="ex">${rows}</ul>` : '<p class="empty">아직 적은 지출이 없어요.</p>'}
+      ${rows ? `<ul class="ex">${rows}</ul>` : '<p class="empty">지출이 없습니다.</p>'}
     </section>
-    <p class="hint">'수입 보기'가 켜진 팀원만 볼 수 있어요. 지출 적기·고치기·삭제·정산 완료는 주인만 해요.</p>
   </main>`;
 }
 
@@ -755,7 +751,7 @@ function viewApp(r) {
   const body = { summary: tabSummary, tracks: tabTracks, vitals: tabVitals, reviews: tabReviews, revenue: tabRevenue }[r.tab] || tabSummary;
   return `${header(d.app.displayName, { back: '#/' })}
   <div class="subbar">
-    <small>${esc(d.app.packageName)} · ${fetched ? `${fmtTime(fetched)} 기준` : '아직 가져오지 않았어요'}</small>
+    <small>${esc(d.app.packageName)} · ${fetched ? `${fmtTime(fetched)} 기준` : '새로 가져오기를 눌러 주십시오'}</small>
     <button class="btn small" data-act="refresh" ${S.busy ? 'disabled' : ''}>${S.busy ? '가져오는 중…' : '새로 가져오기'}</button>
   </div>
   <nav class="tabs">${tabs}</nav>
@@ -779,7 +775,7 @@ function summaryRevenue(d) {
           ${box(rv.earningsMonth ? `${monthLabel(rv.earningsMonth)} 실수령` : '실수령', rv.earnings)}
           ${showAds ? box(rv.admobMonth ? `${monthLabel(rv.admobMonth)} 광고` : '광고', ads) : ''}
         </div>`
-      : '<p class="empty">아직 수입 기록이 없어요.</p>';
+      : '<p class="empty">아직 수입 기록이 없습니다.</p>';
   return `<section class="card">
     <h2>수입 <small><a href="#/app/${encodeURIComponent(d.app.packageName)}/revenue">자세히</a></small></h2>
     ${body}
@@ -811,7 +807,7 @@ function tabSummary(d) {
   <section class="card">
     <h2>트랙</h2>
     ${playError(d.play, 'tracks')}
-    ${tracks ? `<ul class="kv">${tracks}</ul>` : '<p class="empty">트랙 정보가 아직 없어요.</p>'}
+    ${tracks ? `<ul class="kv">${tracks}</ul>` : '<p class="empty">트랙 정보가 아직 없습니다.</p>'}
   </section>
   ${summaryRevenue(d)}
   <section class="card">
@@ -834,7 +830,7 @@ function tabSummary(d) {
 
 function tabTracks(d) {
   const tracks = (d.play.tracks?.data || []).slice().sort((a, b) => TRACK_ORDER(a.track) - TRACK_ORDER(b.track));
-  if (!tracks.length) return `${playError(d.play, 'tracks')}<p class="empty">트랙 정보가 아직 없어요. '새로 가져오기'를 눌러 보세요.</p>`;
+  if (!tracks.length) return `${playError(d.play, 'tracks')}<p class="empty">트랙 정보가 아직 없습니다. '새로 가져오기'를 눌러 보십시오.</p>`;
   return (
     playError(d.play, 'tracks') +
     tracks
@@ -856,12 +852,12 @@ function tabTracks(d) {
           t.googleGroups === undefined || t.track === 'production'
             ? ''
             : t.googleGroups === null
-              ? '<p class="hint">이 트랙의 테스터 목록은 API 로 볼 수 없어요.</p>'
-              : `<p class="hint">테스터 그룹: ${t.googleGroups.length ? t.googleGroups.map(esc).join(', ') : '없음(이메일 목록으로 관리하면 API 에 보이지 않아요)'}</p>`;
+              ? '<p class="hint">이 트랙의 테스터 목록은 API 로 볼 수 없습니다.</p>'
+              : `<p class="hint">테스터 그룹: ${t.googleGroups.length ? t.googleGroups.map(esc).join(', ') : '없음(이메일 목록으로 관리하면 API 에 보이지 않습니다)'}</p>`;
         return `<section class="card"><h2>${esc(trackLabel(t.track))}</h2>${rels ? `<ul class="releases">${rels}</ul>` : '<p class="empty">출시 없음</p>'}${groups}</section>`;
       })
       .join('') +
-    '<p class="hint">검토 중·거부됨 같은 심사 상태는 API 가 알려 주지 않아서 Play Console 에서 확인해야 해요.</p>'
+    '<p class="hint">검토 중·거부됨 같은 심사 상태는 API 가 알려 주지 않아서 Play Console 에서 확인해야 합니다.</p>'
   );
 }
 
@@ -886,7 +882,7 @@ function tabVitals(d) {
   </section>
   <section class="card">
     <h2>많이 난 문제</h2>
-    ${issues ? `<ul class="issues">${issues}</ul>` : '<p class="empty">보고된 문제가 없어요.</p>'}
+    ${issues ? `<ul class="issues">${issues}</ul>` : '<p class="empty">보고된 문제가 없습니다.</p>'}
   </section>`;
 }
 
@@ -899,7 +895,7 @@ function replyBox(rv) {
   return `<details class="reply-box"${draft != null ? ' open' : ''}>
     <summary>${rv.reply ? '답글 고치기' : '답글 쓰기'}</summary>
     <form data-form="review-reply" data-id="${esc(rv.id)}">
-      <textarea name="text" rows="3" maxlength="${REPLY_MAX}" required placeholder="Google Play 스토어에 공개되는 답글이에요">${esc(text)}</textarea>
+      <textarea name="text" rows="3" maxlength="${REPLY_MAX}" required placeholder="Google Play 스토어에 공개되는 답글입니다">${esc(text)}</textarea>
       <div class="row end"><small class="muted" data-count>${[...text].length} / ${REPLY_MAX}</small><button class="btn primary" ${S.busy ? 'disabled' : ''}>${rv.reply ? '답글 바꾸기' : '답글 보내기'}</button></div>
     </form>
   </details>`;
@@ -921,8 +917,7 @@ function tabReviews(d) {
   <section class="card">
     <h2>Play 리뷰 <small>${(d.play.reviews?.data || []).length}개</small></h2>
     ${playError(d.play, 'reviews')}
-    <p class="hint">API 는 최근 일주일 안에 쓰인 리뷰만 줘서, 가져올 때마다 쌓아 둬요.</p>
-    ${reviews ? `<ul class="reviews">${reviews}</ul>` : '<p class="empty">아직 리뷰가 없어요.</p>'}
+    ${reviews ? `<ul class="reviews">${reviews}</ul>` : '<p class="empty">아직 리뷰가 없습니다.</p>'}
   </section>`;
 }
 
@@ -972,18 +967,18 @@ function monthBars(rows, { value = (r) => r.net, label = '월별 실수령' } = 
 const PRODUCT_TYPE = { inapp: '인앱', subscription: '구독', paidapp: '유료 앱' };
 
 function tabRevenue(d) {
-  if (!S.me.canViewRevenue) return '<p class="empty">수입은 주인과 허락받은 팀원만 볼 수 있어요.</p>';
+  if (!S.me.canViewRevenue) return ''; // 수입 보기가 꺼진 사람은 경로에서 요약 탭으로 돌려보낸다
   const rv = S.revenue;
   if (!rv) return viewLoading();
   const st = rv.status;
   const owner = S.me.role === 'owner';
   const statusBox = !st.configured
-    ? `<section class="card"><h2>수입 보기 설정이 필요해요</h2><p class="hint">주인이 재무 보고서 버킷(PLAY_REPORTS_BUCKET)을 넣고, 서비스 계정에 '재무 데이터 보기' 권한을 줘야 해요. 안내서의 '수입 보기 설정'을 따라 주세요.</p></section>`
+    ? `<section class="card"><h2>수입 보기 설정이 필요합니다</h2></section>`
     : `<div class="subnote">
-        <small class="muted">${st.syncedAt ? `재무 보고서 ${fmtTime(st.syncedAt)}에 확인` : '아직 재무 보고서를 가져오지 않았어요'}${st.pending ? ` · 남은 보고서 ${st.pending}개는 다음에 이어서 가져와요` : ''}</small>
+        <small class="muted">${st.syncedAt ? `재무 보고서 ${fmtTime(st.syncedAt)}에 확인` : '아직 재무 보고서를 가져오지 않았습니다'}${st.pending ? ` · 남은 보고서 ${st.pending}개는 다음에 이어서 가져옵니다` : ''}</small>
         ${owner ? `<button class="btn small" data-act="revenue-sync" ${S.busy ? 'disabled' : ''}>보고서 가져오기</button>` : ''}
       </div>
-      ${st.error ? `<div class="flash bad small">재무 보고서를 가져오지 못했어요: ${esc(st.error)}</div>` : ''}`;
+      ${st.error ? `<div class="flash bad small">재무 보고서를 가져오지 못했습니다: ${esc(st.error)}</div>` : ''}`;
 
   // 애드몹 광고 수입(이 앱에 광고 기록이 있거나 받다가 오류가 났을 때만)
   const ad = st.admob || {};
@@ -992,14 +987,14 @@ function tabRevenue(d) {
   const adStatus =
     ad.configured && (adApp || ad.error)
       ? `<div class="subnote">
-          <small class="muted">${ad.syncedAt ? `애드몹 ${fmtTime(ad.syncedAt)}에 확인 · 6시간마다 새로 받아요` : '아직 애드몹 수입을 가져오지 않았어요'}</small>
+          <small class="muted">${ad.syncedAt ? `애드몹 ${fmtTime(ad.syncedAt)}에 확인 · 6시간마다 새로 받습니다` : '아직 애드몹 수입을 가져오지 않았습니다'}</small>
           ${owner && !st.configured ? `<button class="btn small" data-act="revenue-sync" ${S.busy ? 'disabled' : ''}>가져오기</button>` : ''}
         </div>
-        ${ad.error ? `<div class="flash bad small">애드몹 수입을 가져오지 못했어요: ${esc(ad.error)}</div>` : ''}`
+        ${ad.error ? `<div class="flash bad small">애드몹 수입을 가져오지 못했습니다: ${esc(ad.error)}</div>` : ''}`
       : '';
 
   // 판매(그 달)
-  let sales = '<p class="empty">이 앱의 판매 기록이 아직 없어요.</p>';
+  let sales = '<p class="empty">이 앱의 판매 기록이 아직 없습니다.</p>';
   if (rv.month && rv.daily.length) {
     const byCur = new Map();
     for (const x of rv.daily) {
@@ -1021,7 +1016,7 @@ function tabRevenue(d) {
         others.length
           ? `<ul class="kv">${others
               .map((o) => `<li><span>${esc(o.currency)}</span><b>${money(o.gross - o.refunded, o.currency)}</b><small class="muted">주문 ${o.orders}건 · 환불 ${o.refunds}건</small></li>`)
-              .join('')}</ul><p class="hint">통화가 다르면 환율을 몰라서 더하지 않았어요. 원화로 바꾼 금액은 아래 월별 정산에서 봐 주세요.</p>`
+              .join('')}</ul><p class="hint">통화가 다르면 환율을 몰라서 더하지 않았습니다. 원화로 바꾼 금액은 아래 월별 정산에서 봐 주십시오.</p>`
           : ''
       }`;
   }
@@ -1060,13 +1055,13 @@ function tabRevenue(d) {
   // 이름으로 짝지은 앱은 그 사실을 알려 준다(이름을 바꾸면 짝이 풀린다)
   const nameNote =
     rv.admob.link === 'name'
-      ? '<p class="hint">애드몹에서 스토어에 연결되지 않은 앱이라, 애드몹 앱 이름이 이 앱 이름과 같아서 짝지었어요. 한쪽 이름을 바꾸면 짝이 풀려요.</p>'
+      ? '<p class="hint">애드몹에서 스토어에 연결되지 않은 앱이라, 애드몹 앱 이름이 이 앱 이름과 같아서 짝지었습니다. 한쪽 이름을 바꾸면 짝이 풀립니다.</p>'
       : '';
   let ads = '';
   if (!hasAds && adApp) {
     ads = `<section class="card">
       <h2>광고 수입 <small>애드몹 예상 수입</small></h2>
-      <p class="empty">아직 광고 수입 기록이 없어요.</p>
+      <p class="empty">아직 광고 수입 기록이 없습니다.</p>
       ${nameNote}
     </section>`;
   }
@@ -1085,7 +1080,7 @@ function tabRevenue(d) {
           ? `<p class="money-big">${money(t.earnings, cur)}</p>
             <p class="muted small-line">노출 ${n(t.impressions)}회 · 클릭 ${n(t.clicks)}회${rpm == null ? '' : ` · 노출 천 회당 ${money(rpm, cur)}`}${t.requests ? ` · 일치율 ${pct(t.matched / t.requests, 1)}` : ''}</p>
             ${dailyBars(day, cur, rv.month, { value: (x) => x.earnings, label: '일별 광고 수입' })}`
-          : '<p class="empty">이 달에는 광고 수입 기록이 없어요.</p>'
+          : '<p class="empty">이 달에는 광고 수입 기록이 없습니다.</p>'
       }
       <h3 class="sub-title">월별 광고 수입</h3>
       ${monthBars(months, { value: (r) => r.earnings, label: '월별 광고 수입' })}
@@ -1097,7 +1092,7 @@ function tabRevenue(d) {
           </li>`,
         )
         .join('')}</ul>
-      <p class="hint">애드몹이 계산한 예상 수입이에요. 실제로 받는 돈은 애드몹의 결제 화면에서 확인해 주세요.</p>
+      <p class="hint">애드몹이 계산한 예상 수입입니다. 실제로 받는 돈은 애드몹의 결제 화면에서 확인해 주십시오.</p>
       ${nameNote}
     </section>`;
   }
@@ -1105,17 +1100,17 @@ function tabRevenue(d) {
   // 인앱 결제(판매·상품별·월별 정산). 광고 기록만 있는 앱은 빈 칸 대신 한 줄 안내
   const inApp =
     adApp && !rv.hasInApp
-      ? '<p class="hint">이 앱은 인앱 결제 기록이 없어 광고 수입만 보여요.</p>'
+      ? '<p class="hint">이 앱은 인앱 결제 기록이 없어 광고 수입만 보입니다.</p>'
       : `<section class="card">
     <h2>${rv.month ? `${monthLabel(rv.month)} 판매` : '판매'} <small>환불 뺀 결제 금액(세금 포함)</small>${hasAds ? '' : monthPicker}</h2>
     ${sales}
-    <p class="hint">판매 보고서 기준이에요. 하루 이틀 늦게 반영돼요.</p>
+    <p class="hint">판매 보고서 기준입니다. 하루 이틀 늦게 반영됩니다.</p>
   </section>
   ${rv.products.length ? `<section class="card"><h2>상품별 <small>${monthLabel(rv.month)}</small></h2><ul class="products">${products}</ul></section>` : ''}
   <section class="card">
     <h2>월별 정산 <small>수수료·세금 뺀 실수령</small></h2>
-    ${rv.monthly.length ? monthBars(rv.monthly.filter((r) => r.currency === mainCur).slice(0, 12)) + `<ul class="monthly">${monthly}</ul>` : '<p class="empty">아직 수익 보고서가 없어요. 수익 보고서는 다음 달 초에 나와요.</p>'}
-    <p class="hint">수익 보고서 기준이에요. 실제로 받는 돈은 Play Console 의 지급 내역에서 확인해 주세요.</p>
+    ${rv.monthly.length ? monthBars(rv.monthly.filter((r) => r.currency === mainCur).slice(0, 12)) + `<ul class="monthly">${monthly}</ul>` : '<p class="empty">아직 수익 보고서가 없습니다. 수익 보고서는 다음 달 초에 나옵니다.</p>'}
+    <p class="hint">수익 보고서 기준입니다. 실제로 받는 돈은 Play Console 의 지급 내역에서 확인해 주십시오.</p>
   </section>`;
 
   return `
@@ -1126,12 +1121,12 @@ function tabRevenue(d) {
 }
 
 function viewTeam() {
-  if (S.me.role !== 'owner') return `${header('팀', { back: '#/' })}<main class="wrap"><p class="empty">주인만 볼 수 있어요.</p></main>`;
+  if (S.me.role !== 'owner') return `${header('팀', { back: '#/' })}<main class="wrap"><p class="empty">관리자만 볼 수 있습니다.</p></main>`;
   const t = S.team;
   if (!t) return `${header('팀', { back: '#/' })}${viewLoading()}`;
   const inv = S.newInvite
     ? `<div class="invite-box">
-        <p>이 코드를 개발자에게 전해 주세요. <b>${fmtTime(S.newInvite.expiresAt)}</b>까지 한 번만 쓸 수 있어요.${S.newInvite.forEmail ? `<br><b>${esc(S.newInvite.forEmail)}</b> 계정만 쓸 수 있어요.` : ''}
+        <p>이 코드를 개발자에게 전해 주십시오. <b>${fmtTime(S.newInvite.expiresAt)}</b>까지 한 번만 쓸 수 있습니다.${S.newInvite.forEmail ? `<br><b>${esc(S.newInvite.forEmail)}</b> 계정만 쓸 수 있습니다.` : ''}
         <br>들어오면 볼 수 있는 앱: ${(S.newInvite.apps || []).length ? S.newInvite.apps.map((p) => `<b>${esc(t.apps.find((a) => a.packageName === p)?.displayName || p)}</b>`).join(', ') : '<b>없음</b>'}
         <br>수입 보기: <b>${S.newInvite.canViewRevenue ? '켬' : '끔'}</b></p>
         <div class="code">${esc(S.newInvite.code)}</div>
@@ -1161,29 +1156,29 @@ function viewTeam() {
           ? `<form data-form="invite">
               <input name="note" placeholder="메모(예: 민수 님)" maxlength="80">
               <input name="forEmail" type="email" placeholder="받는 사람 구글 이메일(선택)" aria-describedby="for-email-hint">
-              <p class="hint" id="for-email-hint">이메일을 넣으면 그 구글 계정만 이 코드를 쓸 수 있어요. 코드가 다른 사람에게 새어도 안전해요.</p>
+              <p class="hint" id="for-email-hint">이메일을 넣으면 그 구글 계정만 이 코드를 쓸 수 있습니다. 코드가 다른 사람에게 새어도 안전합니다.</p>
               <fieldset class="app-pick">
                 <legend>들어오면 볼 수 있는 앱</legend>
                 ${
                   t.apps.length
                     ? `<div class="app-checks">${t.apps.map((a) => `<label class="switch"><input type="checkbox" name="apps" value="${esc(a.packageName)}"> ${esc(a.displayName)}</label>`).join('')}</div>`
-                    : '<p class="hint">등록된 앱이 없어요. 홈에서 앱을 먼저 등록해 주세요.</p>'
+                    : '<p class="hint">등록된 앱이 없습니다. 홈에서 앱을 먼저 등록해 주십시오.</p>'
                 }
-                <p class="hint">고르지 않으면 들어와도 아무 앱도 보이지 않아요.</p>
+                <p class="hint">고르지 않으면 들어와도 아무 앱도 보이지 않습니다.</p>
               </fieldset>
               <fieldset class="app-pick">
                 <legend>수입</legend>
                 <label class="switch"><input type="checkbox" name="canViewRevenue"> 수입 보기</label>
-                <p class="hint">켜면 들어오자마자 위에서 고른 앱의 수입을 볼 수 있어요.</p>
+                <p class="hint">켜면 들어오자마자 위에서 고른 앱의 수입을 볼 수 있습니다.</p>
               </fieldset>
               <button class="btn primary" ${S.busy ? 'disabled' : ''}>초대 코드 만들기</button>
             </form>`
-          : '<p class="hint">자리가 없어요. 쓰지 않은 코드를 취소하면 자리가 생겨요.</p>'
+          : '<p class="hint">자리가 없습니다. 쓰지 않은 코드를 취소하면 자리가 생깁니다.</p>'
       }
     </section>
     <section class="card">
       <h2>만든 초대 코드</h2>
-      ${invites ? `<ul class="pick">${invites}</ul>` : '<p class="empty">아직 없어요.</p>'}
+      ${invites ? `<ul class="pick">${invites}</ul>` : '<p class="empty">아직 없습니다.</p>'}
     </section>
   </main>`;
 }
@@ -1276,12 +1271,12 @@ $root.addEventListener('click', (ev) => {
     'expense-del': () =>
       (async () => {
         const what = el.dataset.title ? `'${el.dataset.title}' ${el.dataset.amount || ''} 지출을` : '이 지출을';
-        if (!(await ask(`${what} 삭제할까요? 되돌릴 수 없어요.`, '삭제'))) return;
+        if (!(await ask(`${what} 삭제하시겠습니까? 되돌릴 수 없습니다.`, '삭제'))) return;
         await run(async () => {
           await api(`/expenses/${id}`, { method: 'DELETE' });
           if (S.expenseForm?.id === Number(id)) S.expenseForm = null;
           S.expenses = await api('/expenses');
-          setFlash('지출을 삭제했어요.', 'ok');
+          setFlash('지출이 삭제되었습니다.', 'ok');
         });
       })(),
     'expense-settle': () =>
@@ -1289,14 +1284,14 @@ $root.addEventListener('click', (ev) => {
         const on = el.dataset.on === '1';
         await api(`/expenses/${id}`, { method: 'PATCH', body: { settled: on } });
         S.expenses = await api('/expenses');
-        setFlash(on ? '정산 완료로 바꿨어요. 총 지출·1인당에서 빠져요.' : '정산 전으로 되돌렸어요.', 'ok');
+        setFlash(on ? '정산 완료로 바꿨습니다. 총 지출·1인당에서 빠집니다.' : '정산 전으로 되돌렸습니다.', 'ok');
       }),
     'settle-all': () =>
       (async () => {
-        if (!(await ask('정산 전인 지출을 모두 정산 완료로 바꿀까요?', '모두 정산 완료'))) return;
+        if (!(await ask('정산 전인 지출을 모두 정산 완료로 변경하시겠습니까?', '모두 정산 완료'))) return;
         await run(async () => {
           S.expenses = await api('/expenses/settle-all', { method: 'POST' });
-          setFlash('모두 정산 완료로 바꿨어요.', 'ok');
+          setFlash('모두 정산 완료로 변경되었습니다.', 'ok');
         });
       })(),
     'other-account': () => {
@@ -1319,14 +1314,14 @@ $root.addEventListener('click', (ev) => {
         const r = await api(`${pkgPath()}/refresh`, { method: 'POST' });
         S.detail = r;
         if (route().tab === 'revenue' && S.me.canViewRevenue) await loadRevenue(r.app.packageName);
-        setFlash(r.throttled ? '방금 가져왔어요. 2분 뒤에 다시 할 수 있어요.' : '새로 가져왔어요.', r.throttled ? 'info' : 'ok');
+        setFlash(r.throttled ? '방금 가져왔습니다. 2분 뒤에 다시 할 수 있습니다.' : '새로 가져왔습니다.', r.throttled ? 'info' : 'ok');
       }),
     'revenue-sync': () =>
       run(async () => {
         const st = await api('/revenue/sync', { method: 'POST' });
-        if (st.throttled) setFlash('방금 확인했어요. 2분 뒤에 다시 할 수 있어요.', 'info');
+        if (st.throttled) setFlash('방금 확인했습니다. 2분 뒤에 다시 할 수 있습니다.', 'info');
         else if (st.error || st.admob?.error) setFlash(st.error || st.admob.error, 'bad');
-        else setFlash('수입을 새로 확인했어요.', 'ok');
+        else setFlash('수입을 새로 확인했습니다.', 'ok');
         S.revenue = null;
         await loadRevenue(S.detail.app.packageName);
       }),
@@ -1338,20 +1333,20 @@ $root.addEventListener('click', (ev) => {
       run(async () => {
         await api('/apps', { method: 'POST', body: { packageName: el.dataset.pkg, displayName: el.dataset.name } });
         S.apps = (await api('/apps')).apps;
-        setFlash('등록했어요.', 'ok');
+        setFlash('등록되었습니다.', 'ok');
       }),
     'copy-invite': async () => {
       try {
         await navigator.clipboard.writeText(S.newInvite.code);
-        setFlash('복사했어요.', 'ok');
+        setFlash('복사했습니다.', 'ok');
       } catch {
-        setFlash('복사하지 못했어요. 코드를 길게 눌러 복사해 주세요.', 'bad');
+        setFlash('복사하지 못했습니다. 코드를 길게 눌러 복사해 주십시오.', 'bad');
       }
       render();
     },
     'share-invite': () =>
       navigator
-        .share({ text: `테스트 현황판 초대 코드: ${S.newInvite.code}\n${location.origin}\n구글 계정으로 로그인한 뒤 이 코드를 넣어 주세요. ${fmtTime(S.newInvite.expiresAt)}까지 한 번만 쓸 수 있어요.` })
+        .share({ text: `테스트 현황판 초대 코드: ${S.newInvite.code}\n${location.origin}\n구글 계정으로 로그인한 뒤 이 코드를 넣어 주십시오. ${fmtTime(S.newInvite.expiresAt)}까지 한 번만 쓸 수 있습니다.` })
         .catch(() => {}),
     'del-invite': () =>
       run(async () => {
@@ -1359,7 +1354,7 @@ $root.addEventListener('click', (ev) => {
         if (S.newInvite?.code === el.dataset.code) S.newInvite = null;
       }),
     'remove-member': async () =>
-      (await ask(`${el.dataset.email} 님을 팀에서 내보낼까요? 바로 로그아웃되고 다시 들어오려면 새 초대 코드가 필요해요.`, '내보내기')) &&
+      (await ask(`${el.dataset.email} 님을 팀에서 내보내시겠습니까? 바로 로그아웃되고 다시 들어오려면 새 초대 코드가 필요합니다.`, '내보내기')) &&
       run(async () => {
         S.team = await api(`/members/${encodeURIComponent(el.dataset.email)}`, { method: 'DELETE' });
       }),
@@ -1393,14 +1388,14 @@ $root.addEventListener('change', (ev) => {
     const name = el.closest('label')?.textContent.trim() || el.value;
     run(async () => {
       S.team = await api(`/members/${encodeURIComponent(email)}`, { method: 'PATCH', body: { apps } });
-      setFlash(el.checked ? `${email} 님이 이제 '${name}' 앱을 볼 수 있어요.` : `${email} 님은 이제 '${name}' 앱을 볼 수 없어요.`, 'ok');
+      setFlash(el.checked ? `${email} 님이 이제 '${name}' 앱을 볼 수 있습니다.` : `${email} 님은 이제 '${name}' 앱을 볼 수 없습니다.`, 'ok');
     });
     return;
   }
   if (el?.dataset.change === 'member-revenue') {
     run(async () => {
       S.team = await api(`/members/${encodeURIComponent(el.dataset.email)}`, { method: 'PATCH', body: { canViewRevenue: el.checked } });
-      setFlash(el.checked ? `${el.dataset.email} 님이 수입을 볼 수 있어요.` : `${el.dataset.email} 님은 이제 수입을 볼 수 없어요.`, 'ok');
+      setFlash(el.checked ? `${el.dataset.email} 님이 수입을 볼 수 있습니다.` : `${el.dataset.email} 님은 이제 수입을 볼 수 없습니다.`, 'ok');
     });
     return;
   }
@@ -1424,7 +1419,6 @@ $root.addEventListener('input', (ev) => {
     d.amount = String(sum);
   }
   amount.readOnly = sum != null;
-  form.querySelector('[data-sum-hint]').hidden = sum == null;
   S.expenseForm.draft = d;
 });
 
@@ -1451,17 +1445,17 @@ $root.addEventListener('submit', (ev) => {
       await api(eid ? `/expenses/${eid}` : '/expenses', { method: eid ? 'PATCH' : 'POST', body });
       S.expenseForm = null;
       S.expenses = await api('/expenses');
-      setFlash(eid ? '고친 내용을 저장했어요.' : '지출을 적었어요.', 'ok');
+      setFlash(eid ? '고친 내용을 저장했습니다.' : '지출을 적었습니다.', 'ok');
     });
   if (kind === 'review-reply')
     return (async () => {
       const id = form.dataset.id;
       S.replyDraft = { id, text: f.text };
-      if (!(await ask('이 답글은 Google Play 스토어에 공개돼요. 보낼까요?', '보내기'))) return;
+      if (!(await ask('이 답글은 Google Play 스토어에 공개됩니다. 보내시겠습니까?', '보내기'))) return;
       await run(async () => {
         S.detail = await api(`${pkgPath()}/reviews/${encodeURIComponent(id)}/reply`, { method: 'POST', body: { text: f.text } });
         S.replyDraft = null;
-        setFlash('답글을 보냈어요.', 'ok');
+        setFlash('답글을 보냈습니다.', 'ok');
       });
     })();
   if (kind === 'join')
@@ -1470,12 +1464,12 @@ $root.addEventListener('submit', (ev) => {
         const r = await api('/join', { method: 'POST', body: { code: f.code, credential: S.credential, devEmail: S.devEmail || undefined } });
         S.me = r.me;
         S.pendingEmail = '';
-        setFlash('팀에 들어왔어요. 환영해요!', 'ok');
+        setFlash('팀에 들어왔습니다. 환영합니다!', 'ok');
         await loadRoute();
       } catch (e) {
         if (e.status === 401) {
           S.pendingEmail = '';
-          throw new Error('로그인 시간이 지났어요. 다시 로그인한 뒤 코드를 넣어 주세요.');
+          throw new Error('로그인 시간이 지났습니다. 다시 로그인한 뒤 코드를 넣어 주십시오.');
         }
         throw e;
       }

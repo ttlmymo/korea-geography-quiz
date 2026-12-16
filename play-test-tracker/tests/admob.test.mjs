@@ -67,7 +67,7 @@ test('애드몹 토큰: 새로 고침 토큰으로 받고, 취소된 토큰은 �
   assert.equal(sent.body.get('client_id'), FAKE.ADMOB_CLIENT_ID);
   await assert.rejects(
     admobAccessToken(env, async () => json({ error: 'invalid_grant', error_description: 'Token has been expired or revoked.' }, 400)),
-    /만료됐거나 취소됐어요/,
+    /만료됐거나 취소됐습니다/,
   );
 });
 
@@ -77,7 +77,7 @@ test('애드몹 토큰: 클라이언트가 틀리면 오류 종류만 보이고,
   assert.match(err.message, /invalid_client/);
   for (const v of Object.values(FAKE)) assert.ok(!err.message.includes(v), '오류 문구에 비밀값이 섞이지 않는다');
   const odd = await admobAccessToken(env, async () => new Response('<html>오류 ' + FAKE.ADMOB_REFRESH_TOKEN, { status: 500 })).catch((e) => e);
-  assert.equal(odd.message, '애드몹 토큰을 받지 못했어요(HTTP 500).');
+  assert.equal(odd.message, '애드몹 토큰을 받지 못했습니다(HTTP 500).');
 });
 
 test('애드몹 비밀값 모양 점검: 잘못 넣은 값은 구글에 보내지 않고 이름만 알려 준다', async () => {
@@ -129,7 +129,7 @@ test('애드몹 API: 계정 → 앱 목록(여러 쪽) → 보고서(날짜·앱
   assert.deepEqual(spec.dimensions, ['DATE', 'APP']);
   assert.ok(spec.metrics.includes('ESTIMATED_EARNINGS'));
   assert.deepEqual(spec.dateRange, { startDate: { year: 2026, month: 11, day: 1 }, endDate: { year: 2026, month: 12, day: 13 } });
-  await assert.rejects(admobSource('at-9', async () => json({}, 403)).account(), /권한이 없어요/);
+  await assert.rejects(admobSource('at-9', async () => json({}, 403)).account(), /권한이 없습니다/);
 });
 
 test('애드몹 앱 짝짓기: 스토어 연결이 먼저, 없으면 현황판 앱 이름과 같을 때만', () => {
@@ -307,7 +307,7 @@ test('애드몹 설정: 비밀값이 없으면 꺼져 있고, 받다가 실패�
   try {
     const r = await owner.post('/api/revenue/sync');
     assert.equal(r.status, 200, '재무 보고서 버킷이 없어도 애드몹만으로 가져오기를 누를 수 있다');
-    assert.match(r.data.admob.error, /만료됐거나 취소됐어요/);
+    assert.match(r.data.admob.error, /만료됐거나 취소됐습니다/);
     assert.equal(r.data.admob.syncedAt, '');
   } finally {
     globalThis.fetch = realFetch;

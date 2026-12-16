@@ -45,7 +45,7 @@ test('zip 풀기: deflate 와 저장 방식 모두', async () => {
     assert.equal(files[0].name, 'salesreport_202612.csv');
     assert.equal(new TextDecoder().decode(files[0].data), '가,나\n1,2\n');
   }
-  await assert.rejects(unzip(new Uint8Array([1, 2, 3])), /zip 파일이 아니에요/);
+  await assert.rejects(unzip(new Uint8Array([1, 2, 3])), /zip 파일이 아닙니다/);
 });
 
 test('CSV: 따옴표 안의 쉼표·줄바꿈·"" 와 UTF-16 글자', () => {

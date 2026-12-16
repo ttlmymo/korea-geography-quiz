@@ -116,9 +116,9 @@ export function gcsSource(token, bucketInput, fetchImpl = fetch) {
     if (!res.ok) {
       const body = await res.text().catch(() => '');
       if (res.status === 403 || res.status === 401)
-        throw new Error(`재무 보고서 버킷을 읽을 권한이 없어요. Play Console 에서 서비스 계정에 '재무 데이터 보기' 계정 권한을 줬는지 확인해 주세요. (${res.status})`);
-      if (res.status === 404) throw new Error(`재무 보고서 버킷(${bucket})을 찾을 수 없어요. 버킷 이름을 확인해 주세요.`);
-      throw new Error(`재무 보고서를 받지 못했어요 (${res.status}) ${body.slice(0, 120)}`);
+        throw new Error(`재무 보고서 버킷을 읽을 권한이 없습니다. Play Console 에서 서비스 계정에 '재무 데이터 보기' 계정 권한을 줬는지 확인해 주십시오. (${res.status})`);
+      if (res.status === 404) throw new Error(`재무 보고서 버킷(${bucket})을 찾을 수 없습니다. 버킷 이름을 확인해 주십시오.`);
+      throw new Error(`재무 보고서를 받지 못했습니다 (${res.status}) ${body.slice(0, 120)}`);
     }
     return res;
   };
@@ -141,7 +141,7 @@ export function gcsSource(token, bucketInput, fetchImpl = fetch) {
       const buf = await (await get(`${GCS}${encodeURIComponent(bucket)}/o/${encodeURIComponent(name)}?alt=media`)).arrayBuffer();
       const files = await unzip(buf);
       const csv = files.find((f) => f.name.toLowerCase().endsWith('.csv')) || files[0];
-      if (!csv) throw new Error(`${name} 안에 CSV 가 없어요.`);
+      if (!csv) throw new Error(`${name} 안에 CSV 가 없습니다.`);
       return decodeText(csv.data);
     },
   };

@@ -62,17 +62,17 @@ const str = (v, max) => String(v ?? '').trim().slice(0, max);
 function date(v, { optional = false } = {}) {
   const s = String(v ?? '').trim();
   if (!s && optional) return '';
-  if (!DATE_RE.test(s)) throw new HttpError(400, '날짜는 YYYY-MM-DD 형식으로 넣어 주세요.');
+  if (!DATE_RE.test(s)) throw new HttpError(400, '날짜는 YYYY-MM-DD 형식으로 넣어 주십시오.');
   return s;
 }
 const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 async function readJson(req) {
-  if (!(req.headers.get('Content-Type') || '').includes('application/json')) throw new HttpError(415, 'JSON 으로 보내 주세요.');
+  if (!(req.headers.get('Content-Type') || '').includes('application/json')) throw new HttpError(415, 'JSON 으로 보내 주십시오.');
   try {
     return await req.json();
   } catch {
-    throw new HttpError(400, '보낸 내용을 읽지 못했어요.');
+    throw new HttpError(400, '보낸 내용을 읽지 못했습니다.');
   }
 }
 
@@ -85,7 +85,7 @@ function devLoginAllowed(env, url) {
 async function identify(body, env, url) {
   if (body.devEmail && devLoginAllowed(env, url)) {
     const email = str(body.devEmail, 200).toLowerCase();
-    if (!isEmail(email)) throw new HttpError(400, '이메일 형식이 아니에요.');
+    if (!isEmail(email)) throw new HttpError(400, '이메일 형식이 아닙니다.');
     return { email, name: email.split('@')[0] };
   }
   try {
@@ -149,7 +149,7 @@ function meView(user, env) {
 }
 
 function requireRevenue(me) {
-  if (!(me.role === 'owner' || me.canViewRevenue)) throw new HttpError(403, '수입은 주인과 허락받은 팀원만 볼 수 있어요.');
+  if (!(me.role === 'owner' || me.canViewRevenue)) throw new HttpError(403, '수입은 관리자와 허락받은 팀원만 볼 수 있습니다.');
 }
 
 // ───────── 팀원별 앱 권한 ─────────
@@ -162,7 +162,7 @@ async function allowedApps(env, me) {
 
 async function requireAppAccess(env, me, pkg) {
   const allowed = await allowedApps(env, me);
-  if (allowed && !allowed.has(pkg)) throw new HttpError(403, '이 앱을 볼 권한이 없어요. 주인에게 요청해 주세요.');
+  if (allowed && !allowed.has(pkg)) throw new HttpError(403, '이 앱을 볼 권한이 없습니다. 관리자에게 요청해 주십시오.');
 }
 
 async function registeredApps(env) {
@@ -171,12 +171,12 @@ async function registeredApps(env) {
 
 /** 보낸 앱 목록 확인: 배열이어야 하고, 등록된 앱만, 겹친 것은 하나로 */
 async function cleanAppList(env, list) {
-  if (!Array.isArray(list)) throw new HttpError(400, '앱 목록은 배열로 보내 주세요.');
-  if (list.length > 100) throw new HttpError(400, '앱은 100개까지 고를 수 있어요.');
+  if (!Array.isArray(list)) throw new HttpError(400, '앱 목록은 배열로 보내 주십시오.');
+  if (list.length > 100) throw new HttpError(400, '앱은 100개까지 고를 수 있습니다.');
   const known = await registeredApps(env);
   const out = [...new Set(list.map((p) => str(p, 200)))];
   const unknown = out.filter((p) => !known.has(p));
-  if (unknown.length) throw new HttpError(400, `등록되지 않은 앱이에요: ${unknown.join(', ')}`);
+  if (unknown.length) throw new HttpError(400, `등록되지 않은 앱입니다: ${unknown.join(', ')}`);
   return out;
 }
 
@@ -196,7 +196,7 @@ async function postSession(req, env, url) {
   const body = await readJson(req);
   const user = await identify(body, env, url);
   const role = await roleOf(env, user.email);
-  if (!role) throw new HttpError(403, '아직 팀에 없는 계정이에요. 받은 초대 코드를 넣어 주세요.', { code: 'NEED_INVITE', email: user.email });
+  if (!role) throw new HttpError(403, '아직 팀에 없는 계정입니다. 받은 초대 코드를 넣어 주십시오.', { code: 'NEED_INVITE', email: user.email });
   let canViewRevenue = role === 'owner';
   if (role === 'member') {
     if (user.name) await env.DB.prepare('UPDATE members SET name = ? WHERE email = ?').bind(user.name, user.email).run();
@@ -214,24 +214,24 @@ async function postJoin(req, env, url) {
 
   const hourAgo = new Date(Date.now() - 3600_000).toISOString();
   const fails = await env.DB.prepare('SELECT COUNT(*) AS n FROM join_failures WHERE email = ? AND at > ?').bind(user.email, hourAgo).first();
-  if ((fails?.n || 0) >= MAX_JOIN_FAILURES) throw new HttpError(429, '초대 코드를 너무 많이 틀렸어요. 한 시간 뒤에 다시 해 주세요.');
+  if ((fails?.n || 0) >= MAX_JOIN_FAILURES) throw new HttpError(429, '초대 코드를 너무 많이 틀렸습니다. 한 시간 뒤에 다시 해 주십시오.');
 
   const code = normalizeCode(body.code);
   const inv = code.length === 8 ? await env.DB.prepare('SELECT * FROM invites WHERE code = ?').bind(code).first() : null;
   const bad = !inv || inv.used_by || inv.expires_at < nowIso() || (inv.for_email && inv.for_email !== user.email);
   if (bad) {
     await env.DB.prepare('INSERT INTO join_failures (email, at) VALUES (?, ?)').bind(user.email, nowIso()).run();
-    throw new HttpError(400, '초대 코드가 맞지 않거나, 이미 쓰였거나, 기한이 지났어요. 코드를 준 사람에게 확인해 주세요.');
+    throw new HttpError(400, '초대 코드가 맞지 않거나, 이미 쓰였거나, 기한이 지났습니다. 관리자에게 확인해 주십시오.');
   }
 
   const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM members').first();
-  if ((count?.n || 0) >= maxMembers(env)) throw new HttpError(409, '팀 자리가 다 찼어요. 주인에게 문의해 주세요.');
+  if ((count?.n || 0) >= maxMembers(env)) throw new HttpError(409, '팀 자리가 다 찼습니다. 관리자에게 문의해 주십시오.');
 
   // 같은 코드를 두 사람이 동시에 쓰지 못하게 '아직 안 쓴 것만' 바꾼다
   const claim = await env.DB.prepare('UPDATE invites SET used_by = ?, used_at = ? WHERE code = ? AND used_by IS NULL')
     .bind(user.email, nowIso(), code)
     .run();
-  if (!claim.meta?.changes) throw new HttpError(400, '이 초대 코드는 방금 다른 사람이 썼어요.');
+  if (!claim.meta?.changes) throw new HttpError(400, '이 초대 코드는 방금 다른 사람이 썼습니다.');
 
   // 초대 코드에 '수입 보기'를 켰으면 들어오자마자 수입을 볼 수 있다
   const canViewRevenue = !!inv.can_view_revenue;
@@ -255,7 +255,7 @@ async function postLogout(req, env, url) {
 
 // ───────── 팀 관리(주인만) ─────────
 function requireOwner(me) {
-  if (me.role !== 'owner') throw new HttpError(403, '주인만 할 수 있어요.');
+  if (me.role !== 'owner') throw new HttpError(403, '관리자만 할 수 있습니다.');
 }
 
 async function activeInviteCount(env) {
@@ -307,10 +307,10 @@ async function getTeam(env) {
 async function postInvite(req, env) {
   const body = await readJson(req);
   const forEmail = str(body.forEmail, 200).toLowerCase();
-  if (forEmail && !isEmail(forEmail)) throw new HttpError(400, '받는 사람 이메일 형식이 아니에요.');
+  if (forEmail && !isEmail(forEmail)) throw new HttpError(400, '받는 사람 이메일 형식이 아닙니다.');
   const members = (await env.DB.prepare('SELECT COUNT(*) AS n FROM members').first())?.n || 0;
   if (members + (await activeInviteCount(env)) >= maxMembers(env)) {
-    throw new HttpError(409, `자리가 없어요. 주인 말고 ${maxMembers(env)}명까지예요. 쓰지 않은 초대 코드를 지우거나 멤버를 내보낸 뒤 다시 만들어 주세요.`);
+    throw new HttpError(409, `자리가 없습니다. 관리자 외 ${maxMembers(env)}명까지입니다. 쓰지 않은 초대 코드를 지우거나 멤버를 내보낸 뒤 다시 만들어 주십시오.`);
   }
   const apps = body.apps === undefined ? [] : await cleanAppList(env, body.apps);
   const canViewRevenue = body.canViewRevenue === true;
@@ -544,18 +544,18 @@ function parseItems(text) {
 }
 function cleanItems(list) {
   if (list == null) return [];
-  if (!Array.isArray(list)) throw new HttpError(400, '내역 모양이 맞지 않아요.');
+  if (!Array.isArray(list)) throw new HttpError(400, '내역 모양이 맞지 않습니다.');
   const out = [];
   for (const x of list) {
     const name = str(x?.name, 300);
     const blank = x?.amount == null || String(x.amount).trim() === '';
     const amount = blank ? null : Number(x.amount);
     if (!name && blank) continue; // 빈 줄은 버린다
-    if (!name) throw new HttpError(400, '금액만 있는 내역 줄이 있어요. 내역 이름을 넣어 주세요.');
-    if (!blank && (!Number.isInteger(amount) || amount < 0 || amount > 1e9)) throw new HttpError(400, '내역 금액은 0원부터 10억 원까지 원 단위 숫자로 넣어 주세요.');
+    if (!name) throw new HttpError(400, '금액만 있는 내역 줄이 있습니다. 내역 이름을 넣어 주십시오.');
+    if (!blank && (!Number.isInteger(amount) || amount < 0 || amount > 1e9)) throw new HttpError(400, '내역 금액은 0원부터 10억 원까지 원 단위 숫자로 넣어 주십시오.');
     out.push({ name, amount });
   }
-  if (out.length > ITEM_MAX) throw new HttpError(400, `내역은 ${ITEM_MAX}줄까지 넣을 수 있어요.`);
+  if (out.length > ITEM_MAX) throw new HttpError(400, `내역은 ${ITEM_MAX}줄까지 넣을 수 있습니다.`);
   return out;
 }
 
@@ -577,14 +577,14 @@ function expenseView(r, owned) {
 
 async function cleanExpense(env, b) {
   const date = str(b.date, 10);
-  if (!DATE_RE.test(date)) throw new HttpError(400, '날짜는 2026-12-07 모양으로 넣어 주세요.');
+  if (!DATE_RE.test(date)) throw new HttpError(400, '날짜는 2026-12-07 모양으로 넣어 주십시오.');
   const title = str(b.title, 60);
-  if (!title) throw new HttpError(400, '항목 이름을 넣어 주세요.');
+  if (!title) throw new HttpError(400, '항목 이름을 넣어 주십시오.');
   const items = cleanItems(b.items);
   // 금액이 있는 내역 줄이 있으면 지출 금액은 그 합계, 없으면 보낸 금액
   const priced = items.filter((x) => x.amount != null);
   const amount = priced.length ? priced.reduce((sum, x) => sum + x.amount, 0) : Number(b.amount);
-  if (!Number.isInteger(amount) || amount < 0 || amount > 1e9) throw new HttpError(400, '금액은 0원부터 10억 원까지 원 단위 숫자로 넣어 주세요.');
+  if (!Number.isInteger(amount) || amount < 0 || amount > 1e9) throw new HttpError(400, '금액은 0원부터 10억 원까지 원 단위 숫자로 넣어 주십시오.');
   const apps = await cleanAppList(env, b.apps ?? []);
   return { date, title, detail: items.length ? JSON.stringify(items) : '', amount, method: str(b.method, 30), apps };
 }
@@ -641,7 +641,7 @@ async function expenseById(env, id) {
 
 async function getApp(env, pkg) {
   const app = await env.DB.prepare('SELECT * FROM apps WHERE package_name = ?').bind(pkg).first();
-  if (!app) throw new HttpError(404, '등록되지 않은 앱이에요.');
+  if (!app) throw new HttpError(404, '등록되지 않은 앱입니다.');
   return app;
 }
 
@@ -691,7 +691,7 @@ async function listAppsWithSummary(env, me) {
 async function addTester(env, pkg, t, me) {
   const name = str(t.name, 80);
   const email = str(t.email, 200);
-  if (!name && !email) throw new HttpError(400, '이름이나 이메일 가운데 하나는 넣어 주세요.');
+  if (!name && !email) throw new HttpError(400, '이름이나 이메일 가운데 하나는 넣어 주십시오.');
   await env.DB.prepare(
     'INSERT INTO testers (id, package_name, name, email, opted_in_date, left_date, note, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
   )
@@ -723,9 +723,9 @@ export async function runRevenueSync(env) {
   await setMeta(env.DB, 'revenue_tried_at', nowIso());
   try {
     const source = env.PLAY_SOURCE === 'demo' ? demoRevenueSource() : gcsSource(await serviceAccountToken(env), env.PLAY_REPORTS_BUCKET);
-    // 한 번에 6묶음씩, 남은 게 있으면 세 번까지 이어서 읽는다(그래도 남으면 다음 정기 실행에서)
-    let r = await syncRevenue(env.DB, source);
-    for (let i = 0; i < 2 && r.pending > 0; i++) r = await syncRevenue(env.DB, source);
+    // 한 번에 6묶음까지만 읽는다. 남으면 정기 작업이 10분 뒤에 이어서 읽는다
+    // (Cloudflare 무료 요금제는 한 번 실행에 바깥 요청·DB 질의가 50개까지라 여러 번 이어 읽으면 넘칠 수 있다)
+    const r = await syncRevenue(env.DB, source);
     await setMeta(env.DB, 'revenue_synced_at', nowIso());
     await setMeta(env.DB, 'revenue_error', '');
     await setMeta(env.DB, 'revenue_pending', r.pending);
@@ -775,7 +775,7 @@ async function handleApi(req, env) {
 
   if (method !== 'GET' && method !== 'HEAD') {
     const origin = req.headers.get('Origin');
-    if (origin && origin !== url.origin) throw new HttpError(403, '다른 사이트에서 온 요청은 받지 않아요.');
+    if (origin && origin !== url.origin) throw new HttpError(403, '다른 사이트에서 온 요청은 받지 않습니다.');
   }
 
   // 로그인 없이 되는 것
@@ -792,7 +792,7 @@ async function handleApi(req, env) {
   if (path === '/logout' && method === 'POST') return postLogout(req, env, url);
 
   const me = await currentUser(req, env);
-  if (!me) throw new HttpError(401, '로그인이 필요해요.', { code: 'LOGIN' });
+  if (!me) throw new HttpError(401, '로그인이 필요합니다.', { code: 'LOGIN' });
 
   if (path === '/me' && method === 'GET') return json({ me: meView(me, env) });
 
@@ -816,7 +816,7 @@ async function handleApi(req, env) {
     requireOwner(me);
     const body = await readJson(req);
     const email = decodeURIComponent(m[1]).toLowerCase();
-    if (!(await env.DB.prepare('SELECT email FROM members WHERE email = ?').bind(email).first())) throw new HttpError(404, '없는 팀원이에요.');
+    if (!(await env.DB.prepare('SELECT email FROM members WHERE email = ?').bind(email).first())) throw new HttpError(404, '없는 팀원입니다.');
     // 보낸 것만 바꾼다(앱만 바꿀 때 수입 보기가 꺼지지 않게)
     if ('apps' in body) await setMemberApps(env, email, await cleanAppList(env, body.apps));
     if ('canViewRevenue' in body) {
@@ -840,7 +840,7 @@ async function handleApi(req, env) {
   }
   if (path === '/revenue/sync' && method === 'POST') {
     requireOwner(me);
-    if (!revenueConfigured(env) && !admobConfigured(env)) throw new HttpError(400, '재무 보고서 버킷(PLAY_REPORTS_BUCKET)이 설정되지 않았어요. 안내서의 \'수입 보기 설정\'을 따라 주세요.');
+    if (!revenueConfigured(env) && !admobConfigured(env)) throw new HttpError(400, '재무 보고서 버킷(PLAY_REPORTS_BUCKET)이 설정되지 않았습니다. 안내서의 \'수입 보기 설정\'을 따라 주십시오.');
     const triedAt = async (key) => Date.parse((await getMeta(env.DB, key)) || 0) || 0;
     const tried = Math.max(await triedAt('revenue_tried_at'), await triedAt('admob_tried_at'));
     if (Date.now() - tried < REVENUE_GAP_MS) return json({ ...(await revenueStatus(env)), throttled: true });
@@ -885,7 +885,7 @@ async function handleApi(req, env) {
     requireOwner(me);
     const id = Number(m[1]);
     const old = await env.DB.prepare('SELECT * FROM expenses WHERE id = ?').bind(id).first();
-    if (!old) throw new HttpError(404, '그 지출을 찾을 수 없어요.');
+    if (!old) throw new HttpError(404, '그 지출을 찾을 수 없습니다.');
     if (method === 'PATCH') {
       // 보낸 칸만 바꾼다(고치기 화면은 모두, '정산 완료' 단추는 settled 만 보낸다)
       const body = await readJson(req);
@@ -917,9 +917,9 @@ async function handleApi(req, env) {
     requireOwner(me);
     const body = await readJson(req);
     const pkg = str(body.packageName, 200);
-    if (!PKG_RE.test(pkg)) throw new HttpError(400, '패키지 이름이 올바르지 않아요. 예: com.example.myapp');
+    if (!PKG_RE.test(pkg)) throw new HttpError(400, '패키지 이름이 올바르지 않습니다. 예: com.example.myapp');
     const exists = await env.DB.prepare('SELECT package_name FROM apps WHERE package_name = ?').bind(pkg).first();
-    if (exists) throw new HttpError(409, '이미 등록된 앱이에요.');
+    if (exists) throw new HttpError(409, '이미 등록된 앱입니다.');
     await env.DB.prepare('INSERT INTO apps (package_name, display_name, added_by, added_at) VALUES (?, ?, ?, ?)')
       .bind(pkg, str(body.displayName, 80) || pkg, me.email, nowIso())
       .run();
@@ -970,14 +970,14 @@ async function handleApi(req, env) {
       const body = await readJson(req);
       const required = Math.round(Number(body.required));
       const days = Math.round(Number(body.days));
-      if (!(required >= 1 && required <= 1000 && days >= 1 && days <= 365)) throw new HttpError(400, '인원은 1~1000명, 기간은 1~365일로 넣어 주세요.');
+      if (!(required >= 1 && required <= 1000 && days >= 1 && days <= 365)) throw new HttpError(400, '인원은 1~1000명, 기간은 1~365일로 넣어 주십시오.');
       await env.DB.prepare('UPDATE apps SET rule_required = ?, rule_days = ? WHERE package_name = ?').bind(required, days, pkg).run();
       return json(await appDetail(env, pkg, me));
     }
     if (sub === '/testers' && method === 'POST') {
       const body = await readJson(req);
       const list = Array.isArray(body.testers) ? body.testers : [body];
-      if (list.length > 200) throw new HttpError(400, '한 번에 200명까지 넣을 수 있어요.');
+      if (list.length > 200) throw new HttpError(400, '한 번에 200명까지 넣을 수 있습니다.');
       for (const t of list) await addTester(env, pkg, t, me);
       return json(await appDetail(env, pkg, me));
     }
@@ -985,7 +985,7 @@ async function handleApi(req, env) {
     if (mm && method === 'PATCH') {
       const body = await readJson(req);
       const t = await env.DB.prepare('SELECT * FROM testers WHERE id = ? AND package_name = ?').bind(mm[1], pkg).first();
-      if (!t) throw new HttpError(404, '없는 테스터예요.');
+      if (!t) throw new HttpError(404, '없는 테스터입니다.');
       await env.DB.prepare('UPDATE testers SET name = ?, email = ?, opted_in_date = ?, left_date = ?, note = ?, updated_by = ?, updated_at = ? WHERE id = ?')
         .bind(
           'name' in body ? str(body.name, 80) : t.name,
@@ -1007,7 +1007,7 @@ async function handleApi(req, env) {
     if (sub === '/notes' && method === 'POST') {
       const body = await readJson(req);
       const text = str(body.text, 2000);
-      if (!text) throw new HttpError(400, '내용을 넣어 주세요.');
+      if (!text) throw new HttpError(400, '내용을 넣어 주십시오.');
       await env.DB.prepare('INSERT INTO notes (id, package_name, date, text, author, created_at) VALUES (?, ?, ?, ?, ?, ?)')
         .bind(crypto.randomUUID(), pkg, date(body.date), text, me.email, nowIso())
         .run();
@@ -1019,19 +1019,19 @@ async function handleApi(req, env) {
       requireOwner(me);
       const body = await readJson(req);
       const text = typeof body.text === 'string' ? body.text.trim() : '';
-      if (!text) throw new HttpError(400, '답글 내용을 넣어 주세요.');
-      if ([...text].length > REPLY_MAX) throw new HttpError(400, `답글은 ${REPLY_MAX}자까지 쓸 수 있어요.`);
+      if (!text) throw new HttpError(400, '답글 내용을 넣어 주십시오.');
+      if ([...text].length > REPLY_MAX) throw new HttpError(400, `답글은 ${REPLY_MAX}자까지 쓸 수 있습니다.`);
       const id = decodeURIComponent(mm[1]);
       const list = (await loadCache(env, pkg)).reviews?.data || [];
       const rv = list.find((r) => r.id === id);
-      if (!rv) throw new HttpError(404, '이 리뷰를 찾을 수 없어요. 새로 가져오기를 한 뒤 다시 해 주세요.');
+      if (!rv) throw new HttpError(404, '이 리뷰를 찾을 수 없습니다. 새로 가져오기를 한 뒤 다시 해 주십시오.');
       if (env.PLAY_SOURCE !== 'demo') {
         try {
           await play.replyReview(await serviceAccountToken(env), pkg, id, text);
         } catch (e) {
           if (e.status === 403)
-            throw new HttpError(403, "답글을 달 권한이 없어요. Play Console 의 '사용자 및 권한'에서 서비스 계정에 리뷰 답글 권한을 줘 주세요.");
-          throw new HttpError(502, `답글을 보내지 못했어요: ${e.message}`);
+            throw new HttpError(403, "답글을 달 권한이 없습니다. Play Console 의 '사용자 및 권한'에서 서비스 계정에 리뷰 답글 권한을 주십시오.");
+          throw new HttpError(502, `답글을 보내지 못했습니다: ${e.message}`);
         }
       }
       rv.reply = text;
@@ -1045,17 +1045,48 @@ async function handleApi(req, env) {
     }
   }
 
-  throw new HttpError(404, '없는 주소예요.');
+  throw new HttpError(404, '없는 주소입니다.');
 }
 
-export async function refreshAll(env) {
-  const apps = (await env.DB.prepare('SELECT package_name FROM apps').all()).results;
-  for (const a of apps) await refreshApp(env, a.package_name, { force: true });
-  await runRevenueSync(env).catch((e) => console.error('수입 동기화 실패:', e.message));
-  await runAdmobSync(env).catch((e) => console.error('애드몹 동기화 실패:', e.message));
-  // 오래된 로그인·실패 기록 정리
-  await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(nowIso()).run();
-  await env.DB.prepare('DELETE FROM join_failures WHERE at < ?').bind(new Date(Date.now() - 86400000).toISOString()).run();
+const JOB_GAP_MS = 6 * 3600000; // 같은 일은 6시간에 한 번
+const PENDING_GAP_MS = 10 * 60000; // 재무 보고서가 남았으면 10분 뒤 이어서
+
+/**
+ * 정기 작업(10분마다). 때가 된 일 하나만 한다: 앱 하나 새로 가져오기·재무 보고서·애드몹 가운데
+ * 6시간 넘게 안 한 것 중 가장 오래된 것(재무 보고서가 남았으면 그것부터). 할 일이 없으면 오래된 기록만 정리한다.
+ * Cloudflare 무료 요금제는 한 번 실행에 바깥 요청과 DB 질의를 합쳐 50개까지라,
+ * 앱 여러 개와 수입을 한꺼번에 받으면 넘쳐서 'Too many subrequests' 로 실패한다.
+ */
+export async function runDueJob(env, now = Date.now()) {
+  const time = (v) => Date.parse(v || 0) || 0;
+  const apps = (
+    await env.DB.prepare(
+      "SELECT a.package_name AS pkg, MAX(c.fetched_at) AS at FROM apps a LEFT JOIN play_cache c ON c.package_name = a.package_name AND c.kind != 'icon' GROUP BY a.package_name",
+    ).all()
+  ).results;
+  const meta = Object.fromEntries(
+    (await env.DB.prepare("SELECT key, value FROM meta WHERE key IN ('revenue_tried_at', 'revenue_pending', 'admob_tried_at')").all()).results.map((r) => [r.key, r.value]),
+  );
+  const jobs = apps.filter((a) => now - time(a.at) >= JOB_GAP_MS).map((a) => ({ job: 'app', pkg: a.pkg, at: time(a.at) }));
+  if (revenueConfigured(env)) {
+    const tried = time(meta.revenue_tried_at);
+    const pending = Number(meta.revenue_pending) > 0;
+    if (now - tried >= (pending ? PENDING_GAP_MS : JOB_GAP_MS)) jobs.push({ job: 'revenue', at: pending ? 0 : tried });
+  }
+  if (admobConfigured(env) && now - time(meta.admob_tried_at) >= JOB_GAP_MS) jobs.push({ job: 'admob', at: time(meta.admob_tried_at) });
+  const due = jobs.sort((a, b) => a.at - b.at)[0];
+  if (!due) {
+    await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(nowIso()).run();
+    await env.DB.prepare('DELETE FROM join_failures WHERE at < ?').bind(new Date(now - 86400000).toISOString()).run();
+    return { job: null };
+  }
+  if (due.job === 'app') {
+    await refreshApp(env, due.pkg, { force: true });
+    return { job: 'app', pkg: due.pkg };
+  }
+  if (due.job === 'revenue') await runRevenueSync(env).catch((e) => console.error('수입 동기화 실패:', e.message));
+  else await runAdmobSync(env).catch((e) => console.error('애드몹 동기화 실패:', e.message));
+  return { job: due.job };
 }
 
 export default {
@@ -1067,12 +1098,12 @@ export default {
       } catch (e) {
         if (e instanceof HttpError) return json({ error: e.message, ...e.extra }, e.status);
         console.error(e);
-        return json({ error: `서버 오류가 났어요: ${e.message}` }, 500);
+        return json({ error: `서버 오류가 났습니다: ${e.message}` }, 500);
       }
     }
     return env.ASSETS.fetch(req);
   },
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(refreshAll(env));
+    ctx.waitUntil(runDueJob(env));
   },
 };

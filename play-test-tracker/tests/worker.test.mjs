@@ -1,7 +1,7 @@
 // 서버 시험: 초대 코드로만 들어올 수 있는지, 주인만 할 수 있는 일은 막히는지, 인원 제한이 지켜지는지.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { normalizeCode, newInviteCode, refreshAll } from '../src/worker.js';
+import worker, { normalizeCode, newInviteCode, runDueJob } from '../src/worker.js';
 import { makeD1 } from './d1-shim.mjs';
 
 const ORIGIN = 'http://localhost:8787';
@@ -282,13 +282,13 @@ test('앱 아이콘: 아이콘이 없던 앱은 새로 가져올 때마다 다�
   const owner = await twoApps(env);
   await owner.get('/api/apps');
   const at = async (pkg) => (await env.DB.prepare("SELECT fetched_at FROM play_cache WHERE package_name = ? AND kind = 'icon'").bind(pkg).first()).fetched_at;
-  // 한 시간 전에 받은 기록(아이콘 없음·있음 둘 다). 다른 정보도 한 시간 전으로 돌려 '새로 가져오기'가 막히지 않게 한다
-  const hourAgo = new Date(Date.now() - 3600000).toISOString();
+  // 일곱 시간 전에 받은 기록(아이콘 없음·있음 둘 다). 다른 정보도 그때로 돌려 '새로 가져오기'·정기 작업이 막히지 않게 한다
+  const hourAgo = new Date(Date.now() - 7 * 3600000).toISOString();
   await env.DB.prepare('UPDATE play_cache SET fetched_at = ?').bind(hourAgo).run();
   await owner.post(`/api/apps/${encodeURIComponent(B)}/refresh`, {}); // 화면의 '새로 가져오기'
   assert.notEqual(await at(B), hourAgo, '아이콘이 없던 앱은 새로 가져오기를 누르면 바로 다시 묻는다');
   await env.DB.prepare('UPDATE play_cache SET fetched_at = ?').bind(hourAgo).run();
-  await refreshAll(env); // 6시간마다 도는 정기 작업
+  for (let i = 0; i < 5; i++) await runDueJob(env); // 10분마다 도는 정기 작업(한 번에 일 하나)
   assert.notEqual(await at(B), hourAgo, '정기 작업도 아이콘이 없던 앱은 다시 묻는다');
   assert.equal(await at(A), hourAgo, '아이콘이 있는 앱은 7일 안에 다시 가져오지 않는다');
 });
@@ -710,4 +710,50 @@ test('지출 내역 줄: 이름과 금액을 따로 받고, 금액이 있는 줄
   for (const items of [[{ name: '', amount: 500 }], [{ name: '우송료', amount: -1 }], [{ name: '우송료', amount: 1.5 }], [{ name: '우송료', amount: '이천' }], Array.from({ length: 21 }, (_, i) => ({ name: `줄${i}`, amount: 1 })), '민원수수료']) {
     assert.equal((await owner.post('/api/expenses', { ...EX, items })).status, 400, JSON.stringify(items));
   }
+});
+
+test('정기 작업: 한 번에 일 하나만, 6시간 넘게 안 한 것 중 가장 오래된 것부터, 할 일이 없으면 정리만', async () => {
+  const env = makeEnv();
+  const owner = await twoApps(env); // 등록하면서 앱 둘·재무 보고서·애드몹을 이미 받았다
+  const ago = (h) => new Date(Date.now() - h * 3600000).toISOString();
+  const appAt = async (pkg) => (await env.DB.prepare("SELECT fetched_at FROM play_cache WHERE package_name = ? AND kind = 'tracks'").bind(pkg).first()).fetched_at;
+  const meta = async (k) => (await env.DB.prepare('SELECT value FROM meta WHERE key = ?').bind(k).first())?.value;
+  const setMeta = (k, v) => env.DB.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, String(v)).run();
+
+  // 할 일이 없으면 오래된 로그인·실패 기록만 정리한다
+  await env.DB.prepare("INSERT INTO sessions (token_hash, email, created_at, expires_at) VALUES ('old', 'x@example.com', ?, ?)").bind(ago(48), ago(24)).run();
+  assert.deepEqual(await runDueJob(env), { job: null });
+  assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM sessions WHERE token_hash = 'old'").first()).n, 0);
+
+  // A 7시간, B 8시간, 애드몹 9시간, 재무 보고서 1시간 전 → 애드몹, B, A 순서로 한 번에 하나씩
+  await env.DB.prepare("UPDATE play_cache SET fetched_at = ? WHERE package_name = ? AND kind != 'icon'").bind(ago(7), A).run();
+  await env.DB.prepare("UPDATE play_cache SET fetched_at = ? WHERE package_name = ? AND kind != 'icon'").bind(ago(8), B).run();
+  await setMeta('admob_tried_at', ago(9));
+  await setMeta('revenue_tried_at', ago(1));
+  await setMeta('revenue_pending', 0); // 예시 재무 보고서는 처음에 남는 묶음이 있다
+  const before = { a: await appAt(A), b: await appAt(B) };
+  assert.deepEqual(await runDueJob(env), { job: 'admob' });
+  assert.equal(await appAt(A), before.a, '한 번에 하나만: 앱은 아직 그대로');
+  assert.equal(await appAt(B), before.b);
+  assert.deepEqual(await runDueJob(env), { job: 'app', pkg: B });
+  assert.equal(await appAt(A), before.a);
+  assert.notEqual(await appAt(B), before.b);
+  assert.deepEqual(await runDueJob(env), { job: 'app', pkg: A });
+  assert.deepEqual(await runDueJob(env), { job: null }, '재무 보고서는 1시간 전이라 아직');
+
+  // 재무 보고서가 남았으면(다음에 이어서) 6시간을 기다리지 않고 10분 뒤에 이어 받는다
+  await setMeta('revenue_pending', 3);
+  await setMeta('revenue_tried_at', ago(0.05)); // 3분 전
+  assert.deepEqual(await runDueJob(env), { job: null }, '10분은 지나야');
+  await setMeta('revenue_tried_at', ago(0.25)); // 15분 전
+  assert.deepEqual(await runDueJob(env), { job: 'revenue' });
+  assert.equal(await meta('revenue_pending'), '0');
+
+  // 예약 실행(scheduled)도 같은 일을 한다
+  await setMeta('admob_tried_at', ago(7));
+  const waits = [];
+  await worker.scheduled({ cron: '*/10 * * * *' }, env, { waitUntil: (p) => waits.push(p) });
+  await Promise.all(waits);
+  assert.ok(Date.now() - Date.parse(await meta('admob_tried_at')) < 60000, '예약 실행이 애드몹을 받았다');
+  assert.ok(owner);
 });

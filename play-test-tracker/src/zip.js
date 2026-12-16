@@ -18,12 +18,12 @@ export async function unzip(input) {
       break;
     }
   }
-  if (eocd < 0) throw new Error('zip 파일이 아니에요.');
+  if (eocd < 0) throw new Error('zip 파일이 아닙니다.');
   const count = dv.getUint16(eocd + 10, true);
   let p = dv.getUint32(eocd + 16, true);
   const out = [];
   for (let n = 0; n < count; n++) {
-    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('zip 파일이 깨졌어요.');
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('zip 파일이 깨졌습니다.');
     const method = dv.getUint16(p + 10, true);
     const csize = dv.getUint32(p + 20, true);
     const nameLen = dv.getUint16(p + 28, true);
@@ -38,7 +38,7 @@ export async function unzip(input) {
     let data;
     if (method === 0) data = comp;
     else if (method === 8) data = await inflateRaw(comp);
-    else throw new Error(`이 zip 압축 방식(${method})은 풀 수 없어요.`);
+    else throw new Error(`이 zip 압축 방식(${method})은 풀 수 없습니다.`);
     out.push({ name, data });
   }
   return out;

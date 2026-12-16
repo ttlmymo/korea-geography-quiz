@@ -16,12 +16,12 @@ export class ApiError extends Error {
 
 function friendly(status, detail) {
   const d = detail ? ` — ${detail}` : '';
-  if (status === 401) return `서비스 계정 토큰이 거절됐어요.${d}`;
+  if (status === 401) return `서비스 계정 토큰이 거절됐습니다.${d}`;
   if (status === 403)
-    return `권한이 없어요. 구글 클라우드에서 API 두 개를 사용 설정했는지, 서비스 계정을 Play Console 사용자로 초대해 이 앱 권한을 줬는지 확인해 주세요.${d}`;
-  if (status === 404) return `찾을 수 없어요. 패키지 이름을 확인해 주세요.${d}`;
-  if (status === 0) return `구글 서버에 닿지 못했어요.${d}`;
-  return `요청이 실패했어요 (${status}).${d}`;
+    return `권한이 없습니다. 구글 클라우드에서 API 두 개를 사용 설정했는지, 서비스 계정을 Play Console 사용자로 초대해 이 앱 권한을 줬는지 확인해 주십시오.${d}`;
+  if (status === 404) return `찾을 수 없습니다. 패키지 이름을 확인해 주십시오.${d}`;
+  if (status === 0) return `구글 서버에 닿지 못했습니다.${d}`;
+  return `요청이 실패했습니다 (${status}).${d}`;
 }
 
 async function call(token, url, { method = 'GET', body } = {}) {

@@ -19,7 +19,7 @@ export function admobSecretProblem(env) {
   if (!ok(env.ADMOB_CLIENT_ID, /^\d+-[0-9a-z]+\.apps\.googleusercontent\.com$/)) bad.push('ADMOB_CLIENT_ID');
   if (!ok(env.ADMOB_CLIENT_SECRET, /^[\x21-\x7e]{10,200}$/)) bad.push('ADMOB_CLIENT_SECRET');
   if (!ok(env.ADMOB_REFRESH_TOKEN, /^[\x21-\x7e]{20,2000}$/)) bad.push('ADMOB_REFRESH_TOKEN');
-  return bad.length ? `애드몹 비밀값 모양이 이상해요(${bad.join(', ')}). 다시 넣어 주세요.` : '';
+  return bad.length ? `애드몹 비밀값 모양이 이상합니다(${bad.join(', ')}). 다시 넣어 주십시오.` : '';
 }
 
 /** 새로 고침 토큰으로 1시간짜리 접근 토큰을 받는다. 부를 때마다 새로 받는다(6시간마다 한 번이라 충분하다). */
@@ -46,14 +46,14 @@ export async function admobAccessToken(env, fetchImpl = fetch) {
       /* JSON 이 아니면 종류 없이 */
     }
     if (!/^[a-z_]{3,40}$/.test(code)) code = '';
-    if (code === 'invalid_grant') throw new Error('애드몹 토큰이 만료됐거나 취소됐어요. 새 토큰을 넣어 주세요.');
+    if (code === 'invalid_grant') throw new Error('애드몹 토큰이 만료됐거나 취소됐습니다. 새 토큰을 넣어 주십시오.');
     if (code === 'invalid_client' || code === 'unauthorized_client') {
-      throw new Error(`애드몹 OAuth 클라이언트 ID·비밀번호가 맞지 않아요(${code}). 토큰을 만든 클라이언트의 값인지 확인해 주세요.`);
+      throw new Error(`애드몹 OAuth 클라이언트 ID·비밀번호가 맞지 않습니다(${code}). 토큰을 만든 클라이언트의 값인지 확인해 주십시오.`);
     }
-    throw new Error(`애드몹 토큰을 받지 못했어요(HTTP ${res.status}${code ? `, ${code}` : ''}).`);
+    throw new Error(`애드몹 토큰을 받지 못했습니다(HTTP ${res.status}${code ? `, ${code}` : ''}).`);
   }
   const data = await res.json();
-  if (!data.access_token) throw new Error('애드몹 토큰 응답에 접근 토큰이 없어요.');
+  if (!data.access_token) throw new Error('애드몹 토큰 응답에 접근 토큰이 없습니다.');
   return data.access_token;
 }
 
@@ -63,7 +63,7 @@ export function admobSource(token, fetchImpl = fetch) {
   async function call(url, what, init = {}) {
     const res = await fetchImpl(url, { ...init, headers });
     if (!res.ok) {
-      if (res.status === 403) throw new Error(`애드몹 ${what}: 권한이 없어요(HTTP 403). 토큰의 권한 범위를 확인해 주세요.`);
+      if (res.status === 403) throw new Error(`애드몹 ${what}: 권한이 없습니다(HTTP 403). 토큰의 권한 범위를 확인해 주십시오.`);
       throw new Error(`애드몹 ${what}: HTTP ${res.status}`);
     }
     return res.json();
@@ -71,7 +71,7 @@ export function admobSource(token, fetchImpl = fetch) {
   return {
     async account() {
       const a = (await call(`${API}/accounts`, '계정 조회')).account?.[0];
-      if (!a?.publisherId) throw new Error('애드몹 계정을 찾지 못했어요.');
+      if (!a?.publisherId) throw new Error('애드몹 계정을 찾지 못했습니다.');
       return a;
     },
     async apps(publisherId) {
