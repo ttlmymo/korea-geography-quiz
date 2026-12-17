@@ -1245,10 +1245,6 @@ function viewMe() {
       <p><b>${esc(S.me.email)}</b></p>
       <button class="btn" data-act="logout">로그아웃</button>
     </section>
-    <section class="card">
-      <h2>앱처럼 쓰기</h2>
-      <p class="hint">안드로이드 크롬: 메뉴 ⋮ → '홈 화면에 추가'. 아이폰 사파리: 공유 → '홈 화면에 추가'.</p>
-    </section>
   </main>`;
 }
 
