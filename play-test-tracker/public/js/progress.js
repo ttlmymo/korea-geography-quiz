@@ -19,6 +19,17 @@ export function todayStr(now = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+/**
+ * Play Console 이 비공개 테스트 일수('현재 N일 동안 참여를 선택한 테스터')를 세는 날짜.
+ * 콘솔의 하루는 한국 자정이 아니라 세계 표준시(UTC) 자정에 넘어가는 것으로 보고 같은 기준으로 센다.
+ * (12-18 확인: 한국 날짜로 세면 콘솔보다 하루 많았다. UTC 와 미국 태평양 시간 가운데 어느 쪽인지는
+ *  한국 오전 9시~오후 5시 사이에 콘솔과 맞춰 보면 확정된다.)
+ * 테스터 참여일(optedInDate)도 이 기준 날짜로 적는다.
+ */
+export function playTodayStr(now = new Date()) {
+  return now.toISOString().slice(0, 10);
+}
+
 function toUtc(s) {
   const [y, m, d] = s.split('-').map(Number);
   return Date.UTC(y, m - 1, d);
@@ -39,7 +50,7 @@ export function addDays(s, n) {
  * 테스터 목록은 사람이 기록한 것: { optedInDate: 'YYYY-MM-DD', leftDate?: 'YYYY-MM-DD' }
  * 지금 참여 중인 테스터 가운데 required 번째로 일찍 들어온 사람의 날짜부터 센다.
  */
-export function closedTestProgress(testers, { required = 12, days = 14 } = {}, today = todayStr()) {
+export function closedTestProgress(testers, { required = 12, days = 14 } = {}, today = playTodayStr()) {
   const active = (testers || [])
     .filter((t) => t.optedInDate && t.optedInDate <= today && !t.leftDate)
     .map((t) => t.optedInDate)
@@ -65,7 +76,7 @@ export function closedTestProgress(testers, { required = 12, days = 14 } = {}, t
 }
 
 /** 테스터 한 명이 참여한 지 며칠째인지(나갔으면 나간 날까지) */
-export function testerDays(t, today = todayStr()) {
+export function testerDays(t, today = playTodayStr()) {
   if (!t.optedInDate) return 0;
   const end = t.leftDate || today;
   return Math.max(0, diffDays(t.optedInDate, end));

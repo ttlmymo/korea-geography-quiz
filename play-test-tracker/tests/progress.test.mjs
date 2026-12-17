@@ -1,7 +1,7 @@
 // 프로덕션 신청 조건(테스터 N명 · M일 연속) 진행도 계산 시험
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closedTestProgress, testerDays, addDays, diffDays, pickRelease, currentStage, summarizeTracks, inProduction } from '../public/js/progress.js';
+import { closedTestProgress, testerDays, addDays, diffDays, pickRelease, currentStage, summarizeTracks, inProduction, playTodayStr } from '../public/js/progress.js';
 
 const T = '2026-12-12';
 const people = (n, date, extra = {}) => Array.from({ length: n }, () => ({ optedInDate: date, ...extra }));
@@ -132,4 +132,15 @@ test('프로덕션에 나갔나: 프로덕션이 비었거나 초안뿐이면 �
   assert.equal(live(raw('production', rel(3, 'draft')), raw('alpha', rel(2, 'completed'))), false);
   assert.equal(live(), false);
   assert.equal(inProduction(null), false);
+});
+
+test('일수는 Play Console 처럼 세계 표준시(UTC) 날짜로 센다: 한국 날짜가 먼저 넘어가도 하루가 더해지지 않는다', () => {
+  // 12-18 한국 01:17 에 콘솔은 '현재 6일'(참여일 12-11)이었다. 한국 날짜(12-18)로 세면 7일이 된다.
+  const at = new Date('2026-12-17T16:17:00Z');
+  assert.equal(playTodayStr(at), '2026-12-17');
+  assert.equal(closedTestProgress(people(12, '2026-12-11'), { required: 12, days: 14 }, playTodayStr(at)).daysDone, 6);
+  // UTC 자정(한국 오전 9시)이 지나면 하루가 늘고, 완료 예상일은 그대로
+  const next = closedTestProgress(people(12, '2026-12-11'), { required: 12, days: 14 }, playTodayStr(new Date('2026-12-18T00:30:00Z')));
+  assert.equal(next.daysDone, 7);
+  assert.equal(next.eligibleDate, '2026-12-25');
 });

@@ -1,7 +1,7 @@
 // 예시 데이터: 로컬에서 PLAY_SOURCE=demo 로 띄울 때 구글 대신 쓴다. 날짜는 오늘을 기준으로 만든다.
-import { addDays, todayStr } from '../public/js/progress.js';
+import { addDays, playTodayStr } from '../public/js/progress.js';
 
-export function makeDemoWorkspace(today = todayStr()) {
+export function makeDemoWorkspace(today = playTodayStr()) {
   const pkg = 'com.example.demoapp';
   const pkg2 = 'com.example.memo';
   const d = (n) => addDays(today, n);
