@@ -10,7 +10,7 @@ compatibility_date = "2026-12-01"
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/dl/*"] # /dl/ 은 앱 설치 파일: 서버가 먼저 받을 자격을 본다
 
 [[d1_databases]]
 binding = "DB"
@@ -24,6 +24,6 @@ MAX_MEMBERS = "3"
 # 주인만 보는 앱(패키지 이름, 쉼표로 나눔). 여기 없는 앱은 등록하면 팀원 모두에게 바로 보인다.
 OWNER_ONLY_APPS = "com.barolink.app"
 
-# 10분마다 깨어나 6시간 넘게 안 한 일(앱 하나·재무 보고서·애드몹) 하나씩 새로 가져온다
+# 10분마다 깨어나 3시간 넘게 안 한 일(앱 하나·재무 보고서·애드몹) 하나씩 새로 가져온다
 [triggers]
 crons = ["*/10 * * * *"] # 10분마다 때가 된 일 하나씩(src/worker.js runDueJob)

@@ -1,9 +1,11 @@
 // 테스트 현황판 서버(Cloudflare Workers).
 // - /api/* 만 여기서 처리하고, 나머지(화면 파일)는 public/ 에서 그대로 나간다.
 // - 들어올 수 있는 사람: 주인(OWNER_EMAIL) + 초대 코드로 들어온 개발자 MAX_MEMBERS 명(기본 3명).
-// - Play Console 데이터는 서비스 계정으로 읽어 D1 에 담아 두고, 6시간마다 저절로 새로 가져온다.
+// - Play Console 데이터는 서비스 계정으로 읽어 D1 에 담아 두고, 3시간마다 저절로 새로 가져온다.
 // - 인앱 결제 수입은 재무 보고서 버킷(PLAY_REPORTS_BUCKET)에서 읽는다. 주인은 모든 앱, 팀원은 주인이 수입까지 켠 앱(member_revenue)만 본다.
 // - 주인은 모든 앱을 보고, 팀원은 주인이 앱마다 허락한 앱(member_apps)만 본다.
+// - 팀원은 테트라이더스 관리자앱(안드로이드)으로 본다: 기기 열쇠 서명·6자리 비밀번호·5분 잠금(appdevice.js).
+//   팀원 모두 앱으로 한 번씩 들어오면 팀원 계정의 웹 접속은 닫힌다.
 
 import { verifyIdToken, serviceAccountToken, b64url } from './google.js';
 import * as play from './play.js';
@@ -12,7 +14,8 @@ import { admobConfigured, admobAccessToken, admobSource, syncAdmob } from './adm
 import { gcsSource, syncRevenue, revenueForApp, revenueSummary, getMeta, setMeta } from './revenue.js';
 import { summarizeTracks, compareTesters } from '../public/js/progress.js';
 import { readVapid, sendPush, pushEndpointOk, b64urlBytes } from './webpush.js';
-import { PUSH_KINDS, pushSubject, deliver, reviewEvents, crashEvents, closedTestCheck, salesCheck, admobCheck } from './notify.js';
+import { PUSH_KINDS, pushSubject, deliver, reviewEvents, crashEvents, closedTestCheck, salesCheck, admobCheck, notifyOwner } from './notify.js';
+import { makeAppApi } from './appdevice.js';
 
 const COOKIE = 'ptt_session';
 const SESSION_DAYS = 30;
@@ -81,7 +84,8 @@ async function readJson(req) {
 
 // ───────── 누가 들어왔나 ─────────
 function devLoginAllowed(env, url) {
-  return env.DEV_LOGIN === '1' && ['localhost', '127.0.0.1'].includes(url.hostname);
+  // 10.0.2.2 는 안드로이드 에뮬레이터에서 본 내 컴퓨터 주소(앱 시험용). DEV_LOGIN 은 내 컴퓨터 시험 서버에만 켠다.
+  return env.DEV_LOGIN === '1' && ['localhost', '127.0.0.1', '10.0.2.2'].includes(url.hostname);
 }
 
 /** 구글 로그인 정보(credential)로 사람을 확인한다. 내 컴퓨터에서 시험할 때만 devEmail 을 받는다. */
@@ -123,14 +127,20 @@ function readCookie(req) {
   return m ? m[1] : null;
 }
 
+const APP_ONLY = '팀원은 테트라이더스 관리자앱으로만 볼 수 있습니다.';
+
 async function currentUser(req, env) {
+  if (req.headers.get('X-PTT-Device')) return appApi.appUser(req, env);
   const token = readCookie(req);
   if (!token) return null;
   const hash = await sha256hex(token);
   const s = await env.DB.prepare('SELECT email, expires_at FROM sessions WHERE token_hash = ?').bind(hash).first();
   if (!s || s.expires_at < nowIso()) return null;
   const role = await roleOf(env, s.email);
-  if (role === 'member') return { email: s.email, role, ...(await memberRevenueOf(env, s.email)) };
+  if (role === 'member') {
+    if (await appApi.memberWebClosed(env)) throw new HttpError(403, APP_ONLY, { code: 'APP_ONLY' });
+    return { email: s.email, role, ...(await memberRevenueOf(env, s.email)) };
+  }
   if (!role) {
     // 팀에서 빠진 사람의 로그인은 지운다
     await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(hash).run();
@@ -147,6 +157,7 @@ function meView(user, env) {
     canViewRevenue: user.role === 'owner' || !!user.canViewRevenue,
     // 수입을 볼 수 있는 앱. 주인은 null(모든 앱)
     revenueApps: user.role === 'owner' ? null : user.revenueApps || [],
+    app: !!user.device, // 테트라이더스 관리자앱에서 들어왔는지
   };
 }
 
@@ -246,6 +257,7 @@ async function postSession(req, env, url) {
   const user = await identify(body, env, url);
   const role = await roleOf(env, user.email);
   if (!role) throw new HttpError(403, '아직 팀에 없는 계정입니다. 받은 초대 코드를 넣어 주십시오.', { code: 'NEED_INVITE', email: user.email });
+  if (role === 'member' && (await appApi.memberWebClosed(env))) throw new HttpError(403, APP_ONLY, { code: 'APP_ONLY' });
   let rev = { canViewRevenue: role === 'owner' };
   if (role === 'member') {
     if (user.name) await env.DB.prepare('UPDATE members SET name = ? WHERE email = ?').bind(user.name, user.email).run();
@@ -404,7 +416,7 @@ async function loadCache(env, pkg) {
 /**
  * 앱 아이콘(play_cache 의 kind 'icon'). 있는 아이콘은 7일 동안 그대로 쓴다.
  * 아이콘이 없었거나 못 가져왔으면 부를 때마다 다시 묻는다. 부르는 곳은 기록이 아예 없을 때(홈 목록)와
- * 실제로 새로 가져올 때(새로 가져오기·6시간마다 정기 작업)뿐이라 자주 묻지 않는다.
+ * 실제로 새로 가져올 때(새로 가져오기·3시간마다 정기 작업)뿐이라 자주 묻지 않는다.
  * 실패해도 화면은 첫 글자로 대신한다.
  */
 async function ensureIcon(env, pkg, cache) {
@@ -910,6 +922,19 @@ async function handlePush(req, env, me, path, method) {
 }
 
 // ───────── 길 찾기 ─────────
+const appApi = makeAppApi({
+  HttpError,
+  json,
+  readJson,
+  identify,
+  roleOf,
+  memberRevenueOf,
+  devLoginAllowed,
+  ownerEmail,
+  notifyOwner: (env, message) => notifyOwner(env, message),
+  pushKinds: PUSH_KINDS,
+});
+
 async function handleApi(req, env) {
   const url = new URL(req.url);
   const path = url.pathname.replace(/^\/api/, '').replace(/\/+$/, '') || '/';
@@ -933,10 +958,24 @@ async function handleApi(req, env) {
   if (path === '/join' && method === 'POST') return postJoin(req, env, url);
   if (path === '/logout' && method === 'POST') return postLogout(req, env, url);
 
+  // 테트라이더스 관리자앱 전용(기기 등록·비밀번호·상태). 자료 요청은 아래 currentUser 에서 서명을 확인한다
+  if (path.startsWith('/app/')) return appApi.handle(req, env, url, path, method);
+
   const me = await currentUser(req, env);
   if (!me) throw new HttpError(401, '로그인이 필요합니다.', { code: 'LOGIN' });
 
   if (path === '/me' && method === 'GET') return json({ me: meView(me, env) });
+
+  // 앱 기기 관리(관리자만): 목록·승인·끊기·지우기, 비밀번호 잠금 풀기
+  if (path === '/devices' && method === 'GET') {
+    requireOwner(me);
+    return json(await appApi.listDevices(env));
+  }
+  if (path.startsWith('/devices/') || path === '/pins/reset') {
+    requireOwner(me);
+    const done = await appApi.ownerAction(env, path, method, path === '/pins/reset' ? await readJson(req) : null);
+    if (done) return done;
+  }
   if (path.startsWith('/push/')) return handlePush(req, env, me, path, method);
 
   // 팀(주인만)
@@ -980,6 +1019,8 @@ async function handleApi(req, env) {
     await env.DB.prepare('DELETE FROM member_revenue WHERE email = ?').bind(email).run();
     await env.DB.prepare('DELETE FROM sessions WHERE email = ?').bind(email).run();
     await env.DB.prepare('DELETE FROM push_subs WHERE email = ?').bind(email).run();
+    await env.DB.prepare('DELETE FROM app_devices WHERE email = ?').bind(email).run();
+    await env.DB.prepare('DELETE FROM app_pins WHERE email = ?').bind(email).run();
     return json(await getTeam(env));
   }
 
@@ -1198,12 +1239,12 @@ async function handleApi(req, env) {
   throw new HttpError(404, '없는 주소입니다.');
 }
 
-const JOB_GAP_MS = 6 * 3600000; // 같은 일은 6시간에 한 번
+const JOB_GAP_MS = 3 * 3600000; // 같은 일은 3시간에 한 번(일이 7가지면 한 바퀴에 최소 70분)
 const PENDING_GAP_MS = 10 * 60000; // 재무 보고서가 남았으면 10분 뒤 이어서
 
 /**
  * 정기 작업(10분마다). 때가 된 일 하나만 한다: 앱 하나 새로 가져오기·재무 보고서·애드몹 가운데
- * 6시간 넘게 안 한 것 중 가장 오래된 것(재무 보고서가 남았으면 그것부터). 할 일이 없으면 오래된 기록만 정리한다.
+ * 3시간 넘게 안 한 것 중 가장 오래된 것(재무 보고서가 남았으면 그것부터). 할 일이 없으면 오래된 기록만 정리한다.
  * Cloudflare 무료 요금제는 한 번 실행에 바깥 요청과 DB 질의를 합쳐 50개까지라,
  * 앱 여러 개와 수입을 한꺼번에 받으면 넘쳐서 'Too many subrequests' 로 실패한다.
  */
@@ -1251,6 +1292,19 @@ export default {
         console.error(e);
         return json({ error: `서버 오류가 났습니다: ${e.message}` }, 500);
       }
+    }
+    // 앱 설치 파일(/dl/): 승인된 기기의 서명이나 관리자 로그인이 있어야 받는다
+    if (url.pathname.startsWith('/dl/')) {
+      try {
+        const ok = await appApi.canDownload(req, env, () => currentUser(req, env).catch(() => null));
+        if (!ok) return new Response('받을 수 없습니다.', { status: 403, headers: { 'Cache-Control': 'no-store' } });
+      } catch (e) {
+        return new Response(e.message || '받을 수 없습니다.', { status: e.status || 403, headers: { 'Cache-Control': 'no-store' } });
+      }
+      const res = await env.ASSETS.fetch(req);
+      const out = new Response(res.body, res);
+      out.headers.set('Cache-Control', 'no-store');
+      return out;
     }
     return env.ASSETS.fetch(req);
   },

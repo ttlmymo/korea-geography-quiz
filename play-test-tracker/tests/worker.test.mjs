@@ -797,7 +797,7 @@ test('지출 내역 줄: 이름과 금액을 따로 받고, 금액이 있는 줄
   }
 });
 
-test('정기 작업: 한 번에 일 하나만, 6시간 넘게 안 한 것 중 가장 오래된 것부터, 할 일이 없으면 정리만', async () => {
+test('정기 작업: 한 번에 일 하나만, 3시간 넘게 안 한 것 중 가장 오래된 것부터, 할 일이 없으면 정리만', async () => {
   const env = makeEnv();
   const owner = await twoApps(env); // 등록하면서 앱 둘·재무 보고서·애드몹을 이미 받았다
   const ago = (h) => new Date(Date.now() - h * 3600000).toISOString();
@@ -826,7 +826,13 @@ test('정기 작업: 한 번에 일 하나만, 6시간 넘게 안 한 것 중 �
   assert.deepEqual(await runDueJob(env), { job: 'app', pkg: A });
   assert.deepEqual(await runDueJob(env), { job: null }, '재무 보고서는 1시간 전이라 아직');
 
-  // 재무 보고서가 남았으면(다음에 이어서) 6시간을 기다리지 않고 10분 뒤에 이어 받는다
+  // 3시간 간격: 2시간 반 전은 아직, 3시간 반 전이면 다시
+  await env.DB.prepare("UPDATE play_cache SET fetched_at = ? WHERE package_name = ? AND kind != 'icon'").bind(ago(2.5), A).run();
+  assert.deepEqual(await runDueJob(env), { job: null }, '2시간 반 전은 아직');
+  await env.DB.prepare("UPDATE play_cache SET fetched_at = ? WHERE package_name = ? AND kind != 'icon'").bind(ago(3.5), A).run();
+  assert.deepEqual(await runDueJob(env), { job: 'app', pkg: A }, '3시간이 지나면 다시');
+
+  // 재무 보고서가 남았으면(다음에 이어서) 3시간을 기다리지 않고 10분 뒤에 이어 받는다
   await setMeta('revenue_pending', 3);
   await setMeta('revenue_tried_at', ago(0.05)); // 3분 전
   assert.deepEqual(await runDueJob(env), { job: null }, '10분은 지나야');

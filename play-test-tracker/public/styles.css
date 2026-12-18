@@ -406,3 +406,17 @@ a.set-row:hover .set-go, a.set-row:focus-visible .set-go { color: var(--brand); 
 /* 트랙 탭 비공개 테스트 칸의 다운로드 단추 */
 .dl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 12px 0 4px; }
 .dl-row .btn { text-decoration: none; }
+
+/* 테트라이더스 관리자앱 기기 목록(관리자 팀 화면) */
+.card h3 { font-size: 14px; margin: 14px 0 4px; color: var(--muted); }
+.pick.devices li { flex-wrap: wrap; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pick.devices li:last-child { border-bottom: 0; }
+.pick.devices .row { gap: 6px; }
+
+/* 테트라이더스 관리자앱 안: 글 고르기·복사·길게 눌러 메뉴 열기를 막는다(입력 칸은 그대로) */
+.in-app body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.in-app input, .in-app textarea, .in-app select { -webkit-user-select: text; user-select: text; }
+
+/* 앱 안 로그인 단추: 구글 로그인 단추(흰색 알약)와 같은 모양 */
+.gsi-like { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 260px; height: 40px; padding: 0 12px; border: 1px solid #dadce0; border-radius: 20px; background: #fff; color: #1f1f1f; font: 500 14px/1 system-ui, -apple-system, 'Noto Sans KR', sans-serif; cursor: pointer; }
+.gsi-like:disabled { opacity: .7; }

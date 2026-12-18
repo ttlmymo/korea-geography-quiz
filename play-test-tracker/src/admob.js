@@ -22,7 +22,7 @@ export function admobSecretProblem(env) {
   return bad.length ? `애드몹 비밀값 모양이 이상합니다(${bad.join(', ')}). 다시 넣어 주십시오.` : '';
 }
 
-/** 새로 고침 토큰으로 1시간짜리 접근 토큰을 받는다. 부를 때마다 새로 받는다(6시간마다 한 번이라 충분하다). */
+/** 새로 고침 토큰으로 1시간짜리 접근 토큰을 받는다. 부를 때마다 새로 받는다(3시간마다 한 번이라 충분하다). */
 export async function admobAccessToken(env, fetchImpl = fetch) {
   const problem = admobSecretProblem(env);
   if (problem) throw new Error(problem);

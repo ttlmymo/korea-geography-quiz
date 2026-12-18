@@ -2,3 +2,6 @@ node_modules/
 .wrangler/
 .dev.vars
 *.key.json
+
+# 앱 설치 파일(테트라이더스 관리자앱)은 공개 저장소에 올리지 않는다
+public/dl/

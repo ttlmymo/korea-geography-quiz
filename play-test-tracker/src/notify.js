@@ -4,6 +4,7 @@
 // - 처음 보는 자료(처음 받은 리뷰 목록·처음 계산한 수입 합계)는 기준으로만 삼고 알리지 않는다(배포하자마자 알림이 쏟아지지 않게).
 
 import { readVapid, sendPush } from './webpush.js';
+import { readFcm, sendFcm } from './fcm.js';
 import { closedTestProgress } from '../public/js/progress.js';
 
 export const PUSH_KINDS = ['start', 'closed', 'review', 'crash', 'revenue'];
@@ -103,10 +104,15 @@ export function combine(events) {
  */
 export async function deliver(env, events, { fetcher } = {}) {
   const out = { sent: 0, failed: 0, removed: 0 };
+  if (!events.length) return out;
   const vapid = readVapid(env);
-  if (!vapid || !events.length) return out;
-  const subs = (await env.DB.prepare('SELECT endpoint, email, p256dh, auth, kinds, fails FROM push_subs').all()).results;
-  if (!subs.length) return out;
+  const fcm = readFcm(env);
+  const subs = vapid ? (await env.DB.prepare('SELECT endpoint, email, p256dh, auth, kinds, fails FROM push_subs').all()).results : [];
+  // 테트라이더스 관리자앱 폰(승인된 것만)
+  const phones = fcm
+    ? (await env.DB.prepare("SELECT id, email, fcm_token, kinds FROM app_devices WHERE status = 'approved' AND fcm_token != ''").all()).results
+    : [];
+  if (!subs.length && !phones.length) return out;
   const pairs = async (table) =>
     new Set((await env.DB.prepare(`SELECT email, package_name FROM ${table}`).all()).results.map((r) => `${r.email}|${r.package_name}`));
   const viewers = await pairs('member_apps');
@@ -140,8 +146,48 @@ export async function deliver(env, events, { fetcher } = {}) {
       console.error('푸시 실패:', e.message);
     }
   }
+  for (const p of phones) {
+    const kinds = new Set(String(p.kinds || '').split(','));
+    const mine = events.filter((e) => kinds.has(e.kind) && may(p.email, e));
+    if (!mine.length) continue;
+    if (budget-- <= 0) break;
+    try {
+      const r = await sendFcm(fcm, p.fcm_token, combine(mine), { fetcher });
+      if (r.ok) out.sent++;
+      else if (r.gone) {
+        out.removed++;
+        stmts.push(env.DB.prepare("UPDATE app_devices SET fcm_token = '' WHERE id = ?").bind(p.id));
+      } else {
+        out.failed++;
+        console.error('앱 푸시 실패:', r.status);
+      }
+    } catch (e) {
+      out.failed++;
+      console.error('앱 푸시 실패:', e.message);
+    }
+  }
   if (stmts.length) await env.DB.batch(stmts);
   return out;
+}
+
+/**
+ * 관리자에게만 보내는 알림(새 기기 승인 요청, 비밀번호 잠김 등). 알림 종류 설정과 상관없이 관리자의 모든 기기로 보낸다.
+ */
+export async function notifyOwner(env, message, { fetcher } = {}) {
+  const vapid = readVapid(env);
+  if (!vapid) return 0;
+  const subs = (await env.DB.prepare('SELECT endpoint, email, p256dh, auth, fails FROM push_subs WHERE email = ?').bind(owner(env)).all()).results;
+  let sent = 0;
+  for (const s of subs.slice(0, 10)) {
+    try {
+      const r = await sendPush(s, message, { vapid, subject: pushSubject(env), fetcher });
+      if (r.ok) sent++;
+      else if (r.gone) await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(s.endpoint).run();
+    } catch (e) {
+      console.error('관리자 알림 실패:', e.message);
+    }
+  }
+  return sent;
 }
 
 // ───────── 정기 확인 ─────────

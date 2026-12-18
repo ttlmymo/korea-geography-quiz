@@ -14,6 +14,8 @@ const S = {
   detailError: '', // 앱 상세를 열지 못한 까닭(권한 없음 등)
   push: null, // 이 기기의 알림 상태(알림 화면에서 불러온다)
   team: null,
+  devices: null, // 테트라이더스 관리자앱 기기 목록(관리자 팀 화면)
+  appFile: null, // 앱 설치 파일 정보(/dl/version.json)
   playApps: null,
   newInvite: null,
   revenue: null, // 지금 보는 앱의 수입
@@ -114,14 +116,70 @@ function ask(text, okLabel = '확인') {
   });
 }
 
+// ───────── 테트라이더스 관리자앱 안에서 열렸을 때 ─────────
+// 앱이 우리 주소의 화면에만 PTTNative 를 넣어 준다. 서버 요청마다 앱이 폰 보안 칩의 기기 열쇠로 서명하고(쿠키 없음),
+// 잠김·승인 대기·폰 상태 문제 같은 답이 오면 앱이 자기 화면(비밀번호 등)으로 넘어간다.
+const NATIVE = window.PTTNative || null;
+const inApp = !!NATIVE;
+const nativeWait = new Map();
+let nativeSeq = 0;
+const toNative = (m) => NATIVE?.postMessage(JSON.stringify(m));
+if (NATIVE) {
+  NATIVE.onmessage = (ev) => {
+    let m;
+    try {
+      m = JSON.parse(ev.data);
+    } catch {
+      return;
+    }
+    if (m.type === 'sig' && nativeWait.has(m.id)) {
+      nativeWait.get(m.id)(m);
+      nativeWait.delete(m.id);
+      return;
+    }
+    // 앱이 로그인·등록을 하며 알려 주는 것
+    if (m.type === 'busy') S.busy = !!m.on;
+    if (m.type === 'flash') {
+      S.busy = false;
+      setFlash(m.text || '', m.tone || 'bad');
+    }
+    if (m.type === 'invite') {
+      S.busy = false;
+      S.pendingEmail = m.email || '';
+      if (m.text) setFlash(m.text, 'bad');
+    }
+    render();
+  };
+  document.documentElement.classList.add('in-app');
+  // 자료를 복사·잘라 내기·끌어 옮기기로 빼 가지 못하게 한다(입력 칸 안은 그대로)
+  const typing = (e) => e.target.closest?.('input, textarea, select');
+  for (const kind of ['copy', 'cut', 'dragstart', 'contextmenu']) document.addEventListener(kind, (e) => typing(e) || e.preventDefault());
+}
+// 이 답이 오면 앱이 화면을 넘겨받는다
+const APP_STOP = new Set(['LOCKED', 'PIN_NEEDED', 'PIN_LOCKED', 'DEVICE_PENDING', 'DEVICE_REVOKED', 'DEVICE_GONE', 'DEVICE_SIG', 'DEVICE_TIME', 'ENV']);
+
+async function nativeHeaders(method, pathQuery, bodyText) {
+  const id = ++nativeSeq;
+  const m = await new Promise((resolve, reject) => {
+    nativeWait.set(id, resolve);
+    setTimeout(() => nativeWait.delete(id) && reject(new Error('앱이 응답하지 않습니다. 앱을 닫았다가 다시 열어 주십시오.')), 10000);
+    toNative({ type: 'sign', id, method, path: pathQuery, body: bodyText }); // 본문 해시는 앱이 계산한다
+  });
+  if (m.flash) setFlash(m.flash, 'bad');
+  if (m.code === 'NO_DEVICE') return {}; // 아직 등록 전인 폰: 서명 없이 보낸다(로그인 화면만 보인다)
+  if (m.error) throw new Error(m.error);
+  return m.headers;
+}
+
 // ───────── 서버 부르기 ─────────
 async function api(path, { method = 'GET', body } = {}) {
-  const res = await fetch(`/api${path}`, {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined,
-    credentials: 'same-origin',
-  });
+  const text = body ? JSON.stringify(body) : undefined;
+  const headers = body ? { 'Content-Type': 'application/json' } : {};
+  if (inApp) {
+    const u = new URL(`/api${path}`, location.origin); // 서버가 보는 모양 그대로 서명한다
+    Object.assign(headers, await nativeHeaders(method, u.pathname + u.search, text || ''));
+  }
+  const res = await fetch(`/api${path}`, { method, headers, body: text, credentials: inApp ? 'omit' : 'same-origin' });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data.error || `요청이 실패했습니다 (${res.status}).`);
@@ -130,6 +188,7 @@ async function api(path, { method = 'GET', body } = {}) {
     if (res.status === 401 && data.code === 'LOGIN') {
       S.me = null;
     }
+    if (inApp && APP_STOP.has(data.code)) toNative({ type: 'stop', code: data.code, error: data.error || '' });
     throw err;
   }
   return data;
@@ -198,7 +257,9 @@ async function loadRoute() {
       S.revMonth = '';
     }
     if (r.name === 'app') prefetchRevenue(r.pkg); // 기다리지 않는다: 수입 탭은 받는 동안 '불러오는 중'
-    if (r.name === 'team' && S.me.role === 'owner') S.team = await api('/team');
+    if (r.name === 'team' && S.me.role === 'owner') {
+      [S.team, S.devices, S.appFile] = await Promise.all([api('/team'), api('/devices'), latestAppFile()]);
+    }
     // 받아 둔 것이 있으면 먼저 그리고 새로 받는다
     if (r.name === 'income') {
       render();
@@ -433,7 +494,21 @@ function viewNotReady() {
   </div>`;
 }
 
+// 구글 로그인 단추 모양(앱 안에서 씀). 구글 'G' 표시는 구글 로그인 단추 안내에 맞춘 것
+const G_MARK =
+  '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+
 function viewLogin() {
+  if (inApp) {
+    return `<div class="login-stage">
+    <h1 class="sr-only">테스트 현황판</h1>
+    <span class="ll ll-icon" aria-hidden="true"></span>
+    <span class="ll ll-word" aria-hidden="true"></span>
+    <img class="ll ll-photo" src="/img/login-moto.webp" alt="" width="1279" height="768" decoding="async">
+    <div class="ll ll-gbtn"><button type="button" class="gsi-like" data-act="app-login" ${S.busy ? 'disabled' : ''}>${G_MARK}<span>${S.busy ? '로그인하는 중…' : 'Google 계정으로 로그인'}</span></button></div>
+    <div class="ll ll-below">${flashBar()}</div>
+  </div>`;
+  }
   const dev = S.config?.devLogin
     ? `<div class="dev">
         <p class="hint">시험용 로그인입니다. 배포한 서버에서는 보이지 않습니다.</p>
@@ -988,7 +1063,7 @@ function tabRevenue(d) {
   const adStatus =
     ad.configured && (adApp || ad.error)
       ? `<div class="subnote">
-          <small class="muted">${ad.syncedAt ? `애드몹 ${fmtTime(ad.syncedAt)}에 확인 · 6시간마다 새로 받습니다` : '아직 애드몹 수입을 가져오지 않았습니다'}</small>
+          <small class="muted">${ad.syncedAt ? `애드몹 ${fmtTime(ad.syncedAt)}에 확인 · 3시간마다 새로 받습니다` : '아직 애드몹 수입을 가져오지 않았습니다'}</small>
           ${owner && !st.configured ? `<button class="btn small" data-act="revenue-sync" ${S.busy ? 'disabled' : ''}>가져오기</button>` : ''}
         </div>
         ${ad.error ? `<div class="flash bad small">애드몹 수입을 가져오지 못했습니다: ${esc(ad.error)}</div>` : ''}`
@@ -1186,7 +1261,62 @@ function viewTeam() {
       <h2>만든 초대 코드</h2>
       ${invites ? `<ul class="pick">${invites}</ul>` : '<p class="empty">아직 없습니다.</p>'}
     </section>
+    ${devicesCard()}
   </main>`;
+}
+
+/** 앱 설치 파일 정보. 아직 올린 파일이 없으면 null */
+async function latestAppFile() {
+  try {
+    const res = await fetch('/dl/version.json', { credentials: 'same-origin', cache: 'no-store' });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+// 관리자 팀 화면: 테트라이더스 관리자앱 기기(승인·끊기·지우기)와 비밀번호 잠금 풀기
+const DEVICE_STATUS = { approved: ['승인', 'ok'], pending: ['승인 대기', 'info'], revoked: ['끊김', 'muted'] };
+function devicesCard() {
+  const d = S.devices;
+  if (!d) return '';
+  const dis = S.busy ? 'disabled' : '';
+  const f = S.appFile;
+  const file = f?.file
+    ? `<p>설치 파일 <b>${esc(f.versionName || String(f.versionCode))}</b> · <a href="/dl/${encodeURIComponent(f.file)}" download>받기</a></p>
+       <p class="hint">받은 파일을 팀원에게 메시지로 보내 설치하게 해 주십시오. 그다음 판부터는 앱이 스스로 업데이트합니다.</p>`
+    : '<p class="hint">아직 올린 설치 파일이 없습니다.</p>';
+  const when = (iso) => (iso ? fmtTime(iso) : '-');
+  const rows = d.devices
+    .map((x) => {
+      const [label, tone] = DEVICE_STATUS[x.status] || [x.status, 'muted'];
+      const acts = [
+        x.status === 'pending' ? `<button class="btn small primary" data-act="device-approve" data-id="${x.id}" ${dis}>승인</button>` : '',
+        x.status === 'approved' ? `<button class="btn small" data-act="device-revoke" data-id="${x.id}" ${dis}>끊기</button>` : '',
+        x.status !== 'approved' ? `<button class="btn small ghost" data-act="device-delete" data-id="${x.id}" ${dis}>지우기</button>` : '',
+      ].join('');
+      return `<li class="device-row"><span><span class="code-line"><b>${esc(x.email)}</b> <span class="chip ${tone}">${label}</span></span>
+        <small>${esc(x.model || '안드로이드 폰')}${x.os ? ` · 안드로이드 ${esc(x.os)}` : ''}${x.appVersion ? ` · 앱 ${esc(x.appVersion)}` : ''}${x.security ? ` · 열쇠 ${esc(x.security)}` : ''}</small>
+        <small>등록 ${when(x.createdAt)} · 마지막 접속 ${when(x.seenAt)}${x.country ? ` (${esc(x.country)})` : ''}${x.push ? '' : ' · 알림 꺼짐'}</small></span>
+        <span class="row">${acts}</span></li>`;
+    })
+    .join('');
+  const locked = Object.entries(d.pins || {}).filter(([, p]) => p.locked);
+  const pins = locked.length
+    ? `<h3>비밀번호 잠김</h3><ul class="pick">${locked
+        .map(([email]) => `<li><span><b>${esc(email)}</b><small>비밀번호를 5번 틀렸습니다.</small></span><button class="btn small" data-act="pin-reset" data-email="${esc(email)}" ${dis}>잠금 풀기</button></li>`)
+        .join('')}</ul><p class="hint">잠금을 풀면 그 사람은 비밀번호를 새로 정합니다.</p>`
+    : '';
+  return `<section class="card">
+      <h2>테트라이더스 관리자앱</h2>
+      ${file}
+      <p>팀원 웹 접속: <b>${d.webClosed ? `닫힘 (${fmtTime(d.webClosedAt)})` : '열림'}</b></p>
+      ${d.webClosed ? '' : '<p class="hint">팀원이 모두 앱으로 한 번씩 들어오면 팀원의 웹 접속은 저절로 닫힙니다. 관리자 웹은 그대로입니다.</p>'}
+      ${pins}
+      <h3>기기</h3>
+      ${rows ? `<ul class="pick devices">${rows}</ul>` : '<p class="empty">아직 등록한 폰이 없습니다.</p>'}
+      <p class="hint">한 사람에 폰 1대입니다. 처음 설치한 폰은 바로 승인되고, 다른 폰에서 들어오면 여기서 승인해야 열립니다(승인하면 앞 폰은 끊깁니다).</p>
+    </section>`;
 }
 
 /** 팀원 권한 창: 앱마다 보기·수입을 켜고 끈다. 바꾸면 바로 저장된다. 보기를 끈 앱은 수입도 켤 수 없다 */
@@ -1249,7 +1379,7 @@ function viewMe() {
     <section class="card">
       <h2>로그인한 계정</h2>
       <p><b>${esc(S.me.email)}</b></p>
-      <button class="btn" data-act="logout">로그아웃</button>
+      ${inApp ? '<button class="btn" data-act="app-lock">지금 잠그기</button><p class="hint">잠그면 다시 열 때 비밀번호를 넣어야 합니다. 5분 넘게 앱을 쓰지 않아도 잠깁니다.</p>' : '<button class="btn" data-act="logout">로그아웃</button>'}
     </section>
   </main>`;
 }
@@ -1260,7 +1390,7 @@ const PUSH_KINDS = [
   ['closed', '비공개 테스트 끝', '14일을 채워 프로덕션 액세스를 신청할 수 있게 되면'],
   ['review', '새 리뷰', 'Play 에 새 리뷰가 올라오면'],
   ['crash', '비정상 종료', '새로 받은 안정성 자료에 비정상 종료가 있으면'],
-  ['revenue', '새 수입', '인앱 결제 매출이나 광고 수입이 늘면(수입을 볼 수 있는 앱만)'],
+  ['revenue', '새 수입', '인앱 결제 매출이나 광고 수입이 늘면'],
 ];
 const pushSupported = () => !window.PTT_TRIAL && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const b64urlBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0));
@@ -1283,6 +1413,11 @@ function sameKey(sub, key) {
 }
 
 async function loadPush() {
+  if (inApp) {
+    const r = await api('/app/push');
+    S.push = { app: true, kinds: r.kinds, endpoint: 'app' };
+    return;
+  }
   const p = { supported: pushSupported(), ios: /iPhone|iPad|iPod/.test(navigator.userAgent), permission: 'default', ready: false, publicKey: '', endpoint: '', kinds: [] };
   if (p.supported) {
     p.permission = Notification.permission;
@@ -1320,6 +1455,10 @@ function viewAlerts() {
   const dis = S.busy ? 'disabled' : '';
   let body;
   if (!p) body = '<p class="muted">불러오는 중…</p>';
+  else if (p.app)
+    body = `<p>이 폰으로 알림을 받습니다.</p>
+      <div class="row"><button class="btn" data-act="push-test" ${dis}>시험 알림 보내기</button></div>
+      <p class="hint">알림이 오지 않으면 폰 설정 → 애플리케이션 → 테트라이더스 관리자앱 → 알림을 켜 주십시오.</p>`;
   else if (!p.supported)
     body = `<p>이 브라우저에서는 알림을 받을 수 없습니다.</p>${
       p.ios ? '<p class="hint">아이폰은 사파리에서 공유 → \'홈 화면에 추가\'로 현황판을 깐 뒤, 홈 화면의 현황판에서 알림을 켜 주십시오(iOS 16.4 이상).</p>' : ''
@@ -1340,7 +1479,7 @@ function viewAlerts() {
               `<label class="alert-kind"><input type="checkbox" data-change="push-kind" value="${k}" ${p.kinds.includes(k) ? 'checked' : ''} ${dis}><span><b>${label}</b><small class="muted">${desc}</small></span></label>`,
           )
           .join('')}</div>
-        <p class="hint">리뷰·비정상 종료·수입은 Play 자료를 6시간마다 새로 받을 때 알립니다. 인앱 결제 매출은 Play 보고서가 하루쯤 늦게 올라옵니다.</p>
+        <p class="hint">리뷰·비정상 종료·수입은 Play 자료를 3시간마다 새로 받을 때 알립니다. 인앱 결제 매출은 Play 보고서가 하루쯤 늦게 올라옵니다.</p>
       </section>`
     : '';
   return `${header('알림', { back: '#/settings' })}${flashBar()}
@@ -1452,11 +1591,47 @@ $root.addEventListener('click', (ev) => {
         });
       })(),
     'other-account': () => {
+      if (inApp) toNative({ type: 'other' });
       S.pendingEmail = '';
       S.credential = null;
       S.devEmail = '';
       render();
     },
+    'app-lock': () => toNative({ type: 'lock' }),
+    'app-login': () => {
+      S.flash = null;
+      S.busy = true;
+      render();
+      toNative({ type: 'login' });
+    },
+    'device-approve': () =>
+      (async () => {
+        if (!(await ask('이 폰을 승인하시겠습니까? 같은 사람의 다른 폰은 끊깁니다.', '승인'))) return;
+        await run(async () => {
+          S.devices = await api(`/devices/${el.dataset.id}/approve`, { method: 'POST' });
+          setFlash('승인했습니다.', 'ok');
+        });
+      })(),
+    'device-revoke': () =>
+      (async () => {
+        if (!(await ask('이 폰의 접속을 끊으시겠습니까? 다시 쓰려면 그 사람이 앱을 다시 등록하고 관리자가 승인해야 합니다.', '끊기'))) return;
+        await run(async () => {
+          S.devices = await api(`/devices/${el.dataset.id}/revoke`, { method: 'POST' });
+          setFlash('끊었습니다.', 'ok');
+        });
+      })(),
+    'device-delete': () =>
+      run(async () => {
+        S.devices = await api(`/devices/${el.dataset.id}`, { method: 'DELETE' });
+      }),
+    'pin-reset': () =>
+      (async () => {
+        if (!(await ask(`${el.dataset.email} 님의 비밀번호 잠금을 푸시겠습니까? 그 사람은 비밀번호를 새로 정합니다.`, '잠금 풀기'))) return;
+        await run(async () => {
+          S.devices = await api('/pins/reset', { method: 'POST', body: { email: el.dataset.email } });
+          setFlash('잠금을 풀었습니다.', 'ok');
+        });
+      })(),
     logout: () =>
       run(async () => {
         await pushOffQuietly();
@@ -1541,7 +1716,8 @@ $root.addEventListener('click', (ev) => {
     'push-test': () =>
       run(async () => {
         try {
-          await api('/push/test', { method: 'POST', body: { endpoint: S.push.endpoint } });
+          if (S.push.app) await api('/app/push/test', { method: 'POST', body: {} });
+          else await api('/push/test', { method: 'POST', body: { endpoint: S.push.endpoint } });
         } catch (e) {
           if (e.status === 404 || e.status === 410) S.push.endpoint = ''; // 서버에 없는 구독이면 다시 켜게
           throw e;
@@ -1577,7 +1753,9 @@ $root.addEventListener('change', (ev) => {
     const kinds = [...$root.querySelectorAll('[data-change="push-kind"]:checked')].map((x) => x.value);
     if (!S.me.canViewRevenue && S.push.kinds.includes('revenue')) kinds.push('revenue'); // 수입 칸이 안 보이는 사람은 그 값을 그대로 둔다
     run(async () => {
-      const r = await api('/push/kinds', { method: 'POST', body: { endpoint: S.push.endpoint, kinds } });
+      const r = S.push.app
+        ? await api('/app/push/kinds', { method: 'POST', body: { kinds } })
+        : await api('/push/kinds', { method: 'POST', body: { endpoint: S.push.endpoint, kinds } });
       S.push.kinds = r.kinds;
     });
     return;
@@ -1679,6 +1857,12 @@ $root.addEventListener('submit', (ev) => {
         setFlash('답글을 보냈습니다.', 'ok');
       });
     })();
+  if (kind === 'join' && inApp) {
+    S.flash = null;
+    S.busy = true;
+    render();
+    return toNative({ type: 'join', code: f.code });
+  }
   if (kind === 'join')
     return run(async () => {
       try {
@@ -1893,6 +2077,6 @@ document.addEventListener('keydown', (e) => {
   });
 })();
 
-if ('serviceWorker' in navigator && !window.PTT_TRIAL) {
+if ('serviceWorker' in navigator && !window.PTT_TRIAL && !inApp) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
