@@ -1556,10 +1556,18 @@ $root.addEventListener('submit', (ev) => {
     });
 });
 
+// 화면을 옮기면 맨 위에서 보여 준다(앞 화면에서 내린 만큼 내려간 채로 열리지 않게).
+// 홈으로 돌아올 때만 홈에서 내려 두었던 자리로 돌려놓는다. 브라우저가 스스로 되돌리는 것은 끈다.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+let homeScrollY = 0;
 window.addEventListener('hashchange', () => {
   S.flash = null;
   S.permFor = null;
-  loadRoute();
+  if (lastRoute?.name === 'home') homeScrollY = window.scrollY;
+  const toHome = route().name === 'home';
+  if (!toHome) window.scrollTo(0, 0);
+  loadRoute(); // 홈은 받아 둔 목록으로 여기서 바로 그린다
+  if (toHome) window.scrollTo(0, homeScrollY);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && S.permFor && !document.querySelector('.modal-box[role="alertdialog"]')) closePerm(); // 확인 창이 떠 있으면 그 창이 먼저 닫힌다
