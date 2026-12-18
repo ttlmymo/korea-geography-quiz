@@ -854,7 +854,7 @@ function tabTracks(d) {
         const closed = TRACK_ORDER(t.track) === 1 || TRACK_ORDER(t.track) === 2;
         const store = `https://play.google.com/store/apps/details?id=${encodeURIComponent(d.app.packageName)}`;
         const download = closed && rels
-          ? `<div class="dl-row"><a class="btn primary" href="${esc(store)}" target="_blank" rel="noopener">Play 스토어에서 받기</a><small class="muted dl-url">${esc(store)}</small></div>
+          ? `<div class="dl-row"><a class="btn primary" href="${esc(store)}" target="_blank" rel="noopener">Play 스토어에서 받기</a></div>
             <p class="hint">비공개 테스터로 등록된 구글 계정으로 열어야 받을 수 있습니다.</p>`
           : '';
         return `<section class="card"><h2>${esc(trackLabel(t.track))}</h2>${rels ? `<ul class="releases">${rels}</ul>` : '<p class="empty">출시 없음</p>'}${download}${groups}</section>`;
