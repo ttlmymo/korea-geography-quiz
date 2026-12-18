@@ -396,6 +396,12 @@ main.wrap.swipe-in-left { animation: swipe-in-left .2s ease-out; }
 .set-row:last-child { border-bottom: 0; }
 a.set-row:hover .set-go, a.set-row:focus-visible .set-go { color: var(--brand); }
 .set-go { color: var(--muted); font-size: 22px; line-height: 1; }
+.alert-kinds { display: grid; margin: 4px 0 10px; }
+.alert-kind { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.alert-kind:last-child { border-bottom: 0; }
+.alert-kind input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--brand); }
+.alert-kind span { display: grid; gap: 2px; }
+.alert-kind small { font-size: 13px; }
 
 /* 트랙 탭 비공개 테스트 칸의 다운로드 단추 */
 .dl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 12px 0 4px; }

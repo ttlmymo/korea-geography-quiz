@@ -49,7 +49,6 @@ export function makeDemoWorkspace(today = playTodayStr()) {
             { track: 'production', releases: [] },
             {
               track: 'alpha',
-              googleGroups: ['demoapp-testers@googlegroups.com'],
               releases: [
                 { name: '1.0.3 (5)', versionCodes: ['5'], status: 'completed', releaseNotes: [{ language: 'ko-KR', text: '다크 모드 글자 색을 고쳤어요.' }] },
                 { name: '1.0.4 (6)', versionCodes: ['6'], status: 'draft', releaseNotes: [{ language: 'ko-KR', text: '힌트 기능을 넣었어요.' }] },
@@ -57,7 +56,6 @@ export function makeDemoWorkspace(today = playTodayStr()) {
             },
             {
               track: 'internal',
-              googleGroups: [],
               releases: [{ name: '1.0.4 (6)', versionCodes: ['6'], status: 'completed', releaseNotes: [] }],
             },
           ],
@@ -85,7 +83,7 @@ export function makeDemoWorkspace(today = playTodayStr()) {
         tracks: {
           data: [
             { track: 'production', releases: [{ name: '1.0.0 (3)', versionCodes: ['3'], status: 'completed', releaseNotes: [] }] },
-            { track: 'alpha', googleGroups: [], releases: [{ name: '0.9.0 (1)', versionCodes: ['1'], status: 'completed', releaseNotes: [] }] },
+            { track: 'alpha', releases: [{ name: '0.9.0 (1)', versionCodes: ['1'], status: 'completed', releaseNotes: [] }] },
           ],
         },
         reviews: { data: [] },

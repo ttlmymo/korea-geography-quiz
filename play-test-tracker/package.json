@@ -14,7 +14,8 @@
     "db:admob": "wrangler d1 execute play-test-tracker --remote --file=admob-tables.sql",
     "db:content-rating": "wrangler d1 execute play-test-tracker --remote --file=content-rating-upgrade.sql",
     "db:expenses": "wrangler d1 execute play-test-tracker --remote --file=expenses-upgrade.sql",
-    "db:member-revenue": "wrangler d1 execute play-test-tracker --remote --file=member-revenue-upgrade.sql"
+    "db:member-revenue": "wrangler d1 execute play-test-tracker --remote --file=member-revenue-upgrade.sql",
+    "db:push": "wrangler d1 execute play-test-tracker --remote --file=push-upgrade.sql"
   },
   "devDependencies": {
     "wrangler": "4.173.1"

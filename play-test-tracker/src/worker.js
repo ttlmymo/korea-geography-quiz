@@ -11,6 +11,8 @@ import { makeDemoWorkspace, demoRevenueSource, demoAdmobSource, demoIcon } from 
 import { admobConfigured, admobAccessToken, admobSource, syncAdmob } from './admob.js';
 import { gcsSource, syncRevenue, revenueForApp, revenueSummary, getMeta, setMeta } from './revenue.js';
 import { summarizeTracks, compareTesters } from '../public/js/progress.js';
+import { readVapid, sendPush, pushEndpointOk, b64urlBytes } from './webpush.js';
+import { PUSH_KINDS, pushSubject, deliver, reviewEvents, crashEvents, closedTestCheck, salesCheck, admobCheck } from './notify.js';
 
 const COOKIE = 'ptt_session';
 const SESSION_DAYS = 30;
@@ -21,6 +23,7 @@ const ICON_TTL_MS = 7 * 86400000; // 앱 아이콘은 자주 안 바뀌니 7일�
 const REPLY_MAX = 350; // Play 리뷰 답글 글자 수 한도
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 헷갈리는 0·O·1·I 빼고 32자
 const KINDS = ['tracks', 'reviews', 'vitals'];
+const PUSH_MAX_DEVICES = 10; // 한 사람이 알림 받을 기기 수 한도
 
 export class HttpError extends Error {
   constructor(status, message, extra = {}) {
@@ -457,7 +460,24 @@ export async function refreshApp(env, pkg, { force = false } = {}) {
       .run();
   }
   await ensureIcon(env, pkg, old).catch((e) => console.error('아이콘 저장 실패:', e.message));
+  // 새 리뷰·비정상 종료가 있으면 알린다(처음 받은 자료는 기준으로만 삼는다)
+  await notifyFound(env, async () => {
+    const found = [...reviewEvents({ pkg }, old.reviews?.data, result.reviews.data), ...crashEvents({ pkg }, old.vitals?.data, result.vitals.data)];
+    if (!found.length) return [];
+    const name = (await env.DB.prepare('SELECT display_name FROM apps WHERE package_name = ?').bind(pkg).first())?.display_name || pkg;
+    return found.map((e) => ({ ...e, app: name }));
+  });
   return { throttled: false };
+}
+
+/** 새로 생긴 일을 찾아 알린다. 찾기·보내기가 실패해도 본래 일(자료 받기)은 멈추지 않는다 */
+async function notifyFound(env, find) {
+  try {
+    const events = await find();
+    if (events.length) await deliver(env, events);
+  } catch (e) {
+    console.error('알림 실패:', e.message);
+  }
 }
 
 function playSummary(cache) {
@@ -784,6 +804,7 @@ export async function runRevenueSync(env) {
     await setMeta(env.DB, 'revenue_synced_at', nowIso());
     await setMeta(env.DB, 'revenue_error', '');
     await setMeta(env.DB, 'revenue_pending', r.pending);
+    if (!r.pending) await notifyFound(env, () => salesCheck(env)); // 보고서를 다 읽었으면 새 매출을 알린다
     return r;
   } catch (e) {
     await setMeta(env.DB, 'revenue_error', e.message);
@@ -800,6 +821,7 @@ export async function runAdmobSync(env) {
     const r = await syncAdmob(env.DB, source);
     await setMeta(env.DB, 'admob_synced_at', nowIso());
     await setMeta(env.DB, 'admob_error', '');
+    await notifyFound(env, () => admobCheck(env, todayKst()));
     return r;
   } catch (e) {
     await setMeta(env.DB, 'admob_error', e.message);
@@ -820,6 +842,71 @@ async function revenueStatus(env) {
       error: (await getMeta(env.DB, 'admob_error')) || '',
     },
   };
+}
+
+// ───────── 푸시 알림(기기마다 켜고 끈다) ─────────
+function cleanKinds(list) {
+  if (!Array.isArray(list)) throw new HttpError(400, '알림 종류는 배열로 보내 주십시오.');
+  return PUSH_KINDS.filter((k) => list.includes(k));
+}
+
+function keyLength(s) {
+  try {
+    return b64urlBytes(s).length;
+  } catch {
+    return 0;
+  }
+}
+
+async function handlePush(req, env, me, path, method) {
+  const vapid = readVapid(env);
+  if (path === '/push/config' && method === 'GET') return json({ ready: !!vapid, publicKey: vapid?.publicKey || '', kinds: PUSH_KINDS });
+  if (method !== 'POST') throw new HttpError(404, '없는 주소입니다.');
+  if (!vapid) throw new HttpError(503, '알림 기능이 아직 준비되지 않았습니다. 관리자에게 알려 주십시오.');
+  const body = await readJson(req);
+  const endpoint = str(body.endpoint ?? body.subscription?.endpoint, 1000);
+  if (!pushEndpointOk(endpoint)) throw new HttpError(400, '알림 받을 기기 주소가 올바르지 않습니다.');
+  const kinds = body.kinds === undefined ? null : cleanKinds(body.kinds);
+  const mine = await env.DB.prepare('SELECT endpoint, p256dh, auth, kinds FROM push_subs WHERE endpoint = ? AND email = ?').bind(endpoint, me.email).first();
+
+  if (path === '/push/device') return json({ subscribed: !!mine, kinds: mine ? splitList(mine.kinds) : [] });
+  if (path === '/push/subscribe') {
+    const p256dh = str(body.subscription?.keys?.p256dh, 200);
+    const auth = str(body.subscription?.keys?.auth, 100);
+    if (keyLength(p256dh) !== 65 || keyLength(auth) !== 16) throw new HttpError(400, '기기 키 모양이 올바르지 않습니다.');
+    const list = kinds || (mine ? splitList(mine.kinds) : PUSH_KINDS);
+    await env.DB.prepare(
+      'INSERT INTO push_subs (endpoint, email, p256dh, auth, kinds, created_at) VALUES (?, ?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(endpoint) DO UPDATE SET email = excluded.email, p256dh = excluded.p256dh, auth = excluded.auth, kinds = excluded.kinds, fails = 0',
+    )
+      .bind(endpoint, me.email, p256dh, auth, list.join(','), nowIso())
+      .run();
+    // 한 사람이 기기 10개까지: 넘으면 오래된 기기부터 지운다
+    await env.DB.prepare('DELETE FROM push_subs WHERE email = ? AND endpoint NOT IN (SELECT endpoint FROM push_subs WHERE email = ? ORDER BY created_at DESC LIMIT ?)')
+      .bind(me.email, me.email, PUSH_MAX_DEVICES)
+      .run();
+    return json({ subscribed: true, kinds: list });
+  }
+  if (path === '/push/unsubscribe') {
+    await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ? AND email = ?').bind(endpoint, me.email).run();
+    return json({ subscribed: false, kinds: [] });
+  }
+  if (!mine) throw new HttpError(404, '이 기기는 알림을 받고 있지 않습니다. 알림을 다시 켜 주십시오.');
+  if (path === '/push/kinds') {
+    if (!kinds) throw new HttpError(400, '받을 알림 종류를 보내 주십시오.');
+    await env.DB.prepare('UPDATE push_subs SET kinds = ? WHERE endpoint = ?').bind(kinds.join(','), endpoint).run();
+    return json({ subscribed: true, kinds });
+  }
+  if (path === '/push/test') {
+    const r = await sendPush(mine, { title: '테스트 현황판', body: '시험 알림입니다. 이 기기로 알림이 잘 옵니다.', url: '/#/alerts' }, { vapid, subject: pushSubject(env) });
+    if (r.gone) {
+      await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(endpoint).run();
+      throw new HttpError(410, '이 기기의 알림 구독이 끊겨 있습니다. 알림을 다시 켜 주십시오.');
+    }
+    if (!r.ok) throw new HttpError(502, `푸시 서버가 알림을 받지 않았습니다(${r.status}).`);
+    return json({ ok: true });
+  }
+  throw new HttpError(404, '없는 주소입니다.');
 }
 
 // ───────── 길 찾기 ─────────
@@ -850,6 +937,7 @@ async function handleApi(req, env) {
   if (!me) throw new HttpError(401, '로그인이 필요합니다.', { code: 'LOGIN' });
 
   if (path === '/me' && method === 'GET') return json({ me: meView(me, env) });
+  if (path.startsWith('/push/')) return handlePush(req, env, me, path, method);
 
   // 팀(주인만)
   if (path === '/team' && method === 'GET') {
@@ -891,6 +979,7 @@ async function handleApi(req, env) {
     await env.DB.prepare('DELETE FROM member_apps WHERE email = ?').bind(email).run();
     await env.DB.prepare('DELETE FROM member_revenue WHERE email = ?').bind(email).run();
     await env.DB.prepare('DELETE FROM sessions WHERE email = ?').bind(email).run();
+    await env.DB.prepare('DELETE FROM push_subs WHERE email = ?').bind(email).run();
     return json(await getTeam(env));
   }
 
@@ -1120,6 +1209,7 @@ const PENDING_GAP_MS = 10 * 60000; // 재무 보고서가 남았으면 10분 뒤
  */
 export async function runDueJob(env, now = Date.now()) {
   const time = (v) => Date.parse(v || 0) || 0;
+  await notifyFound(env, () => closedTestCheck(env, now)); // 비공개 테스트 14일을 채운 앱이 있으면 알린다(10분마다 확인)
   const apps = (
     await env.DB.prepare(
       "SELECT a.package_name AS pkg, MAX(c.fetched_at) AS at FROM apps a LEFT JOIN play_cache c ON c.package_name = a.package_name AND c.kind != 'icon' GROUP BY a.package_name",

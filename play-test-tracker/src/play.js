@@ -69,19 +69,7 @@ export async function getTracks(token, pkg) {
   const eb = `${base}/${enc(edit.id)}`;
   try {
     const r = await call(token, `${eb}/tracks`);
-    const tracks = r.tracks || [];
-    await Promise.all(
-      tracks.map(async (t) => {
-        if (t.track === 'production') return;
-        try {
-          const tt = await call(token, `${eb}/testers/${enc(t.track)}`);
-          t.googleGroups = tt.googleGroups || [];
-        } catch {
-          t.googleGroups = null; // 테스터 정보를 줄 수 없는 트랙
-        }
-      }),
-    );
-    return tracks;
+    return r.tracks || [];
   } finally {
     call(token, eb, { method: 'DELETE' }).catch(() => {});
   }

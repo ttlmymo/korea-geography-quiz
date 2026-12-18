@@ -12,6 +12,7 @@ const S = {
   apps: null,
   detail: null,
   detailError: '', // 앱 상세를 열지 못한 까닭(권한 없음 등)
+  push: null, // 이 기기의 알림 상태(알림 화면에서 불러온다)
   team: null,
   playApps: null,
   newInvite: null,
@@ -158,6 +159,7 @@ function route() {
   if ((parts[0] === 'income' || parts[0] === 'spend') && S.me?.canViewRevenue) return { name: parts[0] };
   if (parts[0] === 'me') return { name: 'me' };
   if (parts[0] === 'settings') return { name: 'settings' };
+  if (parts[0] === 'alerts') return { name: 'alerts' };
   return { name: 'home' };
 }
 let lastRoute = null;
@@ -206,6 +208,10 @@ async function loadRoute() {
     if (r.name === 'spend') {
       render();
       S.expenses = await api('/expenses');
+    }
+    if (r.name === 'alerts') {
+      render();
+      await loadPush();
     }
   } catch (e) {
     setFlash(e.message, 'bad');
@@ -781,7 +787,7 @@ function summaryRevenue(d) {
 function tabSummary(d) {
   const tracks = (d.play.tracks?.data || [])
     .slice()
-    .sort((a, b) => TRACK_ORDER(a.track) - TRACK_ORDER(b.track))
+    .sort((a, b) => TRACK_ORDER(b.track) - TRACK_ORDER(a.track)) // 프로덕션이 맨 위, 내부 테스트가 맨 아래
     .map((t) => {
       const rel = t.releases?.[t.releases.length - 1];
       return `<li><span>${esc(trackLabel(t.track))}</span>${rel ? `<b>${esc(rel.name || rel.versionCodes?.join(', '))}</b> ${statusChip(rel.status, rel.userFraction)}` : '<span class="muted">출시 없음</span>'}</li>`;
@@ -825,7 +831,7 @@ function tabSummary(d) {
 }
 
 function tabTracks(d) {
-  const tracks = (d.play.tracks?.data || []).slice().sort((a, b) => TRACK_ORDER(a.track) - TRACK_ORDER(b.track));
+  const tracks = (d.play.tracks?.data || []).slice().sort((a, b) => TRACK_ORDER(b.track) - TRACK_ORDER(a.track)); // 프로덕션이 맨 위, 내부 테스트가 맨 아래
   if (!tracks.length) return `${playError(d.play, 'tracks')}<p class="empty">트랙 정보가 아직 없습니다. '새로 가져오기'를 눌러 보십시오.</p>`;
   return (
     playError(d.play, 'tracks') +
@@ -844,20 +850,12 @@ function tabTracks(d) {
             </li>`;
           })
           .join('');
-        const groups =
-          t.googleGroups === undefined || t.track === 'production'
-            ? ''
-            : t.googleGroups === null
-              ? '<p class="hint">이 트랙의 테스터 목록은 API 로 볼 수 없습니다.</p>'
-              : `<p class="hint">테스터 그룹: ${t.googleGroups.length ? t.googleGroups.map(esc).join(', ') : '없음(이메일 목록으로 관리하면 API 에 보이지 않습니다)'}</p>`;
-        // 비공개 테스트(직접 만든 비공개 트랙 포함)에는 테스터가 눌러서 받는 Play 스토어 주소
-        const closed = TRACK_ORDER(t.track) === 1 || TRACK_ORDER(t.track) === 2;
+        // 출시가 있는 트랙마다 Play 스토어 받기 단추(받는 판은 그 계정이 들어 있는 트랙을 Play 가 고른다)
         const store = `https://play.google.com/store/apps/details?id=${encodeURIComponent(d.app.packageName)}`;
-        const download = closed && rels
-          ? `<div class="dl-row"><a class="btn primary" href="${esc(store)}" target="_blank" rel="noopener">Play 스토어에서 받기</a></div>
-            <p class="hint">비공개 테스터로 등록된 구글 계정으로 열어야 받을 수 있습니다.</p>`
+        const download = rels
+          ? `<div class="dl-row"><a class="btn primary" href="${esc(store)}" target="_blank" rel="noopener">Play 스토어에서 받기</a></div>`
           : '';
-        return `<section class="card"><h2>${esc(trackLabel(t.track))}</h2>${rels ? `<ul class="releases">${rels}</ul>` : '<p class="empty">출시 없음</p>'}${download}${groups}</section>`;
+        return `<section class="card"><h2>${esc(trackLabel(t.track))}</h2>${rels ? `<ul class="releases">${rels}</ul>` : '<p class="empty">출시 없음</p>'}${download}</section>`;
       })
       .join('') +
     '<p class="hint">검토 중·거부됨 같은 심사 상태는 API 가 알려 주지 않아서 Play Console 에서 확인해야 합니다.</p>'
@@ -1239,6 +1237,7 @@ function viewSettings() {
     <section class="card set-list">
       ${owner ? go('team', '팀') : ''}
       ${go('me', '내 계정')}
+      ${go('alerts', '알림')}
       <div class="set-row"><span>어두운 화면</span>${themeToggle()}</div>
     </section>
   </main>`;
@@ -1255,6 +1254,105 @@ function viewMe() {
   </main>`;
 }
 
+// ───────── 푸시 알림(기기마다 켜고 끈다) ─────────
+const PUSH_KINDS = [
+  ['start', '비공개 테스트 시작', '테스터가 다 모여 14일 세기가 시작되면'],
+  ['closed', '비공개 테스트 끝', '14일을 채워 프로덕션 액세스를 신청할 수 있게 되면'],
+  ['review', '새 리뷰', 'Play 에 새 리뷰가 올라오면'],
+  ['crash', '비정상 종료', '새로 받은 안정성 자료에 비정상 종료가 있으면'],
+  ['revenue', '새 수입', '인앱 결제 매출이나 광고 수입이 늘면(수입을 볼 수 있는 앱만)'],
+];
+const pushSupported = () => !window.PTT_TRIAL && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64urlBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0));
+
+/** 서비스 워커가 준비될 때까지(5초까지만) 기다린다 */
+function pushReg() {
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise((_, no) => setTimeout(() => no(new Error('알림 준비가 늦어집니다. 화면을 닫았다가 다시 열어 주십시오.')), 5000)),
+  ]);
+}
+
+/** 이 기기의 구독이 지금 서버 키로 만든 것인가(키가 바뀌었으면 새로 구독해야 한다) */
+function sameKey(sub, key) {
+  const k = sub.options?.applicationServerKey;
+  if (!k) return true;
+  const a = new Uint8Array(k);
+  const b = b64urlBytes(key);
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
+async function loadPush() {
+  const p = { supported: pushSupported(), ios: /iPhone|iPad|iPod/.test(navigator.userAgent), permission: 'default', ready: false, publicKey: '', endpoint: '', kinds: [] };
+  if (p.supported) {
+    p.permission = Notification.permission;
+    const cfg = await api('/push/config');
+    p.ready = cfg.ready;
+    p.publicKey = cfg.publicKey;
+    if (p.ready) {
+      const sub = await (await pushReg()).pushManager.getSubscription();
+      if (sub && sameKey(sub, p.publicKey)) {
+        const r = await api('/push/device', { method: 'POST', body: { endpoint: sub.endpoint } });
+        if (r.subscribed) {
+          p.endpoint = sub.endpoint;
+          p.kinds = r.kinds;
+        }
+      }
+    }
+  }
+  S.push = p;
+}
+
+/** 로그아웃할 때: 이 기기로 더는 알림이 오지 않게 구독을 끊는다(실패해도 로그아웃은 한다) */
+async function pushOffQuietly() {
+  try {
+    if (!pushSupported()) return;
+    const sub = await (await pushReg()).pushManager.getSubscription();
+    if (!sub) return;
+    await api('/push/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }).catch(() => {});
+    await sub.unsubscribe();
+  } catch {}
+  S.push = null;
+}
+
+function viewAlerts() {
+  const p = S.push;
+  const dis = S.busy ? 'disabled' : '';
+  let body;
+  if (!p) body = '<p class="muted">불러오는 중…</p>';
+  else if (!p.supported)
+    body = `<p>이 브라우저에서는 알림을 받을 수 없습니다.</p>${
+      p.ios ? '<p class="hint">아이폰은 사파리에서 공유 → \'홈 화면에 추가\'로 현황판을 깐 뒤, 홈 화면의 현황판에서 알림을 켜 주십시오(iOS 16.4 이상).</p>' : ''
+    }`;
+  else if (!p.ready) body = '<p>알림 기능이 아직 준비되지 않았습니다. 관리자에게 알려 주십시오.</p>';
+  else if (p.permission === 'denied')
+    body = '<p>이 기기에서 현황판 알림이 차단되어 있습니다.</p><p class="hint">브라우저의 사이트 설정에서 알림을 \'허용\'으로 바꾼 뒤 이 화면을 다시 열어 주십시오.</p>';
+  else if (!p.endpoint) body = `<p>이 기기는 알림을 받고 있지 않습니다.</p><button class="btn primary" data-act="push-on" ${dis}>이 기기로 알림 받기</button>`;
+  else
+    body = `<p>이 기기로 알림을 받고 있습니다.</p>
+      <div class="row"><button class="btn" data-act="push-test" ${dis}>시험 알림 보내기</button><button class="btn ghost" data-act="push-off" ${dis}>알림 끄기</button></div>`;
+  const kinds = p?.endpoint
+    ? `<section class="card">
+        <h2>받을 알림</h2>
+        <div class="alert-kinds">${PUSH_KINDS.filter(([k]) => k !== 'revenue' || S.me.canViewRevenue)
+          .map(
+            ([k, label, desc]) =>
+              `<label class="alert-kind"><input type="checkbox" data-change="push-kind" value="${k}" ${p.kinds.includes(k) ? 'checked' : ''} ${dis}><span><b>${label}</b><small class="muted">${desc}</small></span></label>`,
+          )
+          .join('')}</div>
+        <p class="hint">리뷰·비정상 종료·수입은 Play 자료를 6시간마다 새로 받을 때 알립니다. 인앱 결제 매출은 Play 보고서가 하루쯤 늦게 올라옵니다.</p>
+      </section>`
+    : '';
+  return `${header('알림', { back: '#/settings' })}${flashBar()}
+  <main class="wrap">
+    <section class="card">
+      <h2>이 기기</h2>
+      ${body}
+    </section>
+    ${kinds}
+  </main>`;
+}
+
 // ───────── 그리기 ─────────
 function render() {
   let html;
@@ -1265,7 +1363,7 @@ function render() {
   else {
     const r = route();
     html =
-      r.name === 'app' ? viewApp(r) : r.name === 'team' ? viewTeam() : r.name === 'me' ? viewMe() : r.name === 'settings' ? viewSettings() : r.name === 'income' ? viewIncome() : r.name === 'spend' ? viewSpend() : viewHome();
+      r.name === 'app' ? viewApp(r) : r.name === 'team' ? viewTeam() : r.name === 'me' ? viewMe() : r.name === 'settings' ? viewSettings() : r.name === 'alerts' ? viewAlerts() : r.name === 'income' ? viewIncome() : r.name === 'spend' ? viewSpend() : viewHome();
     if (S.permFor && r.name === 'team') html += permModal();
   }
   if (!S.me) html += `<div class="corner">${themeToggle()}</div>`; // 머리줄이 없는 화면은 오른쪽 위 구석에
@@ -1361,6 +1459,7 @@ $root.addEventListener('click', (ev) => {
     },
     logout: () =>
       run(async () => {
+        await pushOffQuietly();
         await api('/logout', { method: 'POST' });
         window.google?.accounts?.id?.disableAutoSelect?.();
         S.me = null;
@@ -1419,6 +1518,46 @@ $root.addEventListener('click', (ev) => {
       $root.querySelector('.perm-box [data-act="perm-close"]')?.focus();
     },
     'perm-close': () => closePerm(),
+    // 알림 허용 묻기는 누른 그 자리에서 바로 불러야 한다(run 은 fn 을 곧바로 부른다)
+    'push-on': () =>
+      run(async () => {
+        const perm = await Notification.requestPermission();
+        S.push.permission = perm;
+        if (perm !== 'granted') {
+          throw new Error(perm === 'denied' ? '알림이 차단되었습니다. 브라우저의 사이트 설정에서 알림을 허용해 주십시오.' : '알림 허용을 누르지 않아 켜지 않았습니다.');
+        }
+        const reg = await pushReg();
+        let sub = await reg.pushManager.getSubscription();
+        if (sub && !sameKey(sub, S.push.publicKey)) {
+          await sub.unsubscribe();
+          sub = null;
+        }
+        sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlBytes(S.push.publicKey) });
+        const r = await api('/push/subscribe', { method: 'POST', body: { subscription: sub.toJSON() } });
+        S.push.endpoint = sub.endpoint;
+        S.push.kinds = r.kinds;
+        setFlash('이 기기로 알림을 받습니다. \'시험 알림 보내기\'로 확인해 보십시오.', 'ok');
+      }),
+    'push-test': () =>
+      run(async () => {
+        try {
+          await api('/push/test', { method: 'POST', body: { endpoint: S.push.endpoint } });
+        } catch (e) {
+          if (e.status === 404 || e.status === 410) S.push.endpoint = ''; // 서버에 없는 구독이면 다시 켜게
+          throw e;
+        }
+        setFlash('시험 알림을 보냈습니다. 몇 초 안에 이 기기에 알림이 뜹니다.', 'ok');
+      }),
+    'push-off': () =>
+      run(async () => {
+        const sub = await (await pushReg()).pushManager.getSubscription();
+        const endpoint = sub?.endpoint || S.push.endpoint;
+        if (endpoint) await api('/push/unsubscribe', { method: 'POST', body: { endpoint } });
+        await sub?.unsubscribe();
+        S.push.endpoint = '';
+        S.push.kinds = [];
+        setFlash('이 기기의 알림을 껐습니다.', 'ok');
+      }),
     'remove-member': async () =>
       (await ask(`${el.dataset.email} 님을 팀에서 내보내시겠습니까? 바로 로그아웃되고 다시 들어오려면 새 초대 코드가 필요합니다.`, '내보내기')) &&
       run(async () => {
@@ -1433,6 +1572,16 @@ $root.addEventListener('click', (ev) => {
 
 $root.addEventListener('change', (ev) => {
   const el = ev.target.closest('[data-change]');
+  if (el?.dataset.change === 'push-kind') {
+    // run 이 화면을 다시 그리기 전에 체크 상태를 읽어 둔다
+    const kinds = [...$root.querySelectorAll('[data-change="push-kind"]:checked')].map((x) => x.value);
+    if (!S.me.canViewRevenue && S.push.kinds.includes('revenue')) kinds.push('revenue'); // 수입 칸이 안 보이는 사람은 그 값을 그대로 둔다
+    run(async () => {
+      const r = await api('/push/kinds', { method: 'POST', body: { endpoint: S.push.endpoint, kinds } });
+      S.push.kinds = r.kinds;
+    });
+    return;
+  }
   if (el?.dataset.change === 'rev-month') {
     S.revMonth = el.value;
     run(async () => {
