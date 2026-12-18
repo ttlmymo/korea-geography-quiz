@@ -19,15 +19,21 @@ export function todayStr(now = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
-/**
- * Play Console 이 비공개 테스트 일수('현재 N일 동안 참여를 선택한 테스터')를 세는 날짜.
- * 콘솔의 하루는 한국 자정이 아니라 세계 표준시(UTC) 자정에 넘어가는 것으로 보고 같은 기준으로 센다.
- * (12-18 확인: 한국 날짜로 세면 콘솔보다 하루 많았다. UTC 와 미국 태평양 시간 가운데 어느 쪽인지는
- *  한국 오전 9시~오후 5시 사이에 콘솔과 맞춰 보면 확정된다.)
- * 테스터 참여일(optedInDate)도 이 기준 날짜로 적는다.
- */
+/** 오늘 날짜(세계 표준시 기준)를 YYYY-MM-DD 로. 예시 자료가 쓴다 */
 export function playTodayStr(now = new Date()) {
   return now.toISOString().slice(0, 10);
+}
+
+const DAY_MS = 86400000;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * 참여 시점을 밀리초로. 'YYYY-MM-DD'(날짜만)는 그날 세계 표준시 0시로,
+ * 'YYYY-MM-DDTHH:MM:SSZ'(시각까지)는 그 순간으로 읽는다. Date 를 넘기면 그대로.
+ */
+function toMs(v) {
+  if (v instanceof Date) return v.getTime();
+  return Date.parse(String(v || ''));
 }
 
 function toUtc(s) {
@@ -47,21 +53,27 @@ export function addDays(s, n) {
 
 /**
  * 프로덕션 신청 조건(테스터 required 명이 days 일 연속 참여) 진행도.
- * 테스터 목록은 사람이 기록한 것: { optedInDate: 'YYYY-MM-DD', leftDate?: 'YYYY-MM-DD' }
- * 지금 참여 중인 테스터 가운데 required 번째로 일찍 들어온 사람의 날짜부터 센다.
+ * 테스터 목록은 사람이 기록한 것: { optedInDate: 'YYYY-MM-DD' 또는 'YYYY-MM-DDTHH:MM:SSZ', leftDate?: 'YYYY-MM-DD' }
+ * 지금 참여 중인 테스터 가운데 required 번째로 일찍 들어온 순간부터 센다.
+ * Play Console 은 날짜가 아니라 12번째 테스터가 참여한 순간부터 24시간이 지날 때마다 하루씩 센다(12-18 확인).
+ * 그래서 참여 시각까지 적어 두면 콘솔과 같은 때에 하루가 넘어간다. 날짜만 적으면 그날 세계 표준시 0시로 본다.
+ * now: Date 또는 'YYYY-MM-DD'(그날 세계 표준시 0시)
  */
-export function closedTestProgress(testers, { required = 12, days = 14 } = {}, today = playTodayStr()) {
+export function closedTestProgress(testers, { required = 12, days = 14 } = {}, now = new Date()) {
+  const nowMs = toMs(now);
   const active = (testers || [])
-    .filter((t) => t.optedInDate && t.optedInDate <= today && !t.leftDate)
+    .filter((t) => t.optedInDate && toMs(t.optedInDate) <= nowMs && !t.leftDate)
     .map((t) => t.optedInDate)
-    .sort();
+    .sort((a, b) => toMs(a) - toMs(b));
   const count = active.length;
   if (count < required) {
-    return { count, required, days, need: required - count, daysDone: 0, daysLeft: days, since: null, eligibleDate: null, ready: false };
+    return { count, required, days, need: required - count, daysDone: 0, daysLeft: days, since: null, eligibleDate: null, eligibleAt: null, ready: false };
   }
-  const since = active[required - 1];
-  const done = Math.max(0, diffDays(since, today));
+  const start = active[required - 1];
+  const done = Math.max(0, Math.floor((nowMs - toMs(start)) / DAY_MS));
   const daysLeft = Math.max(0, days - done);
+  const eligibleMs = toMs(start) + days * DAY_MS;
+  const dateOnly = DATE_ONLY.test(start);
   return {
     count,
     required,
@@ -69,17 +81,19 @@ export function closedTestProgress(testers, { required = 12, days = 14 } = {}, t
     need: 0,
     daysDone: Math.min(done, days),
     daysLeft,
-    since,
-    eligibleDate: addDays(since, days),
+    // 화면에 보여 줄 날짜: 날짜만 적었으면 그 날짜, 시각까지 적었으면 이 기기 시간대의 날짜
+    since: dateOnly ? start : todayStr(new Date(toMs(start))),
+    eligibleDate: dateOnly ? addDays(start, days) : todayStr(new Date(eligibleMs)),
+    eligibleAt: new Date(eligibleMs).toISOString(),
     ready: daysLeft === 0,
   };
 }
 
-/** 테스터 한 명이 참여한 지 며칠째인지(나갔으면 나간 날까지) */
-export function testerDays(t, today = playTodayStr()) {
+/** 테스터 한 명이 참여한 지 며칠째인지(24시간 단위, 나갔으면 나간 날까지) */
+export function testerDays(t, now = new Date()) {
   if (!t.optedInDate) return 0;
-  const end = t.leftDate || today;
-  return Math.max(0, diffDays(t.optedInDate, end));
+  const end = t.leftDate ? toMs(t.leftDate) : toMs(now);
+  return Math.max(0, Math.floor((end - toMs(t.optedInDate)) / DAY_MS));
 }
 
 /** 트랙 단계 순서: 내부 테스트 → 비공개 테스트(직접 만든 트랙 포함) → 공개 테스트 → 프로덕션 */

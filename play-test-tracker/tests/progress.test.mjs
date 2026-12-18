@@ -134,13 +134,22 @@ test('프로덕션에 나갔나: 프로덕션이 비었거나 초안뿐이면 �
   assert.equal(inProduction(null), false);
 });
 
-test('일수는 Play Console 처럼 세계 표준시(UTC) 날짜로 센다: 한국 날짜가 먼저 넘어가도 하루가 더해지지 않는다', () => {
-  // 12-18 한국 01:17 에 콘솔은 '현재 6일'(참여일 12-11)이었다. 한국 날짜(12-18)로 세면 7일이 된다.
-  const at = new Date('2026-12-17T16:17:00Z');
-  assert.equal(playTodayStr(at), '2026-12-17');
-  assert.equal(closedTestProgress(people(12, '2026-12-11'), { required: 12, days: 14 }, playTodayStr(at)).daysDone, 6);
-  // UTC 자정(한국 오전 9시)이 지나면 하루가 늘고, 완료 예상일은 그대로
-  const next = closedTestProgress(people(12, '2026-12-11'), { required: 12, days: 14 }, playTodayStr(new Date('2026-12-18T00:30:00Z')));
-  assert.equal(next.daysDone, 7);
-  assert.equal(next.eligibleDate, '2026-12-25');
+test('일수는 Play Console 처럼 12명이 찬 순간부터 24시간마다 하루씩 센다', () => {
+  // 원시인: 12명이 찬 시각을 12-11 20:51(한국)로 적으면, 콘솔처럼 12-18 낮엔 6일, 그날 20:51 이 지나면 7일
+  const list = people(12, '2026-12-11T11:51:19Z');
+  const at = (iso) => closedTestProgress(list, { required: 12, days: 14 }, new Date(iso));
+  assert.equal(at('2026-12-17T16:17:03Z').daysDone, 6); // 12-18 01:17(한국) 콘솔 6일
+  assert.equal(at('2026-12-18T03:29:00Z').daysDone, 6); // 12-18 12:29(한국) 콘솔 6일
+  assert.equal(at('2026-12-18T11:51:18Z').daysDone, 6);
+  assert.equal(at('2026-12-18T11:51:19Z').daysDone, 7);
+  const p = at('2026-12-18T03:29:00Z');
+  assert.equal(p.daysLeft, 8);
+  assert.equal(p.eligibleAt, '2026-12-25T11:51:19.000Z');
+  const local = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  assert.equal(p.eligibleDate, local('2026-12-25T11:51:19Z'), '완료 예상일은 이 기기 시간대의 날짜');
+  assert.equal(p.since, local('2026-12-11T11:51:19Z'));
+  assert.equal(at('2026-12-25T11:51:19Z').ready, true);
+  // 아직 오지 않은 참여 시각은 세지 않는다
+  assert.equal(closedTestProgress(list, { required: 12, days: 14 }, new Date('2026-12-11T11:51:18Z')).count, 0);
+  assert.equal(testerDays({ optedInDate: '2026-12-16T03:28:00Z' }, new Date('2026-12-18T03:29:00Z')), 2);
 });
