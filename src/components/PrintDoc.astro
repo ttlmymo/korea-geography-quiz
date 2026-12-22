@@ -28,6 +28,9 @@ const tight = map.tight.length > 0;
 const lesson = map.ctx.length > 0;
 const inlineBlanks = lesson && map.cells.length <= BLANKS_INLINE_MAX;
 const src = T.src(boundarySourceRepo());
+// 인쇄에서 목록은 다단(columns) 대신 칸·줄 수를 정한 격자로 그린다(아래 @media print) — 세로로 채우는 줄 수
+const ansRows = Math.max(1, Math.ceil(map.cells.length / 3));
+const lineRows = Math.max(1, Math.ceil(map.cells.length / 2));
 ---
 <div class="pdoc" data-numbers="1" data-blanks="1" data-answers="1">
   <div class="ptools" data-ptools hidden>
@@ -58,7 +61,7 @@ const src = T.src(boundarySourceRepo());
     {inlineBlanks && (
       <div class="blanks-in">
         <h3>{T.blanks}</h3>
-        <ol class="lines">{map.cells.map((c) => <li value={c.no}><b class="ano">{c.no}</b><i class="line"></i></li>)}</ol>
+        <ol class="lines" style={`--rows:${lineRows}`}>{map.cells.map((c) => <li value={c.no}><b class="ano">{c.no}</b><i class="line"></i></li>)}</ol>
       </div>
     )}
     <p class="src">{src}</p>
@@ -70,7 +73,7 @@ const src = T.src(boundarySourceRepo());
         <h2>{sheetTitle} – {T.blanks}</h2>
         <p class="who"><span>{T.who}</span><i class="blank"></i></p>
       </header>
-      <ol class="lines">{map.cells.map((c) => <li value={c.no}><b class="ano">{c.no}</b><i class="line"></i></li>)}</ol>
+      <ol class="lines" style={`--rows:${lineRows}`}>{map.cells.map((c) => <li value={c.no}><b class="ano">{c.no}</b><i class="line"></i></li>)}</ol>
       <p class="src">{src}</p>
     </section>
   )}
@@ -79,7 +82,7 @@ const src = T.src(boundarySourceRepo());
     <header class="sheet-h">
       <h2>{sheetTitle} – {T.answers}</h2>
     </header>
-    <ol class="ans">
+    <ol class="ans" style={`--rows:${ansRows}`}>
       {map.cells.map((c) => <li value={c.no}><b class="ano">{c.no}</b> <span>{nameOf(c)}{full(c)}</span></li>)}
     </ol>
     <p class="src">{src}</p>
@@ -146,9 +149,18 @@ const src = T.src(boundarySourceRepo());
   /* 인쇄: A4 세로(문제지 → 답 쓰는 칸 → 정답표). 단추·테두리는 빼고 선은 종이에서 보이는 굵기로 */
   @media print {
     .ptools { display: none !important; }
-    .pdoc { gap: 0; }
-    .sheet { border: 0; padding: 0; max-width: none; width: 180mm; gap: 3mm; }
-    .sheet-q, .sheet-w { break-after: page; }
+    /* 인쇄 틀은 flex 가 아니라 block 으로(2026-12-22 사용자 제보 — 사파리 PDF 에서 답 쓰는 칸 밑에 정답표가 이어 붙고 14번 줄이 쪽 경계에서 반으로 잘렸다).
+       웹킷(사파리·아이폰)은 flex 상자 안에서 쪽 바꿈을 무시하고 줄을 쪽 경계 가운데서 자른다. 크롬은 flex 안에서도 잘 끊어 크롬 PDF 는 전부터 멀쩡했다.
+       바깥 틀(.wrap.pdoc-page)은 아래 global 블록에서 block 으로 */
+    .pdoc { display: block; gap: 0; }
+    .sheet { display: block; border: 0; padding: 0; max-width: none; width: 180mm; }
+    .sheet > * + * { margin-top: 3mm; }
+    /* 답 쓰는 칸·정답표는 각각 새 용지에서 시작: 앞 장 뒤(break-after)가 아니라 각 장 앞에서 끊고, 옛 이름(page-break-*)도 같이 쓴다(사파리) */
+    .sheet-w, .sheet-a { break-before: page; page-break-before: always; }
+    /* 목록은 다단(columns) 대신 칸·줄 수를 정한 격자로 — 어느 엔진에서나 같은 모양(위에서 아래로 채움, 한 장에 다 든다) */
+    .ans { columns: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 6), auto); column-gap: 6mm; }
+    .lines { columns: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 8), auto); column-gap: 8mm; }
+    .ans li, .lines li { break-inside: avoid; page-break-inside: avoid; }
     .mapscroll { overflow: visible; }
     .pmap { min-width: 0; max-width: none; }
     .rim { stroke-width: 2.4px; }
@@ -162,7 +174,7 @@ const src = T.src(boundarySourceRepo());
   @page { size: A4 portrait; margin: 15mm; }
   @media print {
     body > header.hdr, body > footer.foot, .pdoc-page > .crumb, .pdoc-page > .d-head, .pdoc-page > .lead, .pdoc-page > .pextra { display: none !important; }
-    .wrap.pdoc-page { max-width: none; padding: 0; margin: 0; gap: 0; }
+    .wrap.pdoc-page { display: block; max-width: none; padding: 0; margin: 0; gap: 0; }
     body { background: #fff; }
   }
 </style>
