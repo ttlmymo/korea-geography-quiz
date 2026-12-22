@@ -388,6 +388,6 @@ test('운영 형식 저장값(지금 사용자 기록 모양 — 서울·인천�
   }
   assert.deepEqual([...new Set(types)].sort(), ['done', 'new', 'next', 'resume', 'review']);
   // 홈 화면 글: 경남을 고른 적 없는 사람은 탭·과 카드가 같다(다른 것은 '다른 지역 +n' 수 하나)
-  const h = (r: Registry) => homePage(ctxOf(r, { mastery, last })).html.replace(/\+\d+<\/span><span class="visually-hidden">\(\d+곳 더\)/, '');
+  const h = (r: Registry) => homePage(ctxOf(r, { mastery, last })).html.replace(/\+\d+<\/span><span class="visually-hidden">\(\d+곳 더\)/, '').replace(/<li class="h-sep" role="separator"><\/li>[\s\S]*?<\/ul>/, '</ul>');
   assert.equal(h(reg), h(r0));
 });

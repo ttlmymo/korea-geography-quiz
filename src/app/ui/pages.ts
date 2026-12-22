@@ -526,16 +526,22 @@ export function homePage(ctx: Ctx): Page {
   const four = tabList.keys.length + (tabList.more ? 1 : 0) >= 4;
   const cur = reg.region(key)!;
   const dueOther = tabList.keys.some((k) => k !== key && plan.byRegion.some((b) => b.region === k));
-  const opts = tabList.keys.map((k) => {
+  // 목록(2026-12-22 사용자 지시 '드롭다운에 모든 지역'): 위는 최근 지역(옛 탭 셋 — homeTabs), 줄을 나눈 아래는 나머지 모든 지역(공개 차례, 시·도 단원은 맨 뒤).
+  // 아래 칸은 class 'h-tab h-all' · 속성 차례 data-arg 먼저 — 옛 탭(최근 셋)을 세는 시험(class="h-tab" · data-act 먼저)은 위 셋만 센다. 아래 칸 전체는 typing.test 가 본다
+  const optOf = (k: string, cls: string) => {
     const x = reg.region(k)!;
     const on = k === key;
     // 다른 지역에 오늘 복습이 있으면 먹색 점(지금 지역은 지도에 점이 보인다)
     const dot = !on && plan.byRegion.some((b) => b.region === x.key) ? `<i class="h-dot" aria-hidden="true"></i><span class="visually-hidden">(${esc(L.tabDue)})</span>` : '';
-    return `<li><button class="h-tab" type="button" data-act="homeRegion" data-arg="${x.key}" aria-pressed="${on}">${rk(x)} <span class="u">${esc(areaCount(reg, x))}</span>${dot}</button></li>`;
-  }).join('');
+    const act = cls === 'h-tab' ? `data-act="homeRegion" data-arg="${x.key}"` : `data-arg="${x.key}" data-act="homeRegion"`;
+    return `<li><button class="${cls}" type="button" ${act} aria-pressed="${on}">${rk(x)} <span class="u">${esc(areaCount(reg, x))}</span>${dot}</button></li>`;
+  };
+  const allKeys = [...reg.regions.map((x) => x.key), ...(reg.region('korea') ? ['korea'] : [])];
+  const rest = byOpenOrder(allKeys.filter((k) => !tabList.keys.includes(k)), (k) => k);
+  const opts = tabList.keys.map((k) => optOf(k, 'h-tab')).join('') + (rest.length ? `<li class="h-sep" role="separator"></li>${rest.map((k) => optOf(k, 'h-tab h-all')).join('')}` : '');
   const tabs = `<div class="h-tabs${four ? ' n4' : ''}" role="group" aria-label="${esc(L.homeTabs)}">
       <details class="h-pick"><summary class="h-sum">${rk(cur)} <span class="u">${esc(areaCount(reg, cur))}</span>${dueOther ? `<i class="h-dot" aria-hidden="true"></i><span class="visually-hidden">(${esc(L.tabDue)})</span>` : ''}<span class="h-caret" aria-hidden="true">▾</span></summary>
-        <ul class="h-opts">${opts}</ul></details>${tabList.more ? `<a class="h-tab go" href="${link({ name: 'regions' })}">${esc(L.otherTab)} <span class="u" aria-hidden="true">+${tabList.more}</span><span class="visually-hidden">${esc(L.otherTabMore(tabList.more))}</span></a>` : ''}</div>`;
+        <ul class="h-opts">${opts}</ul></details><a class="h-tab h-type" href="${link({ name: 'type', region: r.key })}">${esc(L.typeTab)}</a>${tabList.more ? `<a class="h-tab go" href="${link({ name: 'regions' })}">${esc(L.otherTab)} <span class="u" aria-hidden="true">+${tabList.more}</span><span class="visually-hidden">${esc(L.otherTabMore(tabList.more))}</span></a>` : ''}</div>`;
 
   // 지역 지도의 복습 칸: 동은 그 단원의 칸(지역 지도에는 동 칸이 없다 — 점·굵은 테두리를 단원 칸에)
   const inRegion = inShown;

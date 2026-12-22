@@ -538,7 +538,7 @@ test('운영 형식 저장값(지금 사용자 기록 모양 — 서울·인천�
   }
   assert.deepEqual([...new Set(types)].sort(), ['done', 'new', 'next', 'resume', 'review']);
   // 홈 화면 글: 전남광주를 고른 적 없는 사람은 탭·과 카드가 같다(다른 것은 '다른 지역 +n' 수 하나)
-  const h = (r: Registry) => homePage(ctxOf(r, { mastery, last })).html.replace(/\+\d+<\/span><span class="visually-hidden">\(\d+곳 더\)/, '');
+  const h = (r: Registry) => homePage(ctxOf(r, { mastery, last })).html.replace(/\+\d+<\/span><span class="visually-hidden">\(\d+곳 더\)/, '').replace(/<li class="h-sep" role="separator"><\/li>[\s\S]*?<\/ul>/, '</ul>');
   assert.equal(h(reg), h(r0));
   // 운영 판에서 전남광주를 뺀 판의 지역 키는 그 앞 판(E14·E15 합친 판)과 같다
   assert.deepEqual(r0.regions.map((r) => r.key), reg.regions.map((r) => r.key).filter((k) => k !== KEY));
@@ -566,4 +566,16 @@ test('홈 먼저 할 일 + 탭 지역 다 채움(E16 검수): 서울을 다 채�
   assert.ok(d.type === 'done');
   assert.deepEqual([d.more.slice(0, 2), d.more.at(-1)], [['incheon', 'gyeonggi'], KEY]);
   assert.deepEqual(btns(sp(homePage(ctxOf(reg, { mastery: m2, last: 'seoul' })).html)), ['incheon', 'gyeonggi']);
+});
+
+test('홈 지역 단추(2026-12-22 사용자 지시 — 드롭다운에 모든 지역): 목록에 모든 지역(시·도 단원 포함)이 한 번씩, 위는 최근 셋 · 줄 나눔 · 지금 지역이 단추 이름', () => {
+  const r = createRegistry(geo);
+  const h = homePage(ctxOf(r)).html;
+  const keysOf = (s: string) => [...s.matchAll(/<button class="h-tab[^"]*" type="button" (?:data-act="homeRegion" data-arg="([a-z-]+)"|data-arg="([a-z-]+)" data-act="homeRegion")/g)].map((x) => x[1] ?? x[2]);
+  const all = [...r.regions.map((x) => x.key), ...(r.region('korea') ? ['korea'] : [])];
+  const got = keysOf(h);
+  assert.deepEqual([...got].sort(), [...all].sort());
+  assert.deepEqual(got.slice(0, 3), ['seoul', 'incheon', 'gyeonggi']);
+  assert.match(h, /<summary class="h-sum">서울 <span class="u">25개 구<\/span>/);
+  assert.match(h, /<li class="h-sep" role="separator"><\/li>/);
 });

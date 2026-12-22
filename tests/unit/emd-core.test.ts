@@ -117,7 +117,7 @@ test('운영 형식 옛 저장값(동 기록 없음): 이어 하기·오늘 복�
   }
   // 홈 화면 글도 동 색인 유무와 상관없이 같다 — 다른 것은 '동까지 공부하기' 한 줄뿐(동 색인이 있으면 구 고르기 링크, 없으면 '준비 중', E5).
   // 운영 판(E6)은 서울 동 색인이 있어 링크다
-  const html = (reg: Registry) => homePage(ctxOf(reg, { mastery, daily, last, lessonDeck: usableDeck(reg, s.read(K.deck, checkDeck)), otherDeck: usableDeck(reg, s.read(K.deck2, checkDeck)) })).html;
+  const html = (reg: Registry) => homePage(ctxOf(reg, { mastery, daily, last, lessonDeck: usableDeck(reg, s.read(K.deck, checkDeck)), otherDeck: usableDeck(reg, s.read(K.deck2, checkDeck)) })).html.replace(/<li class="h-sep" role="separator"><\/li>[\s\S]*?<\/ul>/, '</ul>');
   const off = '<span class="h-link off"><span>동까지 공부하기</span> <em>준비 중</em></span>';
   const on = '<a class="h-link" href="#/kr/seoul/emd"><span>동까지 공부하기</span> <i aria-hidden="true">→</i></a>';
   assert.ok(html(createRegistry(geoNoEmd)).includes(off) && !html(createRegistry(geoNoEmd)).includes(on));

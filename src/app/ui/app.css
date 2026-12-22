@@ -340,6 +340,8 @@ html.kb .play .pl-eye, html.kb .play .pr-cap, html.kb .play .pl-note { display: 
 /* 탭이 넘칠 때(공개 지역 5곳 이상, 또는 네 지역에 시·도 단원을 공부한 사람 — 계획서 N22, pages.ts homeTabs): 공부한 곳 3 + '다른 지역'(지역 고르기 링크).
    링크 탭도 같은 모양(밑줄 없음). 폰은 칸이 넷이면(네 지역, 세 지역 + 전국, 또는 넘칠 때) 한 칸이 약 97px 라 단위 글을 감춘다('다른 지역'의 +수는 남긴다) — n4 */
 .h-tab.go { text-decoration: none; }
+/* 쓰기 연습 칸(2026-12-22 사용자 지시 — 지역 단추 오른쪽): 지금 고른 지역의 쓰기 연습으로 */
+.h-tab.h-type { text-decoration: none; color: var(--ink); }
 /* 지역 단추(2026-12-22 사용자 지시 — 서울·인천·경기 탭을 첫 칸 자리 하나로): 켜진 탭 모양(아래 3px 먹 선) + ▾, 누르면 아래로 지역 목록(옛 탭 단추를 세로로) */
 .h-pick { position: relative; }
 .h-sum {
@@ -353,7 +355,9 @@ html.kb .play .pl-eye, html.kb .play .pr-cap, html.kb .play .pl-note { display: 
 .h-opts {
   position: absolute; left: 0; top: 100%; z-index: 30; min-width: 220px; margin: 0; padding: 6px 0; list-style: none;
   background: var(--surface); border: 1px solid var(--ink); border-radius: var(--r-btn);
+  max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain;
 }
+.h-sep { height: 1px; margin: 6px 0; background: var(--line); }
 #app .h-opts .h-tab { width: 100%; height: 48px; padding: 0 16px; border-bottom: 0; justify-content: flex-start; color: var(--ink); }
 #app .h-opts .h-tab:hover { background: var(--sunk); }
 #app .h-opts .h-tab .u { display: inline; font-size: 15px; }
@@ -362,9 +366,9 @@ html.kb .play .pl-eye, html.kb .play .pr-cap, html.kb .play .pl-note { display: 
   .h-sum { width: 100%; height: 54px; justify-content: center; gap: 4px; white-space: nowrap; }
   .h-sum .u { font-size: 14px; }
   .h-opts { left: var(--gutter); }
-  /* 합친 뒤 칸은 둘(지역 단추 · 다른 지역) — 넷일 때 줄였던 단위 글·글자를 되돌린다 */
-  .h-tabs.n4 .h-pick ~ .h-tab.go { font-size: 18px; gap: 4px; }
-  .h-tabs.n4 .h-pick ~ .h-tab.go .u { font-size: 14px; }
+  /* 칸 셋(지역 단추 · 쓰기 연습 · 다른 지역): 한 칸 약 125px 라 지역 단추의 단위 글은 감춘다(목록 안에는 있다) */
+  .h-sum .u { display: none; }
+  .h-tabs.n4 .h-pick ~ .h-tab.go { font-size: 16px; gap: 2px; }
   /* 영어 폰은 탭 단위 글을 감추지만(위 719px 규칙) 합친 뒤 칸이 넓어 'More +14' 의 수는 보인다 */
   html[lang="en"] .h-pick ~ .h-tab.go .u { display: inline; }
 }
