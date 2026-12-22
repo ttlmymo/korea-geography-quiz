@@ -87,7 +87,8 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
   const typeForm = document.createElement('form');
   typeForm.className = 'pl-type';
   typeForm.setAttribute('autocomplete', 'off');
-  typeForm.innerHTML = `<input class="pl-in" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(L.typeAria)}" placeholder="${esc(L.typePh)}"><button class="btn pl-ok" type="submit">${esc(L.typeOk)}</button>`;
+  // name·자리 글에 '이름'을 쓰지 않는다 — 아이폰이 사람 이름 칸으로 보고 연락처 자동 완성 줄을 띄워 키보드 위 한 줄을 더 먹었다(2026-12-22 사용자 폰)
+  typeForm.innerHTML = `<input class="pl-in" name="answer" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(L.typeAria)}" placeholder="${esc(L.typePh)}"><button class="btn pl-ok" type="submit">${esc(L.typeOk)}</button>`;
   const typeIn = typeForm.querySelector('input') as HTMLInputElement;
   /** 판정한 때 — 조합 끝 Enter 와 이어진 Enter 가 겹쳐 들어와 판정 글을 보기도 전에 넘어가지 않게 */
   let judgedAt = 0;
@@ -288,7 +289,9 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
       typeIn.value = '';
       typeIn.placeholder = L.typePh;
       typeIn.classList.remove('follow', 'ok');
-      if (document.activeElement !== typeIn && ui.scrim.hidden) typeIn.focus({ preventScroll: true });
+      // 마우스·키보드 기기(PC)만 입력칸에 바로 초점. 폰은 처음에 키보드가 지도를 가리지 않게 누를 때 연다(2026-12-22 사용자 폰) —
+      // 한 번 누른 뒤에는 입력칸이 판 내내 같은 요소라 Enter 로 이어 쓰는 동안 키보드가 그대로 있다
+      if (document.activeElement !== typeIn && ui.scrim.hidden && matchMedia('(hover: hover) and (pointer: fine)').matches) typeIn.focus({ preventScroll: true });
       return;
     }
     ui.opts.classList.remove('typing');

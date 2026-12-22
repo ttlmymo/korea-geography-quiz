@@ -155,6 +155,14 @@ html.app-full #app { position: fixed; inset: 0; background: var(--paper); }
 /* 폰 키보드가 떠 있을 때(play.ts visualViewport): 화면을 보이는 높이에 맞추고 판 이름 줄 · 범례 줄 · 안내 줄을 접어 지도 칸을 지킨다 */
 html.kb.app-full #app { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100%); }
 html.kb .play .pl-eye, html.kb .play .pr-cap, html.kb .play .pl-note { display: none; }
+/* 폰 키보드가 떠 있으면 문제 글 줄도 접고(입력칸 자리 글이 대신한다) 단추 띠를 줄여 지도 칸을 넓힌다(2026-12-22 사용자 폰 — 지도 칸이 약 70pt 로 작았다) */
+@media (max-width: 1023px) {
+  html.kb .play .pl-q { display: none; }
+  html.kb .play .pl-opts, html.kb .play .pl-act { padding-top: 6px; padding-bottom: 6px; gap: 4px; }
+  html.kb #app .play .pl-btns > * { min-height: 40px; }
+  html.kb #app .play .pl-in, html.kb #app .play .pl-ok { min-height: 44px; }
+  html.kb #app .play .pl-next { min-height: 44px; margin-top: 0; }
+}
 .pl-list { display: none; }
 
 /* 그만하기 확인: 좁은 화면은 아래 띠, 넓은 화면은 가운데 상자(각진 모서리, 그림자 없음) */
