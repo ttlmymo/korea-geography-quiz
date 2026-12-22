@@ -483,9 +483,15 @@ async function boot() {
         // 홈 지역 탭(또는 '다 채움'의 다음 지역): 화면을 통째로 다시 그리므로 누른 지역의 탭으로 포커스를 되돌린다
         ctx.homeRegion = arg;
         render(true);
-        root.querySelector<HTMLElement>(`.h-tab[data-arg="${arg}"]`)?.focus({ preventScroll: true });
+        (root.querySelector<HTMLElement>('.h-pick > summary') ?? root.querySelector<HTMLElement>(`.h-tab[data-arg="${arg}"]`))?.focus({ preventScroll: true });
         return;
     }
+  });
+
+  // 홈 지역 단추(.h-pick — 2026-12-22): 펼친 목록은 밖을 누르면 닫는다
+  document.addEventListener('click', (e) => {
+    const open = root.querySelector<HTMLDetailsElement>('.h-pick[open]');
+    if (open && !open.contains(e.target as Node)) open.open = false;
   });
 
   // 설정(이 브라우저에 저장)
@@ -498,6 +504,9 @@ async function boot() {
   });
 
   document.addEventListener('keydown', (e) => {
+    // 홈 지역 단추의 펼친 목록은 Esc 로 닫고 단추로 초점을 되돌린다
+    const pick = e.key === 'Escape' ? root.querySelector<HTMLDetailsElement>('.h-pick[open]') : null;
+    if (pick) { pick.open = false; pick.querySelector<HTMLElement>('summary')?.focus(); e.preventDefault(); return; }
     if (current?.key?.(e)) e.preventDefault();
   });
   window.addEventListener('popstate', () => render());
