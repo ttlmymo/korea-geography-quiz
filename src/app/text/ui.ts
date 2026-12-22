@@ -4,7 +4,7 @@ import type { Dir8, Registry, UnitRef } from '../registry.ts';
 import type { Tap, Wrong } from '../core/judge.ts';
 import type { HintRef } from '../core/hint.ts';
 import type { CtxCell, Item, Lesson, Region, Screen } from '../types.ts';
-import { DIR_KO, TAP_KO, dontKnowKo, eulReul, eunNeun, guFirst, ieyo, koCount, meetKo, rightKo, unitKo, unitWordKo, wrongKo, hintKo } from './ko.ts';
+import { DIR_KO, TAP_KO, dontKnowKo, eulReul, eunNeun, guFirst, ieyo, rago, koCount, meetKo, rightKo, unitKo, unitWordKo, wrongKo, hintKo } from './ko.ts';
 import { SIDOS, partOf, sidoByCode } from '../sidos.ts';
 import { romaEmd } from '../../../tools/roma.mjs';
 import LINES_EN from '../../data/place-lines-en.json' with { type: 'json' };
@@ -70,10 +70,11 @@ export const UI_KO = {
   dir: (d: Dir8) => DIR_KO[d],
   tap: (t: TapMsg) => TAP_KO[t],
   // 문제
-  prompt(reg: Registry, mode: 'meet' | 'choose' | 'find', id: string, b: (s: string) => string): string {
+  prompt(reg: Registry, mode: 'meet' | 'choose' | 'find' | 'type', id: string, b: (s: string) => string): string {
     const p = reg.place(id)!;
     if (mode === 'meet') return `이곳은 ${b(p.item.ko)}`;
     if (mode === 'choose') return `테두리 친 칸은 무슨 ${unitKo(p.region)}일까요?`;
+    if (mode === 'type') return '테두리 친 칸의 이름을 쓰세요';
     return `${b(p.item.ko)}${eulReul(p.item.ko).slice(p.item.ko.length)} 찾아 누르세요`;
   },
   /** 위치 한 줄: 시·군·구는 원고(item.line), 동은 만나기 근거로 만든 한 줄(N13), 일반구는 파이프라인이 근거로 만든 한 줄(item.line, E7) */
@@ -109,17 +110,18 @@ export const UI_KO = {
   sideAria: '이번 판의 곳',
   st: { no: '✕ 헷갈림', ok: '○ 맞힘', met: '만남', new: '아직' },
   confused: '헷갈린 곳',
-  kind: { review: '오늘 복습', mix: '전체 연습', check: '시험' } as Record<string, string>,
+  kind: { review: '오늘 복습', mix: '전체 연습', check: '시험', type: '쓰기 연습' } as Record<string, string>,
   studying: '공부 중',
   // 문제 화면(합본 디자인 3.3): 문제 이름은 큰 글씨, 나머지는 작은 글씨. 이어 붙이면 prompt 와 같은 문장(pre · big · post)
-  promptParts(reg: Registry, mode: 'meet' | 'choose' | 'find', id: string): { pre: string; big: string; post: string } {
+  promptParts(reg: Registry, mode: 'meet' | 'choose' | 'find' | 'type', id: string): { pre: string; big: string; post: string } {
     const p = reg.place(id)!;
     if (mode === 'meet') return { pre: '이곳은', big: p.item.ko, post: '' };
     if (mode === 'choose') return { pre: '', big: '', post: `테두리 친 칸은 무슨 ${unitKo(p.region)}일까요?` };
+    if (mode === 'type') return { pre: '', big: '', post: '테두리 친 칸의 이름을 쓰세요' };
     return { pre: '', big: eulReul(p.item.ko), post: '찾아 누르세요' };
   },
   /** 왼쪽 열 맨 위 한 줄: 지금 문제의 종류 */
-  modeLabel: { meet: '만나기', choose: '고르기', find: '이름을 가린 지도에서 찾기' } as Record<string, string>,
+  modeLabel: { meet: '만나기', choose: '고르기', find: '이름을 가린 지도에서 찾기', type: '이름 쓰기' } as Record<string, string>,
   findNote: '틀려도 괜찮아요. 정답이 어느 쪽에 있는지 알려 드려요',
   /** 머리의 문제 수 낱말: '17 / 19 문제' */
   qUnit: '문제',
@@ -246,6 +248,24 @@ export const UI_KO = {
   mixSub: (n: number) => `${n}곳 섞어 찾기`,
   checkName: (r: string) => `${r} 시험`,
   checkSub: (n: number) => `${n}문제 · 시간을 재요`,
+  // 쓰기 연습(2026-12-22 — 시안 docs/typing-mockup)
+  typeName: (r: string) => `${r} 쓰기 연습`,
+  typeSub: (n: number) => `지도에 칠한 칸의 이름을 직접 써요 · ${n}곳`,
+  typeNew: '새로',
+  typeEnd: (r: string, ok: number, n: number) => `${r} 쓰기 연습 끝! ${n}곳 중 ${ok}곳을 한 번에 썼어요`,
+  typePh: '이름을 쓰세요',
+  typeAria: '테두리 친 칸의 이름',
+  typeOk: '확인',
+  typeNote: '띄어쓰기는 상관없어요. 끝의 구·시·군은 빼고 써도 돼요',
+  typeHintBtn: ['힌트 · 초성', '힌트 하나 더 · 첫 글자'] as [string, string],
+  typeHintText: (h: string, n: number) => `힌트 ${h} · ${n}글자`,
+  typeWrong: (typed: string) => `${rago(typed)} 썼어요`,
+  typeTell: (name: string) => `○ 표시한 곳은 ${ieyo(name)}`,
+  typeFollow: '따라 써 보세요',
+  typeFollowWrong: '표시한 곳의 이름을 그대로 따라 써 보세요',
+  typeUnknown: '이 지역에 없는 이름이에요. 다시 써 보세요',
+  typeUseInput: '이름을 써서 답해 주세요',
+  exitType: '그만하면 이번 판은 처음부터 다시 해요. 맞게 쓴 곳은 기록에 남아요',
   dong: ['동까지 공부하기', '구 하나를 골라 그 구의 동을 익혀요'],
   // 동 단원(계획서 E5): 구 고르기(#/kr/{지역}/emd) · 단원 쪽(#/kr/{지역}/emd/{단원})
   /** 구 고르기 큰 제목: '어느 구의 동을
@@ -513,10 +533,11 @@ export const UI_EN: UI = {
   guTitle: (_unit: string, parent: string, n: number) => `${parent} · ${plural(n, 'city district', 'city districts')}`,
   dir: (d: Dir8) => DIR_EN[d],
   tap: (t: TapMsg) => ({ ambiguous: 'Tap again, a little closer in', outside: 'Pick one of the bright areas', river: 'Tap on land' })[t],
-  prompt(reg: Registry, mode: 'meet' | 'choose' | 'find', id: string, b: (s: string) => string): string {
+  prompt(reg: Registry, mode: 'meet' | 'choose' | 'find' | 'type', id: string, b: (s: string) => string): string {
     const p = reg.place(id)!;
     if (mode === 'meet') return `This is ${b(enName(p.item))}`;
     if (mode === 'choose') return `Which ${unitEn(p.region)} is outlined?`;
+    if (mode === 'type') return 'Type the name of the outlined area';
     return `Find and tap ${b(enName(p.item))}`;
   },
   /** 위치 한 줄(영어): 동 단원은 만나기 한 줄(meetEn), 그 밖은 src/data/place-lines-en.json. 없으면 '' — 화면은 빈 줄을 그리지 않는다 */
@@ -577,15 +598,16 @@ export const UI_EN: UI = {
   sideAria: 'Places in this round',
   st: { no: '✕ Mixed up', ok: '○ Right', met: 'Met', new: 'Not yet' },
   confused: 'Mixed up',
-  kind: { review: "Today's review", mix: 'Full practice', check: 'Test' },
+  kind: { review: "Today's review", mix: 'Full practice', check: 'Test', type: 'Typing practice' },
   studying: 'Studying',
-  promptParts(reg: Registry, mode: 'meet' | 'choose' | 'find', id: string) {
+  promptParts(reg: Registry, mode: 'meet' | 'choose' | 'find' | 'type', id: string) {
     const p = reg.place(id)!;
     if (mode === 'meet') return { pre: 'This is', big: enName(p.item), post: '' };
     if (mode === 'choose') return { pre: '', big: '', post: `Which ${unitEn(p.region)} is outlined?` };
+    if (mode === 'type') return { pre: '', big: '', post: 'Type the name of the outlined area' };
     return { pre: 'Find and tap', big: enName(p.item), post: '' };
   },
-  modeLabel: { meet: 'Meet', choose: 'Choose', find: 'Find it on the map with names hidden' },
+  modeLabel: { meet: 'Meet', choose: 'Choose', find: 'Find it on the map with names hidden', type: 'Type the name' },
   findNote: "It's okay to get it wrong. We'll show you which way the answer lies",
   qUnit: 'questions',
   stNow: 'Now',
@@ -682,6 +704,23 @@ export const UI_EN: UI = {
   mixSub: (n: number) => `Find all ${n}, mixed`,
   checkName: (r: string) => `${r} test`,
   checkSub: (n: number) => `${n} questions · timed`,
+  typeName: (r: string) => `${r} typing practice`,
+  typeSub: (n: number) => `Type the name of each area · ${n} places`,
+  typeNew: 'New',
+  typeEnd: (r: string, ok: number, n: number) => `${r} typing done! ${ok} of ${n} right on the first try`,
+  typePh: 'Type the name',
+  typeAria: 'Name of the outlined area',
+  typeOk: 'Check',
+  typeNote: "Spacing and capitals don't matter. You can leave off -gu, -si, -gun",
+  typeHintBtn: ['Hint · first letter', 'Another hint'] as [string, string],
+  typeHintText: (h: string, n: number) => `Hint: ${h} · ${n} letters`,
+  typeWrong: (typed: string) => `You typed ${typed}`,
+  typeTell: (name: string) => `○ The marked area is ${name}`,
+  typeFollow: 'Type it once as shown',
+  typeFollowWrong: 'Type the marked name exactly as shown',
+  typeUnknown: "That name isn't in this area. Try again",
+  typeUseInput: 'Answer by typing the name',
+  exitType: 'If you stop, this round starts over. Names you got right stay recorded',
   dong: ['Down to neighborhoods', 'Pick a district and learn its neighborhoods'],
   // 동 단원(설계안 EN_EMD — 2026-11-16 전에는 영어 앱에 열지 않아 'Which district?' 하나였다). 낱말은 unitWord: 'Which city or county?' · 'Seoul: 25 districts'
   pickTitle: (w: UnitWord) => `Which ${w.one}?`,
@@ -770,6 +809,8 @@ export let L: UI = UI_KO;
 export function setLang(lang: string) {
   L = lang === 'en' ? UI_EN : UI_KO;
 }
+/** 곳의 영어 이름(쓰기 연습이 한국어 화면에서도 영어 이름을 인정할 때 — core/typing.ts) */
+export const enNameOf = (it: Item) => enName(it);
 export const placeName = (reg: Registry, id: string) => { const p = reg.place(id); return p ? L.name(p.item) : id; };
 /**
  * 지도 맥락 이름 함수(svgmap opt.ctxName): 일반구 단원의 나머지 칸(rest — 그 지역의 다른 시·군)은 레지스트리의 그 곳 이름(L.name — 'Uijeongbu-si')을 en 으로 넘긴다.

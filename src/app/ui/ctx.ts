@@ -23,6 +23,8 @@ export interface Ctx {
   /** 시험 판(시간을 재므로 저장하지 않음) */
   checkDeck: Deck | null;
   checkStart: number;
+  /** 쓰기 연습 판(2026-12-22 — 시험처럼 저장하지 않는다: 저장 키의 모양을 바꾸지 않으려고) */
+  typeDeck: Deck | null;
   daily: Daily | null;
   /** 오늘 푼 동 수(동 복습을 따로 셀 때, 계획서 N32 — kgq_dailyemd_v1) */
   dailyEmd: Daily | null;

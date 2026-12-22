@@ -722,6 +722,7 @@ export function unitPage(ctx: Ctx, regionKey: string): Page {
   const best = (parent ? ctx.bestUnits : ctx.bests)[r.key];
   const ends = `<ul class="u-ends">
       <li><a href="${link({ name: 'mix', region: r.key })}"><span class="nm">${esc(L.mixName(mixNo, region))}</span><span class="pl">${esc(L.mixSub(r.items.length))}</span><span class="ar" aria-hidden="true">→</span></a></li>
+      <li><a href="${link({ name: 'type', region: r.key })}"><span class="nm">${esc(L.typeName(region))} <span class="u-new">${esc(L.typeNew)}</span></span><span class="pl">${esc(L.typeSub(r.items.length))}</span><span class="ar" aria-hidden="true">→</span></a></li>
       <li><a href="${link({ name: 'check', region: r.key })}"><span class="nm">${esc(L.checkName(region))}</span><span class="pl num">${esc(L.checkSub(r.items.length))}${best ? ` · ${esc(L.bestTag(best.score, best.total, L.time(best.seconds)))}` : ''}</span><span class="ar" aria-hidden="true">→</span></a></li></ul>`;
   const pickWord = parent ? L.unitWord(reg.emdUnits(parent.key).map((u) => u.index.ko), parent.key, '구') : { one: '', many: '' };
   const guR = !parent ? guOf(reg, r.key) : null;

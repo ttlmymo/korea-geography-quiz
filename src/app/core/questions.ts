@@ -2,7 +2,8 @@
 import type { Registry } from '../registry.ts';
 import { pick, shuffle, type Rng } from './rng.ts';
 
-export type Mode = 'meet' | 'choose' | 'find';
+/** type = 쓰기 연습(테두리 친 칸의 이름을 쓴다 — core/typing.ts, 2026-12-22) */
+export type Mode = 'meet' | 'choose' | 'find' | 'type';
 
 export interface Question {
   mode: Mode;
@@ -109,6 +110,11 @@ export function allQuestions(reg: Registry, region: string, rng: Rng, groups?: s
   const out: Question[] = [];
   for (const g of sets) for (const id of avoidRepeat(shuffle(g, rng), out[out.length - 1]?.id)) out.push({ mode: 'find', id });
   return out;
+}
+
+/** 쓰기 연습: 전체 연습과 같은 차례(화면 차례를 지키고 화면 안에서 섞음)로 모든 곳의 이름을 쓴다 */
+export function typeQuestions(reg: Registry, region: string, rng: Rng): Question[] {
+  return allQuestions(reg, region, rng).map((q) => ({ ...q, mode: 'type' as const }));
 }
 
 /** 복습: 고른 곳을 찾기로. 상자 1~2 는 과 범위, 3 이상은 넓은 화면 */

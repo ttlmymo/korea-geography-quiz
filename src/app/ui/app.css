@@ -139,6 +139,22 @@ html.app-full #app { position: fixed; inset: 0; background: var(--paper); }
 @media (max-width: 1023px) { .opt.long { font-size: 14px; line-height: 19px; } }
 /* 좁은 화면은 답한 뒤 보기를 접는다(판정 글이 정답을 말한다 — 지도 칸을 덜 줄이려고) */
 .play.judged .pl-opts { display: none; }
+/* 쓰기 연습 입력칸(2026-12-22): 판정 뒤에도 보인다(따라 쓰기 · 맞힌 글 그대로). 글자 18px 이상 — iOS 가 16px 미만 입력칸에 들어가면 화면을 확대한다 */
+.play.judged .pl-opts.typing { display: block; }
+.pl-type { display: flex; gap: 8px; }
+.pl-in {
+  flex: 1 1 auto; min-width: 0; min-height: 52px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: var(--r-btn);
+  background: var(--surface); color: var(--ink); font: 600 18px/24px var(--font-ui);
+}
+.pl-in::placeholder { color: var(--ink-3); font-weight: 400; }
+.pl-in:focus { outline: 3px solid var(--focus-map); outline-offset: 1px; }
+.pl-in.follow { border-style: dashed; }
+.pl-in.follow::placeholder { color: var(--ink-3); font-weight: 600; opacity: 1; }
+.pl-in.ok { border-width: 3px; }
+#app .play .pl-ok { flex: none; width: auto; min-height: 52px; padding: 0 20px; }
+/* 폰 키보드가 떠 있을 때(play.ts visualViewport): 화면을 보이는 높이에 맞추고 판 이름 줄 · 범례 줄 · 안내 줄을 접어 지도 칸을 지킨다 */
+html.kb.app-full #app { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100%); }
+html.kb .play .pl-eye, html.kb .play .pr-cap, html.kb .play .pl-note { display: none; }
 .pl-list { display: none; }
 
 /* 그만하기 확인: 좁은 화면은 아래 띠, 넓은 화면은 가운데 상자(각진 모서리, 그림자 없음) */
@@ -633,10 +649,12 @@ html[lang="en"] .pg-title { letter-spacing: -.02em; }
 .u-ends .nm { grid-area: nm; font-size: 18px; line-height: 26px; font-weight: 700; }
 .u-ends .pl { grid-area: pl; font-size: 16px; line-height: 1.5; color: var(--ink-2); }
 .u-ends .ar { grid-area: ar; font-size: 16px; line-height: 24px; }
+/* 쓰기 연습 '새로' 꼬리표(2026-12-22) */
+.u-ends .u-new { display: inline-block; margin-left: 4px; padding: 0 6px; border: 1px solid var(--ink); border-radius: 2px; font-size: 13px; line-height: 20px; font-weight: 600; vertical-align: 2px; }
 .u-ends a:hover { background: var(--sunk); }
 .u-ends a:hover .nm { text-decoration: underline; text-underline-offset: 4px; }
 @media (min-width: 600px) {
-  .u-ends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .u-ends { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .u-ends li + li { border-top: 0; border-left: 1px solid var(--line); }
   .u-ends a { padding: 16px 18px; }
   .u-ends li:first-child a { padding-left: 0; }

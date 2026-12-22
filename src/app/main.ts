@@ -7,7 +7,7 @@ import { better, browserKV, checkBests, checkBestUnits, checkDaily, checkDeck, c
 import { createDeck, isDone, type Deck } from './core/deck.ts';
 import { dayOf, get } from './core/mastery.ts';
 import { dailyFor, todayReview, unitMain } from './core/next.ts';
-import { allQuestions, lessonQuestions, quickQuestions, reviewQuestions } from './core/questions.ts';
+import { allQuestions, lessonQuestions, quickQuestions, reviewQuestions, typeQuestions } from './core/questions.ts';
 import { rngFrom } from './core/rng.ts';
 import { usableDeck } from './core/session.ts';
 import { gaArgs, lessonCompleteParams, onMissingUnit, registerUnits, studyKeys, unitsToLoad } from './core/units.ts';
@@ -107,6 +107,7 @@ async function boot() {
     otherDeck: pending(usableDeck(reg, saved.deck2)),
     checkDeck: null,
     checkStart: 0,
+    typeDeck: null,
     daily: saved.daily,
     dailyEmd: saved.dailyEmd,
     last: store.read(K.last, checkLast),
@@ -173,6 +174,14 @@ async function boot() {
     ctx.save();
     track('game_start', { mode: 'check', ...gaArgs(reg, region) });
   }
+  /** 쓰기 연습(2026-12-22): 전체 연습과 같은 차례로 모든 곳의 이름을 쓴다. 판은 저장하지 않는다(ctx.typeDeck) */
+  function newType(region: string) {
+    const s = seed();
+    ctx.typeDeck = createDeck('type', typeQuestions(reg, region, rngFrom(s)), { region, seed: s });
+    setLast(region);
+    ctx.save();
+    track('game_start', { mode: 'type', ...gaArgs(reg, region) });
+  }
   function newReview(): boolean {
     const today = ctx.today();
     const plan = todayReview(reg, ctx.mastery, today, dailyFor(ctx.daily, today).n, dailyFor(ctx.dailyEmd, today).n);
@@ -229,6 +238,13 @@ async function boot() {
       track('game_complete', { mode: 'check', ...gaArgs(reg, d.region!), score: res.score, total: res.total, seconds });
       history.replaceState(keepRoot({ s: 'result', res }), '', location.href);
       render(true);
+    } else if (d.kind === 'type') {
+      ctx.typeDeck = null;
+      ctx.save();
+      const first = d.log.filter((x) => x.retry === 0);
+      track('game_complete', { mode: 'type', ...gaArgs(reg, d.region!), score: e.finished.firstTry, total: first.length });
+      ctx.go({ name: 'unit', region: d.region! }, { replace: true });
+      toast(L.typeEnd(L.region(reg.region(d.region!)!), e.finished.firstTry, first.length));
     } else if (d.kind === 'review') {
       ctx.otherDeck = null;
       ctx.save();
@@ -272,7 +288,7 @@ async function boot() {
     setFull(true);
     document.title = titled(L.studying);
     // 판에 든 동 단원(판 단원·문제 곳의 단원)의 지도 경계를 미리 받는다(prefetchTopo)
-    const d = slot === 'lesson' ? ctx.lessonDeck : slot === 'other' ? ctx.otherDeck : ctx.checkDeck;
+    const d = slot === 'lesson' ? ctx.lessonDeck : slot === 'other' ? ctx.otherDeck : slot === 'type' ? ctx.typeDeck : ctx.checkDeck;
     if (d) prefetchTopo([d.region ?? '', ...d.queue.map((q) => reg.unitOf(q.id)?.key ?? '')]);
     current = mountPlay(root, ctx, slot, onEnd, () => ctx.go({ name: 'home' }));
   }
@@ -399,6 +415,13 @@ async function boot() {
         lastKey = keyOf(route, { s: 'play' });
         return play('other');
       }
+      case 'type': {
+        const d = ctx.typeDeck;
+        if (!(st.s === 'play' && d && !isDone(d) && d.region === route.region)) newType(route.region);
+        if (st.s !== 'play') history.replaceState(keepRoot({ s: 'play' }), '', location.href);
+        lastKey = keyOf(route, { s: 'play' });
+        return play('type');
+      }
       case 'check': {
         if (st.s === 'result' && st.res) return showPage(resultPage(ctx, st.res));
         const d = ctx.checkDeck;
@@ -442,7 +465,7 @@ async function boot() {
         const area = 'region' in r ? reg.areaOf(r.region) : undefined;
         // 과 없는 지역의 단원 쪽 → 그 지역 주소(단원이 둘 이상이면 구 고르기), 단원이 하나면 지역 고르기. 그 지역의 구 고르기 → 지역 고르기
         const mainArea = !!area && unitMain(reg, area);
-        const up: Route = r.name === 'lesson' || r.name === 'place' || r.name === 'explore' || r.name === 'mix' || r.name === 'check' ? { name: 'unit', region: r.region }
+        const up: Route = r.name === 'lesson' || r.name === 'place' || r.name === 'explore' || r.name === 'mix' || r.name === 'check' || r.name === 'type' ? { name: 'unit', region: r.region }
           : r.name === 'unit' && mainArea ? (area !== r.region && reg.emdUnits(area!).length > 1 ? { name: 'unit', region: area! } : { name: 'regions' })
           : r.name === 'unit' ? (area && area !== r.region ? (reg.region(r.region)?.unit?.gu ? { name: 'unit', region: area } : { name: 'emd', region: area }) : { name: 'regions' })
           : r.name === 'emd' ? (mainArea ? { name: 'regions' } : { name: 'unit', region: r.region }) : { name: 'home' };

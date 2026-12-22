@@ -27,6 +27,9 @@ export function step(reg: Registry, deck: Deck, mastery: Mastery, daily: Daily |
       else dl = { ...dl, n: dl.n + 1 };
     } else if (deck.kind === 'mix' || deck.kind === 'check' || (deck.kind === 'quick' && q.pass)) {
       m = afterPractice(m, q.id, ok, today, true);
+    } else if (deck.kind === 'type' && ok) {
+      // 쓰기 연습: 처음에 맞게 쓴 곳만 배치(상자 0 → 2). 틀려도 기록을 깎지 않는다(오타가 벌점이 되지 않게 — 2026-12-22 시안)
+      m = afterPractice(m, q.id, true, today, true);
     }
   }
   const d = answer(deck, a);
@@ -38,7 +41,7 @@ export function step(reg: Registry, deck: Deck, mastery: Mastery, daily: Daily |
     const emd = ids.filter(own).length;
     if (ids.length - emd) dl = { ...dl, n: dl.n + ids.length - emd };
     if (emd) de = { ...de, n: de.n + emd };
-  } else if (d.kind !== 'check') {
+  } else if (d.kind !== 'check' && d.kind !== 'type') {
     m = markFront(m, d.missed, today);
   }
   return { deck: d, mastery: m, daily: dl, dailyEmd: de, finished: summary(d) };

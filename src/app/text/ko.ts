@@ -32,6 +32,8 @@ export const eulReul = (w: string) => w + (has(w) ? '을' : '를');
 export const iGa = (w: string) => w + (has(w) ? '이' : '가');
 export const gwaWa = (w: string) => w + (has(w) ? '과' : '와');
 /** 받침이 있으면 '이에요', 없으면 '예요' */
+/** '종로구라고' · '강화군이라고'(쓰기 연습의 오답 제목) */
+export const rago = (w: string) => w + (has(w) ? '이라고' : '라고');
 export const ieyo = (w: string) => w + (has(w) ? '이에요' : '예요');
 /** 받침이 있고 ㄹ 이 아니면 '으로' */
 export const euro = (w: string) => w + (has(w) && jong(w) !== 8 ? '으로' : '로');

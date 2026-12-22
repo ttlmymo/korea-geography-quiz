@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { UI_EN, UI_KO } from '../../src/app/text/ui.ts';
 import { idOf, reg } from './fixtures.ts';
 
-const MODES = ['meet', 'choose', 'find'] as const;
+const MODES = ['meet', 'choose', 'find', 'type'] as const;
 const join = (p: { pre: string; big: string; post: string }) => [p.pre, p.big, p.post].filter(Boolean).join(' ');
 
 test('promptParts 를 이어 붙이면 prompt 와 같은 문장(한·영, 모든 곳·모든 문제 종류)', () => {

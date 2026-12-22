@@ -16,7 +16,8 @@ import { boxOf, type Box } from '../map/project.ts';
 import type { Shapes } from '../map/shapes.ts';
 import { createSvgMap, type SvgMap } from '../map/svgmap.ts';
 import type { Pad } from '../map/view.ts';
-import { L, ctxNamer, mixPre, placeName } from '../text/ui.ts';
+import { L, ctxNamer, enNameOf, mixPre, placeName } from '../text/ui.ts';
+import { judgeTyped, letterCount, typeHint } from '../core/typing.ts';
 import { fillsOf, type Ctx } from './ctx.ts';
 import { track } from '../analytics.ts';
 import { devLog } from '../devlog.ts';
@@ -25,7 +26,7 @@ import { ICON, esc } from './dom.ts';
 import { STAGE_SCALE_MIN, insetPad, shapesOf, wholeView } from './maps.ts';
 import { gaArgs } from '../core/units.ts';
 
-export type Slot = 'lesson' | 'other' | 'check';
+export type Slot = 'lesson' | 'other' | 'check' | 'type';
 export interface PlayEnd { deck: Deck; finished: Summary; newly: string[] }
 type Phase = 'ask' | 'met' | 'ok' | 'wrong' | 'dk' | 'fixed' | 'cok' | 'cno' | 'tok' | 'tno';
 
@@ -81,10 +82,20 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     reset: $<HTMLButtonElement>('.map-reset'), toast: $<HTMLElement>('.play-toast'), scrim: $<HTMLElement>('.scrim'),
   };
 
-  const deckOf = (): Deck | null => (slot === 'lesson' ? ctx.lessonDeck : slot === 'other' ? ctx.otherDeck : ctx.checkDeck);
+  // 쓰기 연습 입력칸(2026-12-22): 판 내내 같은 요소를 둔다 — 문제마다 새로 그리면 초점이 빠져 폰 키보드가 닫혔다 열린다.
+  // 판정은 form 의 submit 으로(한글 조합 중 Enter 도 조합을 끝낸 뒤 한 번 들어온다)
+  const typeForm = document.createElement('form');
+  typeForm.className = 'pl-type';
+  typeForm.setAttribute('autocomplete', 'off');
+  typeForm.innerHTML = `<input class="pl-in" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(L.typeAria)}" placeholder="${esc(L.typePh)}"><button class="btn pl-ok" type="submit">${esc(L.typeOk)}</button>`;
+  const typeIn = typeForm.querySelector('input') as HTMLInputElement;
+  /** 판정한 때 — 조합 끝 Enter 와 이어진 Enter 가 겹쳐 들어와 판정 글을 보기도 전에 넘어가지 않게 */
+  let judgedAt = 0;
+  const deckOf = (): Deck | null => (slot === 'lesson' ? ctx.lessonDeck : slot === 'other' ? ctx.otherDeck : slot === 'type' ? ctx.typeDeck : ctx.checkDeck);
   const setDeck = (d: Deck | null) => {
     if (slot === 'lesson') ctx.lessonDeck = d;
     else if (slot === 'other') ctx.otherDeck = d;
+    else if (slot === 'type') ctx.typeDeck = d;
     else ctx.checkDeck = d;
   };
   const nm = (id: string) => placeName(ctx.reg, id);
@@ -211,6 +222,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
       if (phase === 'ask') return `${line}${story}${hintP(L.meetAct)}`;
       return `${title(`○ ${name}`)}${line}${story}`;
     }
+    if (q.mode === 'type') return typeAct(d, id, line, story);
     if (q.mode === 'choose') {
       // 보기는 읽기 자리(aria-live) 밖의 .pl-opts 에 있다(paintOpts·markOpts). 여기에는 판정 글과 [다음]만
       if (phase === 'ask') return '';
@@ -243,11 +255,43 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     return '';
   }
 
+  /** 쓰기 연습의 단추·판정 자리: 묻는 동안 힌트 · 모르겠어요, 답한 뒤 판정 글(틀림·모르겠어요는 '따라 써 보세요') */
+  function typeAct(d: Deck, id: string, line: string, story: string): string {
+    const name = esc(nm(id));
+    if (phase === 'ask') {
+      const clue = hintText ? `<p class="fb-hint pl-clue">${esc(hintText.clue)}</p>` : '';
+      const label = hintLevel === 0 ? L.typeHintBtn[0] : hintLevel === 1 ? L.typeHintBtn[1] : L.hintUsed;
+      return `${clue}<div class="pl-btns"><button class="btn2 pl-hint" type="button" data-pact="hint" ${hintLevel >= 2 ? 'disabled' : ''}>${esc(label)}</button><button class="btn-text pl-dk" type="button" data-pact="dk">${esc(L.dontKnowBtn)}</button></div>`;
+    }
+    if (phase === 'ok') {
+      if (manualNext(d, id)) return `${title(`○ ${esc(L.right(ctx.reg, id, true))}`)}${line}${story}${nextBtn()}`;
+      return `${title(`○ ${name}`)}${ctx.settings.autoNext ? `<p class="fb-note">${esc(L.autoNote)}</p>` : nextBtn()}`;
+    }
+    if (phase === 'wrong') {
+      const t = L.wrong(ctx.reg, wrongInfo(ctx.reg, id, picked!), false);
+      return `${title(`✕ ${esc(L.typeWrong(nm(picked!)))}`)}<p class="fb-line">${esc(L.typeTell(nm(id)))}</p><p class="fb-line">${esc(whereOf(t.where, id))}</p>${hintP(L.typeFollow)}`;
+    }
+    if (phase === 'dk') return `${title(esc(L.dontKnow(ctx.reg, id).title))}${line}${hintP(L.typeFollow)}`;
+    if (phase === 'fixed') return `${title(`○ ${esc(L.fixed(ctx.reg, id))}`)}${line}${story}${nextBtn()}`;
+    return '';
+  }
+
   /**
    * 고르기 보기: 읽기 자리(.pl-act, aria-live) 밖에 문제마다 한 번 그리고, 답한 뒤에는 다시 그리지 않고 상태만 바꾼다(markOpts).
    * 화면 읽기 프로그램이 보기 넷을 다시 읽지 않고 판정 글만 읽게 한다. data-pact='choose'·1~4 키는 그대로
    */
   function paintOpts() {
+    if (q?.mode === 'type') {
+      ui.opts.hidden = false;
+      ui.opts.classList.add('typing');
+      if (typeForm.parentNode !== ui.opts) ui.opts.replaceChildren(typeForm);
+      typeIn.value = '';
+      typeIn.placeholder = L.typePh;
+      typeIn.classList.remove('follow', 'ok');
+      if (document.activeElement !== typeIn && ui.scrim.hidden) typeIn.focus({ preventScroll: true });
+      return;
+    }
+    ui.opts.classList.remove('typing');
     const on = q?.mode === 'choose';
     ui.opts.hidden = !on;
     ui.opts.innerHTML = on
@@ -280,7 +324,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     // 단추로 답했으면(키보드 Enter·마우스) 초점을 [다음]으로 — 눌렀던 단추가 지워지거나 막혀 초점이 몸통으로 사라지지 않게.
     // 힌트를 켜면 힌트 단추가 막히므로 '모르겠어요'로. 지도를 눌러 답한 경우는 옮기지 않는다
     if (focusFrom) {
-      const to = phase !== 'ask' ? ui.act.querySelector<HTMLElement>('[data-pact="next"]') : focusFrom === 'hint' ? ui.act.querySelector<HTMLElement>('[data-pact="dk"]') : null;
+      const to = q?.mode === 'type' && ['ask', 'wrong', 'dk'].includes(phase) ? typeIn : phase !== 'ask' ? ui.act.querySelector<HTMLElement>('[data-pact="next"]') : focusFrom === 'hint' ? ui.act.querySelector<HTMLElement>('[data-pact="dk"]') : null;
       to?.focus({ preventScroll: true });
       focusFrom = null;
     }
@@ -386,7 +430,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     hintText = null;
     cursor = null;
     const place = ctx.reg.place(q.id)!;
-    const wide = d.kind === 'mix' || d.kind === 'check' || (d.kind === 'review' && q.scope === 'wide');
+    const wide = d.kind === 'mix' || d.kind === 'check' || d.kind === 'type' || (d.kind === 'review' && q.scope === 'wide');
     // 넓은 판은 그곳이 든 화면(경기 북서부 등)만 밝게, 과 판은 그 과만
     const scr = wide ? ctx.reg.screenOf(q.id) : undefined;
     scope = scr ? scr.items : wide ? place.region.items.map((it) => it.id) : place.lesson.items;
@@ -399,7 +443,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     ui.band.innerHTML = band();
     ui.mode.textContent = L.modeLabel[q.mode] ?? '';
     // 찾기 안내 한 줄(넓은 화면, 묻는 동안만): 소리 내 읽는 자리(aria-live) 밖이라 문제마다 되풀이해 읽히지 않는다
-    ui.note.textContent = q.mode === 'find' && d.kind !== 'check' && !q.pass ? L.findNote : '';
+    ui.note.textContent = q.mode === 'find' && d.kind !== 'check' && !q.pass ? L.findNote : q.mode === 'type' ? L.typeNote : '';
     paintTop();
     paintOpts();
     setAct(actHtml());
@@ -431,7 +475,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
       map.setQuestion(q.id, { breathe: d.pos < 2 });
       map.setLabels([{ id: q.id, text: nm(q.id) }]);
     } else {
-      map.setQuestion(q.mode === 'choose' ? q.id : null);
+      map.setQuestion(q.mode === 'choose' || q.mode === 'type' ? q.id : null);
       map.setLabels([]);
     }
   }
@@ -508,6 +552,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
   function onTap(tap: Tap) {
     if (!q || !map || !ui.scrim.hidden) return;
     devLog('ans', { q: q.id, mode: q.mode, phase, tap: tap.type === 'cell' ? tap.id : tap.type });
+    if (q.mode === 'type') return toast(L.typeUseInput);
     if (tap.type !== 'cell') return toast(L.tap(tap.type));
     const id = tap.id;
     const d = deckOf()!;
@@ -575,6 +620,58 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
   }
 
   /**
+   * 쓰기 연습 답(입력칸 submit). 맞음 → 맞힌 칸 + 이름표. 같은 지역의 다른 곳 이름 → 그곳 ✕ + 화살표(범위 밖이면 정답만 알려 주기) 뒤 따라 쓰기.
+   * 이 지역에 없는 이름(오타)은 시도로 세지 않는다. 판정 글이 떠 있으면 Enter 는 다음 문제로
+   */
+  function onTyped() {
+    if (!alive || !q || q.mode !== 'type' || !map || !ui.scrim.hidden) return;
+    const now = performance.now();
+    if (phase === 'ok' || phase === 'fixed') { if (now - judgedAt > 350) next(); return; }
+    const r = judgeTyped(ctx.reg, q.id, typeIn.value, enNameOf);
+    if (r.type === 'empty') return;
+    if (phase === 'wrong' || phase === 'dk') {
+      if (r.type !== 'right') { toast(L.typeFollowWrong); typeIn.select(); return; }
+      phase = 'fixed';
+      judgedAt = now;
+      typeIn.classList.replace('follow', 'ok');
+      setAct(actHtml());
+      return;
+    }
+    if (phase !== 'ask') return;
+    if (r.type === 'unknown') { toast(L.typeUnknown); typeIn.select(); return; }
+    judgedAt = now;
+    map.setQuestion(null);
+    if (r.type === 'right') {
+      apply({ result: 'correct', hint: hintUsed() });
+      phase = 'ok';
+      typeIn.classList.add('ok');
+      map.mark({ ok: q.id, pencil: true });
+      map.setLabels([{ id: q.id, text: nm(q.id) }]);
+      setAct(actHtml());
+      reveal([q.id]);
+      if (!manualNext(deckOf()!, q.id) && ctx.settings.autoNext) after(AUTO_MS);
+      return;
+    }
+    picked = r.id;
+    apply({ result: 'wrong', tapped: r.id, hint: hintUsed() });
+    phase = 'wrong';
+    const inScope = scope.includes(r.id);
+    map.mark(inScope ? { ok: q.id, no: r.id, arrow: true } : { ok: q.id, tell: true });
+    map.setLabels(inScope ? [{ id: r.id, text: nm(r.id) }, { id: q.id, text: nm(q.id) }] : [{ id: q.id, text: nm(q.id) }]);
+    followMode();
+    setAct(actHtml());
+    reveal(inScope ? [r.id, q.id] : [q.id]);
+  }
+
+  /** 따라 쓰기: 입력칸을 비우고 정답 이름을 흐린 안내 글로(점선 칸) */
+  function followMode() {
+    typeIn.value = '';
+    typeIn.placeholder = q ? nm(q.id) : '';
+    typeIn.classList.add('follow');
+  }
+  typeForm.addEventListener('submit', (e) => { e.preventDefault(); onTyped(); });
+
+  /**
    * 힌트 두 단계(HINT_PLAN 2026-11-16 · core/hint.ts). 1단계: 이미 아는 곳(이번 판에서 본 곳 → 잘 아는 곳 → 같은 과의 곳)을
    * 점선으로 두르고 '정답은 그곳의 ○쪽 옆이에요'. 정답이 섬 상자에 있으면 방향 대신 '따로 그린 섬 상자에 있어요'.
    * 2단계(한 번 더): 정답과 가까운 곳만 밝게 남긴다(범위가 3곳이면 2곳, 2곳 이하면 정답만). 기준을 못 고르면 바로 2단계
@@ -584,6 +681,13 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     // 시험과 바로 찾기(q.pass)에는 힌트 단추가 없다. H 키로도 켜지지 않게 같은 조건을 여기서 막는다
     const d = deckOf();
     if (!d || d.kind === 'check' || q.pass) return;
+    if (q.mode === 'type') {
+      hintLevel++;
+      const name = nm(q.id);
+      hintText = { clue: L.typeHintText(typeHint(name, hintLevel as 1 | 2, L.lang), letterCount(name)), ref: '' };
+      setAct(actHtml());
+      return;
+    }
     const t = q.id;
     if (hintLevel === 0) {
       if (curIsles.includes(t)) {
@@ -620,13 +724,14 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     map.setHint(null);
     map.setRef(null);
     map.mark({ ok: q.id, blink: true });
+    if (q.mode === 'type') { map.setQuestion(null); map.setLabels([{ id: q.id, text: nm(q.id) }]); followMode(); }
     setAct(actHtml());
     reveal([q.id]);
   }
 
   function askExit() {
     const d = deckOf();
-    root.querySelector('.pq-t')!.textContent = d?.kind === 'check' ? L.exitCheck : L.exitSaved;
+    root.querySelector('.pq-t')!.textContent = d?.kind === 'check' ? L.exitCheck : d?.kind === 'type' ? L.exitType : L.exitSaved;
     ui.scrim.hidden = false;
     (root.querySelector('[data-pact="stay"]') as HTMLElement).focus();
   }
@@ -641,7 +746,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     focusFrom = (ui.act.contains(b) || ui.opts.contains(b)) && a !== 'next' ? a ?? null : null;
     if (a === 'exit') askExit();
     else if (a === 'stay') ui.scrim.hidden = true;
-    else if (a === 'leave') { ui.scrim.hidden = true; if (slot === 'check') setDeck(null); onExit(); }
+    else if (a === 'leave') { ui.scrim.hidden = true; if (slot === 'check' || slot === 'type') setDeck(null); onExit(); }
     else if (a === 'next') next();
     else if (a === 'hint') hint();
     else if (a === 'dk') dontKnow();
@@ -663,6 +768,24 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
   }) : null;
   hostRo?.observe(ui.mapHost);
 
+  // 폰 키보드(쓰기 연습): 키보드가 덮은 만큼 화면(#app)을 보이는 높이에 맞추고(html.kb), 판 이름·범례 줄은 접는다(app.css).
+  // iOS 는 키보드가 떠도 고정 요소의 높이가 그대로라 입력칸·판정 글이 키보드 밑에 깔린다
+  const vv = window.visualViewport;
+  const onVv = () => {
+    if (!vv) return;
+    const kb = slot === 'type' && window.innerHeight - vv.height > 120;
+    const html = document.documentElement;
+    html.classList.toggle('kb', kb);
+    if (kb) { html.style.setProperty('--vvh', `${Math.round(vv.height)}px`); html.style.setProperty('--vvt', `${Math.round(vv.offsetTop)}px`); }
+  };
+  vv?.addEventListener('resize', onVv);
+  vv?.addEventListener('scroll', onVv);
+  const vvOff = () => {
+    vv?.removeEventListener('resize', onVv);
+    vv?.removeEventListener('scroll', onVv);
+    document.documentElement.classList.remove('kb');
+  };
+
   show();
   // 이름 이야기는 받는 대로 지금 카드에 더한다(받기 전에는 카드가 전과 같다). 묻는 중·판정 뒤 모두 actHtml 이 그린다
   loadStories(ctx.base, () => { if (alive && q) setAct(actHtml()); });
@@ -670,6 +793,8 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
   return {
     /** 키보드(설계서 4.4): Enter·Space 다음, 1~4 보기, H 힌트, Esc 그만하기 */
     key(e: KeyboardEvent): boolean {
+      // 쓰기 입력칸의 글쇠는 입력칸 것(Space·Enter·H·숫자를 가로채지 않는다). Esc 만 그만하기
+      if (e.target === typeIn) { if (e.key === 'Escape' && ui.scrim.hidden) { askExit(); return true; } return false; }
       if (e.key === 'Escape') { if (ui.scrim.hidden) askExit(); else ui.scrim.hidden = true; return true; }
       if (!ui.scrim.hidden) return false;
       // 지도에 초점: 화살표 = 커서 칸 옮기기, Enter·Space = 커서 칸 누르기(만나기는 테두리 친 칸에서 시작)
@@ -699,6 +824,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
       clearTimeout(toastTimer);
       hostRo?.disconnect();
       sideRo?.disconnect();
+      vvOff();
       map?.destroy();
     },
   };

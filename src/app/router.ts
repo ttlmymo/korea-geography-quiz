@@ -2,6 +2,7 @@
 // 동 단원(계획서 E5): #/kr/{지역}/emd = 구 고르기, #/kr/{지역}/emd/{단원 slug} = 단원 쪽, 그 아래 /p{n}·/mix·/check·/explore[/{동 slug}]·/@{동 slug}.
 // 동 단원 경로의 region 에는 단원 키('{지역}/{단원 slug}', seoul/jongno-gu)가 들어가 지역 경로와 같은 이름(unit·lesson·…)을 쓴다.
 // 동 색인(units.json emdUnits)이 없는 지역의 동 주소는 지금처럼 홈으로 보낸다.
+// 쓰기 연습(2026-12-22): 지역·단원 아래 /type(전체 연습 /mix 와 같은 자리).
 // 일반구 단원(계획서 N5 · E7): #/kr/{지역}/gu 와 그 아래(동 단원과 같은 마디). region 에는 단원 키('{지역}/gu')가 들어간다
 
 export type Route =
@@ -13,6 +14,7 @@ export type Route =
   | { name: 'place'; region: string; slug: string }   // 바깥·공유 링크: 그곳이 든 과의 시작 카드
   | { name: 'mix'; region: string }
   | { name: 'check'; region: string }
+  | { name: 'type'; region: string }                 // 쓰기 연습(2026-12-22)
   | { name: 'explore'; region: string; slug: string | null }
   | { name: 'review' }
   | { name: 'rank' };
@@ -48,6 +50,7 @@ function matchUnit(key: string, rest: string[], k: Known): Route | null {
   if (!rest.length) return { name: 'unit', region: key };
   if (b === 'mix' && rest.length === 1) return { name: 'mix', region: key };
   if (b === 'check' && rest.length === 1) return { name: 'check', region: key };
+  if (b === 'type' && rest.length === 1) return { name: 'type', region: key };
   if (b === 'explore' && rest.length <= 2) {
     if (c === undefined) return { name: 'explore', region: key, slug: null };
     return k.slug(key, c) ? { name: 'explore', region: key, slug: c } : null;
@@ -82,6 +85,7 @@ function match(parts: string[], k: Known): Route | null {
   if (k.main?.(region)) return null;
   if (b === 'mix' && parts.length === 3) return { name: 'mix', region };
   if (b === 'check' && parts.length === 3) return { name: 'check', region };
+  if (b === 'type' && parts.length === 3) return { name: 'type', region };
   if (b === 'explore' && parts.length <= 4) {
     if (c === undefined) return { name: 'explore', region, slug: null };
     return k.slug(region, c) ? { name: 'explore', region, slug: c } : null;
@@ -129,6 +133,7 @@ export function toHash(r: Route): string {
     case 'place': return `#/kr/${at(r.region)}${layerOf(r.region)}/@${r.slug}`;
     case 'mix': return `#/kr/${at(r.region)}/mix`;
     case 'check': return `#/kr/${at(r.region)}/check`;
+    case 'type': return `#/kr/${at(r.region)}/type`;
     case 'explore': return `#/kr/${at(r.region)}/explore${r.slug ? `/${r.slug}` : ''}`;
     case 'review': return '#/review';
     case 'rank': return '#/rank';
