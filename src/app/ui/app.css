@@ -893,3 +893,19 @@ html[lang="en"] .rg-later b { min-width: 7.5em; }
 
 /* 과 시작·과 끝 화면의 백지도 인쇄 링크(pages.ts blankOk) */
 .h-print { margin: 0; }
+
+/* ---------- 쓰기 연습 고르기(#/type, 2026-12-25 — maptyping 처럼 들어가서 지역·단위를 고른다) ---------- */
+.ty-set { gap: 16px; }
+.ty-sec { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ty-h { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; }
+.ty-row { display: flex; gap: 8px; align-items: stretch; }
+.ty-sel { flex: 1; min-width: 0; min-height: 52px; padding: 0 40px 0 14px; font: inherit; font-size: 17px; color: var(--ink); background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23222' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center; border: 2px solid var(--ink); border-radius: 10px; appearance: none; -webkit-appearance: none; }
+.ty-sel:focus-visible { outline: 3px solid var(--focus-map); outline-offset: 2px; }
+#app .ty-rnd { width: auto; min-height: 52px; padding: 0 14px; white-space: nowrap; flex: none; }
+.ty-seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.ty-opt { flex: 1 1 0; min-width: 120px; min-height: 52px; padding: 6px 12px; font: inherit; font-size: 16px; font-weight: 600; color: var(--ink); background: transparent; border: 2px solid var(--line); border-radius: 10px; cursor: pointer; }
+.ty-opt[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.ty-go { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 2px solid var(--ink); }
+.ty-what { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; }
+#app .ty-go .btn { min-height: 56px; }
+@media (min-width: 1024px) { #app .ty-go .btn { width: auto; align-self: flex-start; padding: 0 32px; } }

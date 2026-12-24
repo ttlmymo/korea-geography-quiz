@@ -24,6 +24,7 @@ test('설계서 7.3 경로를 모두 읽고, 되돌려 만들면 같은 주소',
     ['#/kr/seoul/explore/jongno-gu', { name: 'explore', region: 'seoul', slug: 'jongno-gu' }],
     ['#/review', { name: 'review' }],
     ['#/rank', { name: 'rank' }],
+    ['#/type', { name: 'typeSet' }],
   ];
   for (const [hash, route] of cases) {
     assert.deepEqual(parse(hash), { route, fix: null }, hash);

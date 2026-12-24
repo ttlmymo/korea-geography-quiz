@@ -15,7 +15,7 @@ import type { Ctx } from './ui/ctx.ts';
 import { inAppBrowser } from './ui/dom.ts';
 import { mountExplore } from './ui/explore.ts';
 import { mountMaps } from './ui/maps.ts';
-import { homePage, noReviewPage, pickPage, rankPage, regionsPage, resultPage, startPage, summaryPage, unitPage, type Page, type ResultState, type SummaryState } from './ui/pages.ts';
+import { homePage, noReviewPage, pickPage, rankPage, regionsPage, resultPage, startPage, summaryPage, typePickFrom, typePickOf, typeSetPage, unitPage, type Page, type ResultState, type SummaryState } from './ui/pages.ts';
 import { mountPlay, type PlayEnd, type Slot } from './ui/play.ts';
 import { L, setLang } from './text/ui.ts';
 import { initAnalytics, track } from './analytics.ts';
@@ -178,6 +178,7 @@ async function boot() {
   function newType(region: string) {
     const s = seed();
     ctx.typeDeck = createDeck('type', typeQuestions(reg, region, rngFrom(s)), { region, seed: s });
+    ctx.typePick = typePickFrom(ctx, region);
     setLast(region);
     ctx.save();
     track('game_start', { mode: 'type', ...gaArgs(reg, region) });
@@ -243,7 +244,9 @@ async function boot() {
       ctx.save();
       const first = d.log.filter((x) => x.retry === 0);
       track('game_complete', { mode: 'type', ...gaArgs(reg, d.region!), score: e.finished.firstTry, total: first.length });
-      ctx.go({ name: 'unit', region: d.region! }, { replace: true });
+      // 마치면 쓰기 연습 고르기로(2026-12-25) — 같은 곳을 다시 하거나 다른 곳을 고른다
+      ctx.typePick = typePickFrom(ctx, d.region!);
+      ctx.go({ name: 'typeSet' }, { replace: true });
       toast(L.typeEnd(L.region(reg.region(d.region!)!), e.finished.firstTry, first.length));
     } else if (d.kind === 'review') {
       ctx.otherDeck = null;
@@ -290,7 +293,7 @@ async function boot() {
     // 판에 든 동 단원(판 단원·문제 곳의 단원)의 지도 경계를 미리 받는다(prefetchTopo)
     const d = slot === 'lesson' ? ctx.lessonDeck : slot === 'other' ? ctx.otherDeck : slot === 'type' ? ctx.typeDeck : ctx.checkDeck;
     if (d) prefetchTopo([d.region ?? '', ...d.queue.map((q) => reg.unitOf(q.id)?.key ?? '')]);
-    current = mountPlay(root, ctx, slot, onEnd, () => ctx.go({ name: 'home' }));
+    current = mountPlay(root, ctx, slot, onEnd, () => ctx.go(slot === 'type' ? { name: 'typeSet' } : { name: 'home' }));
   }
 
   /**
@@ -379,6 +382,7 @@ async function boot() {
       }
       case 'emd': return showPage(pickPage(ctx, route.region));
       case 'rank': return showPage(rankPage());
+      case 'typeSet': return showPage(typeSetPage(ctx));
       case 'explore':
         // 둘러보기도 문제 화면처럼 화면 전체 지도(머리글·바닥글 없이, 스크롤 없음 — 합본 디자인 3.3)
         setFull(true);
@@ -465,7 +469,8 @@ async function boot() {
         const area = 'region' in r ? reg.areaOf(r.region) : undefined;
         // 과 없는 지역의 단원 쪽 → 그 지역 주소(단원이 둘 이상이면 구 고르기), 단원이 하나면 지역 고르기. 그 지역의 구 고르기 → 지역 고르기
         const mainArea = !!area && unitMain(reg, area);
-        const up: Route = r.name === 'lesson' || r.name === 'place' || r.name === 'explore' || r.name === 'mix' || r.name === 'check' || r.name === 'type' ? { name: 'unit', region: r.region }
+        const up: Route = r.name === 'lesson' || r.name === 'place' || r.name === 'explore' || r.name === 'mix' || r.name === 'check' ? { name: 'unit', region: r.region }
+          : r.name === 'type' ? { name: 'typeSet' }
           : r.name === 'unit' && mainArea ? (area !== r.region && reg.emdUnits(area!).length > 1 ? { name: 'unit', region: area! } : { name: 'regions' })
           : r.name === 'unit' ? (area && area !== r.region ? (reg.region(r.region)?.unit?.gu ? { name: 'unit', region: area } : { name: 'emd', region: area }) : { name: 'regions' })
           : r.name === 'emd' ? (mainArea ? { name: 'regions' } : { name: 'unit', region: r.region }) : { name: 'home' };
@@ -477,6 +482,22 @@ async function boot() {
         ctx.pickScreen = { ...ctx.pickScreen, [rg]: sk };
         render(true);
         root.querySelector<HTMLElement>(`[data-act="pickScreen"][data-arg="${arg}"]`)?.focus({ preventScroll: true });
+        return;
+      }
+      case 'typeUnit':
+      case 'typeRnd': {
+        // 쓰기 연습 고르기(2026-12-25): 단위 단추 · 아무 곳(지역 또는 동 단원). 다시 그린 뒤 누른 단추로 초점을 되돌린다
+        const p = typePickOf(ctx);
+        if (b.dataset.act === 'typeUnit') ctx.typePick = { ...p, unit: arg as typeof p.unit };
+        else if (arg === 'emd') {
+          const us = reg.emdUnits(p.region).filter((u) => u.key !== p.emd);
+          if (us.length) ctx.typePick = { ...p, emd: us[Math.floor(Math.random() * us.length)].key };
+        } else {
+          const ks = [...reg.regions.map((x) => x.key), ...(reg.region('korea') ? ['korea'] : [])].filter((k) => k !== p.region);
+          if (ks.length) ctx.typePick = { ...p, region: ks[Math.floor(Math.random() * ks.length)], emd: null };
+        }
+        render(true);
+        root.querySelector<HTMLElement>(`[data-act="${b.dataset.act}"][data-arg="${arg}"]`)?.focus({ preventScroll: true });
         return;
       }
       case 'homeRegion':
@@ -497,6 +518,14 @@ async function boot() {
   // 설정(이 브라우저에 저장)
   root.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
+    // 쓰기 연습 고르기의 지역·동 단원 고르기 칸(2026-12-25)
+    if (t.dataset.ty === 'region' || t.dataset.ty === 'emd') {
+      const p = typePickOf(ctx);
+      ctx.typePick = t.dataset.ty === 'region' ? { ...p, region: t.value, emd: null } : { ...p, emd: t.value };
+      render(true);
+      root.querySelector<HTMLElement>(`[data-ty="${t.dataset.ty}"]`)?.focus({ preventScroll: true });
+      return;
+    }
     if (t.dataset.set === 'autoNext') {
       ctx.settings = { ...ctx.settings, autoNext: t.checked };
       store.write(K.settings, ctx.settings);

@@ -541,7 +541,7 @@ export function homePage(ctx: Ctx): Page {
   const opts = tabList.keys.map((k) => optOf(k, 'h-tab')).join('') + (rest.length ? `<li class="h-sep" role="separator"></li>${rest.map((k) => optOf(k, 'h-tab h-all')).join('')}` : '');
   const tabs = `<div class="h-tabs${four ? ' n4' : ''}" role="group" aria-label="${esc(L.homeTabs)}">
       <details class="h-pick"><summary class="h-sum">${rk(cur)} <span class="u">${esc(areaCount(reg, cur))}</span>${dueOther ? `<i class="h-dot" aria-hidden="true"></i><span class="visually-hidden">(${esc(L.tabDue)})</span>` : ''}<span class="h-caret" aria-hidden="true">▾</span></summary>
-        <ul class="h-opts">${opts}</ul></details><a class="h-tab h-type" href="${link({ name: 'type', region: r.key })}">${esc(L.typeTab)}</a>${tabList.more ? `<a class="h-tab go" href="${link({ name: 'regions' })}">${esc(L.otherTab)} <span class="u" aria-hidden="true">+${tabList.more}</span><span class="visually-hidden">${esc(L.otherTabMore(tabList.more))}</span></a>` : ''}</div>`;
+        <ul class="h-opts">${opts}</ul></details><a class="h-tab h-type" href="${link({ name: 'typeSet' })}">${esc(L.typeTab)}</a>${tabList.more ? `<a class="h-tab go" href="${link({ name: 'regions' })}">${esc(L.otherTab)} <span class="u" aria-hidden="true">+${tabList.more}</span><span class="visually-hidden">${esc(L.otherTabMore(tabList.more))}</span></a>` : ''}</div>`;
 
   // 지역 지도의 복습 칸: 동은 그 단원의 칸(지역 지도에는 동 칸이 없다 — 점·굵은 테두리를 단원 칸에)
   const inRegion = inShown;
@@ -1048,6 +1048,86 @@ export function pickPage(ctx: Ctx, regionKey: string): Page {
     html: `<div class="page">${backRow()}
       <div class="h-main">${head}${names}${acts}${prog}${mapCol}</div>
       ${path}</div>`,
+  };
+}
+
+/* ---------- 쓰기 연습 고르기(#/type, 2026-12-25 사용자 지시 — maptyping 처럼 쓰기 연습에 들어가서 지역·단위를 고른다) ---------- */
+
+type TypePick = NonNullable<Ctx['typePick']>;
+/** 고를 수 있는 지역: 홈 드롭다운과 같은 차례(공개 차례, 시·도 단원 korea 는 맨 뒤) */
+const typeAreas = (ctx: Ctx) => byOpenOrder([...ctx.reg.regions.map((x) => x.key), ...(ctx.reg.region('korea') ? ['korea'] : [])], (k) => k);
+/** 그 지역에서 고를 수 있는 단위: 시·군·구(과 없는 지역 세종·제주는 없음) · 일반구(경기) · 동(동 색인이 있을 때) */
+function typeUnits(ctx: Ctx, area: string): TypePick['unit'][] {
+  const { reg } = ctx;
+  return [
+    ...(!unitMain(reg, area) ? ['sgg' as const] : []),
+    ...(guOf(reg, area) ? ['gu' as const] : []),
+    ...(reg.emdUnits(area).length ? ['emd' as const] : []),
+  ];
+}
+/** 고른 것을 지금 데이터에 맞춘다: 없는 지역·단위·단원이면 앞의 것으로. 처음엔 홈에서 고른 지역 → 마지막으로 공부한 지역 → 첫 지역 */
+export function typePickOf(ctx: Ctx): TypePick {
+  const { reg } = ctx;
+  const areas = typeAreas(ctx);
+  const p = ctx.typePick;
+  const area = p && areas.includes(p.region) ? p.region
+    : [ctx.homeRegion, ctx.last ? reg.areaOf(ctx.last) : null].find((k): k is string => !!k && areas.includes(k)) ?? areas[0];
+  const units = typeUnits(ctx, area);
+  const unit = p && units.includes(p.unit) ? p.unit : units[0] ?? 'sgg';
+  const us = reg.emdUnits(area);
+  const emd = us.find((u) => u.key === p?.emd)?.key ?? us[0]?.key ?? null;
+  return { region: area, unit, emd };
+}
+/** 판의 키(시·군·구 = 지역 키, 일반구 = '{지역}/gu', 동 = 단원 키)를 고르기 값으로(판을 열거나 마치면 고르기 화면이 그 판을 가리키게) */
+export function typePickFrom(ctx: Ctx, key: string): TypePick {
+  const area = ctx.reg.areaOf(key) ?? key;
+  if (!key.includes('/')) return { region: key, unit: 'sgg', emd: ctx.typePick?.region === key ? ctx.typePick.emd : null };
+  return /\/gu$/.test(key) ? { region: area, unit: 'gu', emd: null } : { region: area, unit: 'emd', emd: key };
+}
+/** 화면 차례로 나눈 지역은 화면마다 문제를 낸다(allQuestions 와 같은 셈) */
+const typeCount = (r: Region) => (r.screens?.length ? r.screens.reduce((s, x) => s + x.items.length, 0) : r.items.length);
+
+export function typeSetPage(ctx: Ctx): Page {
+  const { reg } = ctx;
+  const p = typePickOf(ctx);
+  const r = reg.region(p.region)!;
+  const units = typeUnits(ctx, p.region);
+  const us = reg.emdUnits(p.region);
+  const guR = guOf(reg, p.region);
+  const word = L.unitWord(us.map((u) => u.index.ko), r.key, '구');
+  const label: Record<TypePick['unit'], string> = {
+    sgg: L.typeSgg(L.count(r)),
+    gu: L.typeGu(guR ? guR.items.length : 0),
+    emd: L.typeDong(us.reduce((s, u) => s + u.index.n, 0)),
+  };
+  const rnd = (arg: string) => `<button class="btn2 ty-rnd" type="button" data-act="typeRnd" data-arg="${arg}" aria-label="${esc(L.typeRndAria)}"><span aria-hidden="true">⤨</span> ${esc(L.typeRnd)}</button>`;
+  const areaOpts = typeAreas(ctx).map((k) => { const x = reg.region(k)!; return `<option value="${k}"${k === p.region ? ' selected' : ''}>${rk(x)} · ${esc(areaCount(reg, x))}</option>`; }).join('');
+  // 동 단원 목록: 한국어는 가나다, 영어는 알파벳(과 없는 지역 세종·제주는 공부 순서 그대로)
+  const ul = [...us];
+  if (!unitMain(reg, p.region)) ul.sort((a, b) => L.pickName(a).localeCompare(L.pickName(b), L.lang));
+  const unitR = p.unit === 'emd' ? us.find((u) => u.key === p.emd) ?? null : null;
+  const unitSel = p.unit === 'emd' && ul.length > 1
+    ? `<section class="ty-sec"><h2 class="ty-h"><label for="ty-unit">${esc(L.typeWhich(word.one))}</label></h2>
+      <div class="ty-row"><select id="ty-unit" class="ty-sel" data-ty="emd">${ul.map((u) => `<option value="${esc(u.key)}"${u.key === p.emd ? ' selected' : ''}>${esc(L.typeUnitOpt(L.pickName(u), u.index.n))}</option>`).join('')}</select>${rnd('emd')}</div></section>`
+    : '';
+  const key = p.unit === 'sgg' ? r.key : p.unit === 'gu' ? guR!.key : unitR?.key ?? r.key;
+  const n = p.unit === 'sgg' ? typeCount(r) : p.unit === 'gu' ? typeCount(guR!) : unitR?.index.n ?? 0;
+  const what = p.unit === 'emd' && unitR ? `${L.region(r)} ${L.pickName(unitR)}` : `${L.region(r)} · ${label[p.unit]}`;
+  return {
+    title: L.kind.type,
+    html: `<div class="page">${backRow()}<div class="pg-one ty-set">
+      <p class="h-label"><span>${esc(L.kind.type)}</span></p>
+      <h1 class="pg-title">${esc(L.typeSetTitle)}</h1>
+      <p class="h-desc">${esc(L.typeSetSub)}</p>
+      <section class="ty-sec"><h2 class="ty-h"><label for="ty-area">${esc(L.typeArea)}</label></h2>
+        <div class="ty-row"><select id="ty-area" class="ty-sel" data-ty="region">${areaOpts}</select>${rnd('region')}</div></section>
+      <section class="ty-sec"><h2 class="ty-h" id="ty-lv">${esc(L.typeLevel)}</h2>
+        <div class="ty-seg" role="group" aria-labelledby="ty-lv">${units.map((u) => `<button class="ty-opt" type="button" data-act="typeUnit" data-arg="${u}" aria-pressed="${u === p.unit}">${esc(label[u])}</button>`).join('')}</div></section>
+      ${unitSel}
+      <div class="ty-go"><p class="ty-what">${esc(what)}</p>
+        <a class="btn h-go" href="${link({ name: 'type', region: key })}">${esc(L.typeStart(n))} <span aria-hidden="true">→</span></a>
+        <p class="h-note">${esc(L.typeSetNote)}</p></div>
+    </div></div>`,
   };
 }
 

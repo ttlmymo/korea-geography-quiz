@@ -15,6 +15,7 @@ export type Route =
   | { name: 'mix'; region: string }
   | { name: 'check'; region: string }
   | { name: 'type'; region: string }                 // 쓰기 연습(2026-12-22)
+  | { name: 'typeSet' }                              // 쓰기 연습 고르기(#/type, 2026-12-25 — 지역·단위를 여기서 고른다)
   | { name: 'explore'; region: string; slug: string | null }
   | { name: 'review' }
   | { name: 'rank' };
@@ -66,6 +67,7 @@ function match(parts: string[], k: Known): Route | null {
   const [a, region, b, c, ...rest] = parts;
   if (a === 'review' && parts.length === 1) return { name: 'review' };
   if (a === 'rank' && parts.length === 1) return { name: 'rank' };
+  if (a === 'type' && parts.length === 1) return { name: 'typeSet' };
   if (a !== 'kr') return null;
   if (parts.length === 1) return { name: 'regions' };
   if (!k.region(region)) return null;
@@ -136,6 +138,7 @@ export function toHash(r: Route): string {
     case 'type': return `#/kr/${at(r.region)}/type`;
     case 'explore': return `#/kr/${at(r.region)}/explore${r.slug ? `/${r.slug}` : ''}`;
     case 'review': return '#/review';
+    case 'typeSet': return '#/type';
     case 'rank': return '#/rank';
   }
 }

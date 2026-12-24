@@ -25,6 +25,8 @@ export interface Ctx {
   checkStart: number;
   /** 쓰기 연습 판(2026-12-22 — 시험처럼 저장하지 않는다: 저장 키의 모양을 바꾸지 않으려고) */
   typeDeck: Deck | null;
+  /** 쓰기 연습 고르기 화면에서 고른 것(메모리에만, 2026-12-25): 지역 · 단위(시·군·구 sgg / 동 emd / 일반구 gu) · 동이면 단원 키 */
+  typePick?: { region: string; unit: 'sgg' | 'emd' | 'gu'; emd: string | null };
   daily: Daily | null;
   /** 오늘 푼 동 수(동 복습을 따로 셀 때, 계획서 N32 — kgq_dailyemd_v1) */
   dailyEmd: Daily | null;
