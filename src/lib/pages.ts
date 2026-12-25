@@ -66,7 +66,7 @@ const UPDATED: Record<string, string> = {
   // 같은 날(E17) 모든 쪽 바닥글의 출처 줄이 '북한 땅' → '이웃 땅(북한·일본)'(영어 'Neighboring land (North Korea, Japan)')으로 바뀌었지만
   // 바닥글은 <main> 밖이라 쪽 내용 지문(tools/site-rules.mjs contentHash — 제목·설명·본문)에 들지 않아 어느 쪽 날짜도 바꾸지 않는다
   // 2026-11-18 출처 쪽을 줄임(판 이름·파일 해시·단순화 간격 등 만드는 사람용 정보를 뺌 — 사용자 결정)
-  '/sources/': '2026-11-18',
+  '/sources/': '2026-12-26',   // 2026-12-26 '사실 확인에 쓴 자료'에 OpenStreetMap(서울 구 쪽의 '무엇이 어느 동에 있다' 확인)
   // 2026-11-19 학습 가이드 6편과 목록 공개(사용자 '바로 적용') — 새 쪽은 만든 날을 적는다(점검 7)
   // 2026-11-19 서울·인천·경기 밖 13개 시·도 허브(한·영, 사용자 '만들어줘') — 새 쪽은 만든 날
   '/busan/': '2026-11-19',
@@ -101,7 +101,7 @@ const UPDATED: Record<string, string> = {
   '/en/gyeonggi/': '2026-11-19',
   '/en/about/': '2026-11-19',
   '/en/contact/': '2026-11-19',
-  '/en/sources/': '2026-11-19',
+  '/en/sources/': '2026-12-26',
   '/en/guide/': '2026-11-19',
   '/guide/korea-divisions-2026/': '2026-11-19',
   '/guide/legal-vs-administrative-dong/': '2026-11-19',
@@ -113,7 +113,7 @@ const UPDATED: Record<string, string> = {
 
 const later = (a: string, b?: string | null) => (b && b > a ? b : a);
 /** 구 쪽 25 × 한·영을 함께 고친 날: 2026-11-17 서울 과 이름을 방위로(과 줄 '서울 1과 '북서쪽'에서 …'), 2026-11-18 쪽 아래 출처 표기 줄을 뺌 */
-const GU_PAGES_UPDATED = '2026-11-19';   // 2026-11-19 영어 구 쪽에 영어 소개 글이 들어감
+const GU_PAGES_UPDATED = '2026-12-26';   // 2026-12-26 구 쪽 25 × 한·영에 동 지도와 지도 글이 들어감(2026-11-19 영어 구 쪽에 영어 소개 글)
 /** 2026-11-20 소개 글·출처 표기를 다시 고쳐 내용이 바뀐 곳 쪽(한·영) — 소개 글의 확인한 날(reviewed)은 그대로라 여기에 따로 적는다 */
 const CONTENT_REVISED_1120 = new Set<string>([
   '/en/seoul/gangseo-gu/',

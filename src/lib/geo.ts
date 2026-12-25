@@ -6,6 +6,8 @@ import type { EmdUnitFile, Region, UnitsFile, NeighborsFile } from '../app/types
 import { SIDOS, sidoOf } from '../app/sidos';
 import { slugMapOf, enOfSlug, listEn, type Named } from './regions';
 import { FAR_ISLES, FAR_WIDEN, farBoxes, farPolys, type FarBox, type FarIsle } from './far-isles';
+import { buildDongMap, type DongMapDraw, type DongTopo } from './dong-map';
+import { emdShortEn } from '../app/text/ui';
 
 const read = (...p: string[]) => JSON.parse(fs.readFileSync(path.join(process.cwd(), ...p), 'utf8'));
 
@@ -84,7 +86,25 @@ export function neighborsEn(r: Region, id: string) {
 export { listEn };
 import EMD_EN_BY_PLACE from '../data/emd-en-by-place.json';
 /** 곳 id → 그 곳의 읍·면·동 영어 이름(국어의 로마자 표기법, pipeline/data/emd-en.json 손 표). 경계 데이터 svg 의 dongs 와 같은 차례 */
-export const enDongs = (placeId: string): string[] => ((EMD_EN_BY_PLACE as unknown as Record<string, string[][]>)[placeId] ?? []).map((p) => p[1]);
+export const enDongPairs = (placeId: string): { ko: string; en: string }[] => ((EMD_EN_BY_PLACE as unknown as Record<string, string[][]>)[placeId] ?? []).map((p) => ({ ko: p[0], en: p[1] }));
+export const enDongs = (placeId: string): string[] => enDongPairs(placeId).map((p) => p.en);
+/**
+ * 곳 하나의 동 지도(구 쪽 — lib/dong-map.ts). order = 번호 차례의 동 이름(쪽 아래 표와 같은 차례), 한국어 이름으로 적는다.
+ * 영어 지도는 앱과 같은 짧은 이름('Itaewon 1')을 쓰고, 길면 빈칸에서 두 줄로 나눈다. 이웃은 맞닿은 곳만(한강 건너 포함)
+ */
+export function dongMapOf(placeId: string, order: string[], en = false): DongMapDraw {
+  const code = placeId.split(':').pop()!;
+  const u = emdUnitFile(code);
+  const items = order.map((ko, i) => {
+    const it = u.items.find((x) => x.ko === ko);
+    if (!it) throw new Error(`동 지도: ${u.ko} 단원에 ${ko} 이 없음`);
+    const text = en ? emdShortEn(it.en ?? it.ko) : it.ko;
+    return { id: it.id, text, two: en && / \S+$/.test(text) ? text.replace(/ (\S+)$/, '\n$1') : null, no: i + 1 };
+  });
+  if (items.length !== u.items.length) throw new Error(`동 지도: ${u.ko} 의 동 ${u.items.length}곳 가운데 ${items.length}곳만 받음`);
+  const touch = Object.fromEntries(Object.keys(u.outside ?? {}).map((id) => [id, en ? enNameOf(id) : nameOf(id)]));
+  return buildDongMap({ topo: read('public/data/geo', DATA_VER, 'emd', `${code}.topo.json`) as DongTopo, items, labels: u.labels as unknown as Record<string, number[]>, touch, river: en ? 'Hangang River' : '한강' });
+}
 /** 영어 지도의 이름표: 시·군·구 영어 이름('Suwon-si Jangan-gu' 는 일반구만 'Jangan-gu'). 옛 인천 구(old:)는 'Jung-gu' 꼴로 */
 const OLD_INCHEON_EN: Record<string, string> = { '중구': 'Jung-gu', '동구': 'Dong-gu', '미추홀구': 'Michuhol-gu', '연수구': 'Yeonsu-gu', '남동구': 'Namdong-gu', '부평구': 'Bupyeong-gu', '계양구': 'Gyeyang-gu', '서구': 'Seo-gu', '강화군': 'Ganghwa-gun', '옹진군': 'Ongjin-gun' };
 export const enShortOf = (id: string): string => (id.startsWith('old:') ? (OLD_INCHEON_EN[id.slice(4)] ?? id.slice(4)) : enNameOf(id).replace(/^[^ ]+-si /, ''));

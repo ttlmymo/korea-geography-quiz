@@ -212,6 +212,20 @@ button, input, select, textarea { font-family: inherit; }
 .d-sec > ul, .d-sec > ol { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--sp-2); }
 .d-sec > p.meta { font-size: var(--fs-14); line-height: 1.5; }
 
+/* 동 지도 구역(구 쪽, 2026-12-26): 폰·태블릿은 지도 → 글, 넓은 화면은 지도 | 글 2단. 지도 칸 폭은 지도의 제 상한(--dmap-max)까지만, 글 칸은 360px 를 남긴다 */
+.dm-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
+.dm-map { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.dm-map > .meta { font-size: var(--fs-14); line-height: 1.5; }
+.dm-text { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; max-width: var(--content-w); font-size: var(--fs-18); line-height: 1.7; }
+.dm-acts { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-3); }
+.dm-acts > a:not(.btn) { align-self: flex-start; font-size: var(--fs-16); padding-block: 10px; margin-block: -10px; }
+@media (max-width: 599px) { .page .dm-map .dmap { width: calc(100% + 2 * var(--gutter)); max-width: none; margin-inline: calc(-1 * var(--gutter)); outline: 0; } }
+@media (min-width: 600px) { .dm-acts { align-items: flex-start; } }
+@media (min-width: 1024px) { .dm-row { grid-template-columns: minmax(0, min(var(--dmap-max), calc(100% - 360px - var(--sp-10)))) minmax(0, 1fr); column-gap: var(--sp-10); align-items: start; } }
+/* 표의 번호 칸(동 지도의 번호와 같다): 좁고 옅게 */
+.tbl .no { width: 3rem; min-width: 0; font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+@media (min-width: 600px) { .tbl thead th.no:first-child { width: 3.5rem; } .tbl thead th.no + th { width: 9rem; } }
+
 /* 표: 위 2px 먹 · 줄 사이 1px 약선 · 아래 1px 먹, 머리칸 14px 600, 본문 16px. 좁으면 표만 가로로 민다.
    표 폭은 가이드 글과 같은 760px 까지. 스크롤 상자에 4px 여유(안쪽 여백 + 같은 만큼 바깥 당김)를 두어 첫 칸 링크의 초점 고리가 잘리지 않게 한다 */
 .tbl { overflow-x: auto; padding: 4px; margin: -4px; }

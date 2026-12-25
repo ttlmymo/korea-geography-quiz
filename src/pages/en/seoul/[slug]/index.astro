@@ -1,15 +1,18 @@
 ---
 // English district page (old URL /en/seoul/<slug>/). Facts come from the boundary data (map, Hangang River side, neighborhoods, borders, lesson).
 // No ads on English pages (design 7.2). The one-line location hints and guides are Korean-only
+// 2026-12-26: 한국어 쪽과 같은 동 지도·지도 글(뜻이 같음). 번호는 영어 이름의 알파벳순
 // 배치(합본 D5): 위치도는 이름표 없이 한 칸만 칠하므로 넓은 화면에서 2단(글 | 위치도). 동 이름 알약은 선으로 나눈 목록으로
 import Base from '../../../../layouts/Base.astro';
 import RegionMap from '../../../../components/RegionMap.astro';
+import DongMap from '../../../../components/DongMap.astro';
 import { href } from '../../../../lib/paths';
 import { SEOUL_GU, type Gu } from '../../../../data/seoul';
-import { region, svgOf, neighborsEn, listEn, enNameOf, enDongs, SEOUL_NORTH } from '../../../../lib/geo';
+import { region, svgOf, neighborsEn, listEn, enNameOf, enDongPairs, dongMapOf, SEOUL_NORTH } from '../../../../lib/geo';
 import { introEnOf } from '../../../../data/region-intro';
 import LINES_EN from '../../../../data/place-lines-en.json';
 import { introOf } from '../../../../data/seoul-intro';
+import { mapNoteOf } from '../../../../data/seoul-map-notes';
 
 export function getStaticPaths() {
   return SEOUL_GU.map((g) => ({ params: { slug: g.slug }, props: { g } }));
@@ -23,10 +26,13 @@ const mates = lesson.items.filter((id) => id !== item.id).map(enNameOf);
 const nbs = neighborsEn(r, item.id);
 const north = SEOUL_NORTH.has(item.id);
 const intro = introEnOf(item.id);
+const note = mapNoteOf(item.id);
+const list = [...enDongPairs(item.id)].sort((a, b) => a.en.localeCompare(b.en, 'en', { numeric: true }));   // 알파벳순 = 지도의 번호 차례
+const dmap = dongMapOf(item.id, list.map((d) => d.ko), true);
 const reviewed = introOf(item.id)?.reviewed ?? null;
 const dateEn = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1]} ${dd}, ${y}`; };
 ---
-<Base lang="en" title={`${g.en} on the map – Seoul · Fill the Map`} description={`Where is ${g.en} in Seoul? It lies ${north ? 'north' : 'south'} of the Hangang River, has ${dongs.length} administrative neighborhoods and borders ${nbs.length} areas. Learn it on a blank map.`} alternate={{ ko: `/seoul/${g.slug}/`, en: `/en/seoul/${g.slug}/` }}>
+<Base lang="en" title={`${g.en} neighborhood map – Seoul · Fill the Map`} description={`Where is ${g.en} in Seoul? It lies ${north ? 'north' : 'south'} of the Hangang River, and it has ${dongs.length} administrative neighborhoods. See where each one is on the map, then learn them on a blank map.`} alternate={{ ko: `/seoul/${g.slug}/`, en: `/en/seoul/${g.slug}/` }}>
   <div class="wrap page">
     <nav class="crumb" aria-label="Breadcrumb"><a href={href('/en/')}>Home</a> › <a href={href('/en/seoul/')}>Seoul</a> › {g.en}</nav>
     <div class="d-top split">
@@ -46,6 +52,27 @@ const dateEn = (d: string) => { const [y, m, dd] = d.split('-').map(Number); ret
         </div>
       </div>
     </div>
+    <section class="d-sec">
+      <h2>{g.en} neighborhood by neighborhood</h2>
+      <div class="dm-row" style={`--dmap-max:${dmap.maxW}px`}>
+        <div class="dm-map">
+          <DongMap map={dmap} label={`Map of the ${list.length} administrative neighborhoods of ${g.en}`} kmText=" km" />
+          <p class="meta">Where only a number is shown, look up the same number in the list below.</p>
+        </div>
+        <div class="dm-text">
+          {note.en.map((t) => <p>{t}</p>)}
+          <div class="dm-acts">
+            <a class="btn" href={href(`/en/#/kr/seoul/emd/${g.slug}`)}>Learn these neighborhoods <span aria-hidden="true">→</span></a>
+            <a href={href(`/en/blank-map/seoul/${lesson.no}/`)}>Print the blank map of Seoul lesson {lesson.no}</a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="d-sec">
+      <h2>{list.length} neighborhoods</h2>
+      <ol class="donglist">{list.map((d, i) => <li><span class="no">{i + 1}</span>{d.en}</li>)}</ol>
+      <p class="meta">The numbers are the same as on the map. Names follow the Revised Romanization of Korean.</p>
+    </section>
     {intro && (
       <section class="d-sec intro">
         {!reviewed && <div class="draft" role="note"><b>Draft</b> — the Korean text has not been verified yet, so this page is not published.</div>}
@@ -54,11 +81,6 @@ const dateEn = (d: string) => { const [y, m, dd] = d.split('-').map(Number); ret
         <p class="meta">Sources: {intro.sources.map((x, i) => <>{i > 0 && ' · '}<a href={x.url}>{x.t}</a></>)}{reviewed && <> (checked against the sources on {dateEn(reviewed)})</>}</p>
       </section>
     )}
-    <section class="d-sec">
-      <h2>{dongs.length} neighborhoods</h2>
-      <ul class="donglist">{[...enDongs(item.id)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map((d) => <li>{d}</li>)}</ul>
-      <p class="meta">Names follow the Revised Romanization of Korean.</p>
-    </section>
     <section class="cta">
       <h2>Find it on the blank map</h2>
       <a class="btn" href={href(`/en/#/kr/seoul/sgg/@${g.slug}`)}>Practice Seoul lesson {lesson.no} <span aria-hidden="true">→</span></a>
@@ -72,5 +94,7 @@ const dateEn = (d: string) => { const [y, m, dd] = d.split('-').map(Number); ret
      칸 사이 틈 없이(글 오른쪽 여백으로 띄워) 약선이 끊기지 않게 하고, 칸마다 아래 약선을 1px 겹쳐(-1px) 맨 아래 줄의 약선은
      목록 테두리 밖으로 밀어 잘라 낸다(overflow) — 맨 아래는 먹 1px 하나만 남는다 */
   .donglist { list-style: none; margin: 0; padding: 0; max-width: 760px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0; overflow: hidden; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); font-size: var(--fs-16); line-height: 1.5; }
-  .donglist li { padding: 10px var(--sp-6) 10px 0; margin-bottom: -1px; border-bottom: 1px solid var(--line); }
+  @media (min-width: 600px) { .donglist { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
+  .donglist li { display: flex; gap: var(--sp-2); padding: 10px var(--sp-2) 10px 0; overflow-wrap: normal; margin-bottom: -1px; border-bottom: 1px solid var(--line); }
+  .donglist .no { flex: none; min-width: 1.6em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 </style>

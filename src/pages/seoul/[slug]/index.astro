@@ -1,16 +1,19 @@
 ---
-// 서울 구 쪽(옛 주소 /seoul/<slug>/). 쪽마다 데이터로 확인되는 고유 요소: 위치도·위치 한 줄·한강 남북·행정동과 법정동(서울시 대응표)·맞닿은 곳·과.
+// 서울 구 쪽(옛 주소 /seoul/<slug>/). 쪽마다 데이터로 확인되는 고유 요소: 위치도·위치 한 줄·한강 남북·동 지도와 지도 글(2026-12-26)·행정동과 법정동(서울시 대응표)·맞닿은 곳·과.
+// 차례: 어디 → 지도로 보는 ○○구(동 지도 | 지도 읽기 글) → 번호 붙은 동 표 → 이런 곳이에요(소개 글) → 연습
 // 소개 글은 1차 자료로 쓰고 사람이 검수한 뒤에만 배포에 넣는다(애드센스 계획 8절, src/data/seoul-intro.ts). 검수 전 초안은 개발 서버에서만 띠와 함께.
 // 배치(합본 D5): 위치도는 이름표 없이 한 칸만 칠하므로 넓은 화면에서 2단(글·사실 목록 | 위치도), 좁은 화면은 제목 → 위치도 → 글
 import Base from '../../../layouts/Base.astro';
 import RegionMap from '../../../components/RegionMap.astro';
+import DongMap from '../../../components/DongMap.astro';
 import { href } from '../../../lib/paths';
 import { SEOUL_GU, type Gu } from '../../../data/seoul';
-import { region, svgOf, neighborsOf, SEOUL_NORTH } from '../../../lib/geo';
+import { region, svgOf, neighborsOf, dongMapOf, SEOUL_NORTH } from '../../../lib/geo';
 import { guideIf } from '../../../guides/registry';
 import DONGMAP from '../../../data/seoul-dong-map.json';
 import LEGAL from '../../../data/legal-dong-seoul.json';
 import { introOf } from '../../../data/seoul-intro';
+import { mapNoteOf } from '../../../data/seoul-map-notes';
 
 export function getStaticPaths() {
   return SEOUL_GU.map((g) => ({ params: { slug: g.slug }, props: { g } }));
@@ -39,9 +42,11 @@ const odd = legalAll.filter((l) => !legalList.includes(l)).map((l) => ({ l, real
 const split = legalAll.map((l) => ({ l, adms: map.filter((r) => r.legal.includes(l)).map((r) => r.adm) })).sort((a, b) => b.adms.length - a.adms.length)[0];
 const wide = [...map].sort((a, b) => b.legal.length - a.legal.length)[0];
 const g2 = guideIf('legal-vs-administrative-dong');
+const dmap = dongMapOf(item.id, map.map((r) => r.adm));   // 번호 = 아래 표의 차례
 const intro = introOf(item.id);
+const note = mapNoteOf(item.id);
 ---
-<Base title={`${g.ko} 위치와 행정동 – 서울 · 채움지도`} description={`서울 ${g.ko}는 어디에 있을까요? ${item.line}. ${/한강/.test(item.line ?? '') ? '' : `한강 ${north ? '북쪽' : '남쪽'}, `}행정동 ${svgItem.dongs.length}개, 맞닿은 곳 ${nbs.length}곳을 백지도로 익혀요.`} alternate={{ ko: `/seoul/${g.slug}/`, en: `/en/seoul/${g.slug}/` }} ads>
+<Base title={`${g.ko} 위치와 행정동 지도 – 서울 · 채움지도`} description={`서울 ${g.ko}는 어디에 있을까요? ${item.line}. ${/한강/.test(item.line ?? '') ? '' : `한강 ${north ? '북쪽' : '남쪽'}, `}행정동 ${svgItem.dongs.length}개가 어디에 있는지 지도로 보고, 백지도로 익혀요.`} alternate={{ ko: `/seoul/${g.slug}/`, en: `/en/seoul/${g.slug}/` }} ads>
   <div class="wrap page">
     <nav class="crumb" aria-label="현재 위치"><a href={href('/')}>홈</a> › <a href={href('/seoul/')}>서울</a> › {g.ko}</nav>
     <div class="d-top split">
@@ -62,6 +67,31 @@ const intro = introOf(item.id);
         </dl>
       </div>
     </div>
+    <section class="d-sec">
+      <h2>지도로 보는 {g.ko}</h2>
+      <div class="dm-row" style={`--dmap-max:${dmap.maxW}px`}>
+        <div class="dm-map">
+          <DongMap map={dmap} label={`${g.ko}의 행정동 ${map.length}개를 나눠 그린 지도`} />
+          <p class="meta">번호만 보이는 칸은 아래 표에서 같은 번호를 찾으면 이름이 나와요.</p>
+        </div>
+        <div class="dm-text">
+          {note.ko.map((t) => <p>{t}</p>)}
+          <div class="dm-acts">
+            <a class="btn" href={href(`/#/kr/seoul/emd/${g.slug}`)}>{g.ko} 동 이름 공부하기 <span aria-hidden="true">→</span></a>
+            <a href={href(`/blank-map/seoul/${lesson.no}/`)}>{g.ko}{josa(g.ko)} 있는 서울 {lesson.no}과 백지도 인쇄하기</a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="d-sec">
+      <h2>행정동 {map.length}개와 법정동 {legalN}개</h2>
+      <p>주민센터가 있는 동은 행정동이고, 지번 주소에 쓰는 동은 법정동이에요. 아래 표는 {g.ko}의 행정동이 어느 법정동을 맡는지 서울시 자료로 정리한 것이에요.{split.adms.length > 1 && <> 법정동 {split.l}{eun(split.l)} {split.adms.length > 4 ? '행정동' : split.adms.join('·')} {split.adms.length}곳이 나눠 맡아요.</>}{wide.legal.length > 1 && <> {wide.adm}{eun(wide.adm)} 법정동 {wide.legal.length}곳을 맡아요.</>}{g2 && <> 둘의 차이는 <a href={href(`/guide/${g2.slug}/`)}>법정동과 행정동 글</a>에 정리했어요.</>}</p>
+      <div class="tbl"><table class="dongmap">
+        <thead><tr><th scope="col" class="no">번호</th><th scope="col">행정동</th><th scope="col">맡는 법정동</th></tr></thead>
+        <tbody>{map.map((r, i) => <tr><td class="no">{i + 1}</td><td>{r.adm}</td><td>{r.legal.join('\u00a0· ')}</td></tr>)}</tbody>
+      </table></div>
+      {odd.length > 0 && <p class="meta">{odd.map((o) => `'${o.l}'`).join('·')}{eun(odd[odd.length - 1].l)} 서울시 자료의 표기 그대로예요. 국토교통부 법정동 목록에는 {odd.map((o) => o.real.join('·')).join(', ')}로 있어요.</p>}
+    </section>
     {intro && (
       <section class="d-sec intro">
         {!intro.reviewed && <div class="draft" role="note"><b>검수 전 초안</b> — 공개 전에 운영자가 출처와 대조합니다.{intro.check.length > 0 && <> 확인할 것: {intro.check.join(' / ')}</>}</div>}
@@ -70,15 +100,6 @@ const intro = introOf(item.id);
         <p class="meta">출처: {intro.sources.map((x, i) => <>{i > 0 && ' · '}<a href={x.url}>{x.t}</a></>)} ({intro.reviewed ? <>{intro.reviewed.replace(/-0?/g, '. ')}. 원문 확인</> : <>{intro.read.replace(/-0?/g, '. ')}. 읽음</>})</p>
       </section>
     )}
-    <section class="d-sec">
-      <h2>행정동 {map.length}개와 법정동 {legalN}개</h2>
-      <p>주민센터가 있는 동은 행정동이고, 지번 주소에 쓰는 동은 법정동이에요. 아래 표는 {g.ko}의 행정동이 어느 법정동을 맡는지 서울시 자료로 정리한 것이에요.{split.adms.length > 1 && <> 법정동 {split.l}{eun(split.l)} {split.adms.length > 4 ? '행정동' : split.adms.join('·')} {split.adms.length}곳이 나눠 맡아요.</>}{wide.legal.length > 1 && <> {wide.adm}{eun(wide.adm)} 법정동 {wide.legal.length}곳을 맡아요.</>}{g2 && <> 둘의 차이는 <a href={href(`/guide/${g2.slug}/`)}>법정동과 행정동 글</a>에 정리했어요.</>}</p>
-      <div class="tbl"><table class="dongmap">
-        <thead><tr><th scope="col">행정동</th><th scope="col">맡는 법정동</th></tr></thead>
-        <tbody>{map.map((r) => <tr><td>{r.adm}</td><td>{r.legal.join('\u00a0· ')}</td></tr>)}</tbody>
-      </table></div>
-      {odd.length > 0 && <p class="meta">{odd.map((o) => `'${o.l}'`).join('·')}{eun(odd[odd.length - 1].l)} 서울시 자료의 표기 그대로예요. 국토교통부 법정동 목록에는 {odd.map((o) => o.real.join('·')).join(', ')}로 있어요.</p>}
-    </section>
     <section class="cta">
       <h2>지도에서 직접 찾아보기</h2>
       <p>이름을 가린 백지도에서 {g.ko}{josa(g.ko)} 어디인지 찾아봐요. {lesson.no}과의 {lesson.items.length}곳을 하나씩 만나고 찾은 뒤, 다음 날 다시 풀어요.</p>
@@ -90,5 +111,5 @@ const intro = introOf(item.id);
 
 <style>
   /* 동 대응표: 행정동 이름은 굵게. 나머지 선·크기는 공용 .tbl */
-  .dongmap td:first-child { font-weight: 600; }
+  .dongmap td:nth-child(2) { font-weight: 600; white-space: nowrap; }
 </style>
