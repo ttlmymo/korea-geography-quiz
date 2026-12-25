@@ -1,24 +1,36 @@
 ---
-// 백지도 다운로드 목록(/blank-map/, R1 — 11-30 이름을 '인쇄'에서 '다운로드'로: 인쇄하거나 'PDF로 저장'): 전국 시·도와 지역별 시·군·구 백지도로 가는 길. noindex(절충안 — 쪽마다 설명 글이 생기면 골라 색인으로 바꾼다)
+// 백지도 다운로드 목록(/blank-map/, R1 — 11-30 이름을 '인쇄'에서 '다운로드'로: 인쇄하거나 'PDF로 저장'): 전국 시·도와 지역별 시·군·구 백지도로 가는 길. 2026-12-26 부터 검색에 연다(사용자 지시) — 지역 쪽은 설명 글이 붙은 것부터(lib/print.ts BLANK_INDEXED)
 import Base from '../../layouts/Base.astro';
 import { href } from '../../lib/paths';
 import { region } from '../../lib/geo';
 import { byOpenOrder, sidoOf } from '../../app/sidos';
-import { KOREA_KEY, printKeys, printMapOf } from '../../lib/print';
+import { KOREA_KEY, printKeys, printLessons, printMapOf } from '../../lib/print';
 
 const keys = printKeys();
 const regions = byOpenOrder(keys.filter((k) => k !== KOREA_KEY), (k) => k);
 const nameOf = (k: string) => { const row = sidoOf(k)!; return row.parts ? row.full : row.ko; };
 const countOf = (k: string) => region(k).items.length;
 const koreaCount = printMapOf(KOREA_KEY).cells.length;
+// 글에 쓰는 수: 곳이 가장 적은/많은 지역 · 과 하나의 곳 수
+const counts = regions.map(countOf), least = Math.min(...counts), most = Math.max(...counts);
+const at = (n: number) => regions.filter((k) => countOf(k) === n).map(nameOf).join('·');
+const sizes = regions.flatMap((k) => printLessons(k).map((l) => l.items.length));
 ---
-<Base noindex alternate={{ ko: '/blank-map/', en: '/en/blank-map/' }} title="백지도 다운로드 – 채움지도" description="전국 시·도와 지역별 시·군·구 백지도를 번호가 붙은 문제지와 정답표로 A4 세로에 인쇄하거나 PDF 파일로 저장할 수 있어요. 교실과 집에서 지도 공부 활동지로 쓰세요.">
+<Base alternate={{ ko: '/blank-map/', en: '/en/blank-map/' }} title="백지도 다운로드 – 채움지도" description="전국 시·도와 지역별 시·군·구 백지도를 번호가 붙은 문제지와 정답표로 A4 세로에 인쇄하거나 PDF 파일로 저장할 수 있어요. 교실과 집에서 지도 공부 활동지로 쓰세요.">
   <div class="wrap page">
     <nav class="crumb" aria-label="현재 위치"><a href={href('/')}>홈</a> › 백지도</nav>
     <div class="d-head">
       <h1 class="d-title">백지도 다운로드</h1>
     </div>
     <p class="lead">칸마다 번호를 붙인 문제지와 정답표를 A4 세로로 받아요. 인쇄하거나, 인쇄 창에서 '<strong>PDF로 저장</strong>'을 골라 파일로 저장할 수 있어요. 번호를 빼고 받으면 이름을 써 넣는 백지도가 돼요.</p>
+    <section class="d-sec">
+      <h2>어떤 백지도를 고를까요</h2>
+      <ul>
+        <li><b>처음이라면 전국 시·도</b>: {koreaCount}칸뿐이라 한 장으로 우리나라의 큰 틀을 잡을 수 있어요.</li>
+        <li><b>사는 지역을 배운다면 시·군·구</b>: 지역 하나가 한 장이에요. 칸 수는 가장 적은 {at(least)}이 {least}곳, 가장 많은 {at(most)}가 {most}곳이에요.</li>
+        <li><b>한 장이 벅차다면 과별 백지도</b>: 지역 쪽 아래에 {Math.min(...sizes)}~{Math.max(...sizes)}곳씩 나눈 지도가 따로 있어요. 채움지도의 과와 같은 묶음이라, 화면에서 배운 과를 종이로 다시 풀 수 있어요.</li>
+      </ul>
+    </section>
     <section class="d-sec">
       <h2>전국</h2>
       <ul>
@@ -32,6 +44,18 @@ const koreaCount = printMapOf(KOREA_KEY).cells.length;
         <tbody>{regions.map((k) => <tr><td><a href={href(`/blank-map/${k}/`)}>{nameOf(k)} 백지도</a></td><td>{countOf(k)}곳</td></tr>)}</tbody>
       </table></div>
       <p class="meta">세종(1곳)과 제주(2곳)는 시·군·구가 적어 백지도로 만들지 않았어요.</p>
+    </section>
+    <section class="d-sec">
+      <h2>2026년에 바뀐 이름까지 들어 있어요</h2>
+      <p>경계와 이름은 2026년 10월 1일 기준이에요. 7월에 합쳐진 전남광주통합특별시와, 인천의 새 구인 제물포구·영종구·서해구·검단구가 들어 있어서 예전 지도책과 다른 곳이 있어요. 정답표에는 지금 쓰는 이름을 적었어요.</p>
+    </section>
+    <section class="d-sec">
+      <h2>수업과 집에서 쓰는 방법</h2>
+      <ul>
+        <li><b>활동지로</b>: 문제지와 답 쓰는 칸만 나눠 주고, 정답표는 마지막에 함께 보세요. 인쇄할 때 정답표를 뺄 수 있어요.</li>
+        <li><b>둘이서</b>: 한 사람이 번호를 부르고 다른 사람이 이름을 말해 보세요. 다음에는 이름을 듣고 번호를 찾아요.</li>
+        <li><b>여행 지도로</b>: 번호를 뺀 지도를 벽에 붙이고, 가 본 곳을 하나씩 칠하며 이름을 적어 보세요.</li>
+      </ul>
     </section>
   </div>
 </Base>

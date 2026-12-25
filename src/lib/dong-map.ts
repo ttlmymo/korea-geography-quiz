@@ -52,6 +52,10 @@ export interface DongMapDraw {
 
 /** 지도 폭의 위 한계 · 높이의 위 한계 · 이름 글자 · 번호 글자 · 이웃 이름 글자 · 폰 지도 폭(여기서 축척 막대 자리를 잰다) */
 const MAX_W = 760, MAX_H = 760, NAME_PX = 14, NO_PX = 13, NB_PX = 13, PHONE_W = 340;
+/** 섬 이름의 가장자리가 섬에서 이보다 멀면 더 가까운 자리를 찾는다(px) */
+const FAR_PX = 14;
+/** 가장 가까운 자리도 이보다 멀면 이름을 놓지 않고 번호만 둔다(px) */
+const DROP_PX = 20;
 const PAD = 0.1;   // 둘레 여백: 긴 변의 10%(경계 자료의 이웃 땅은 폭의 15% 넘게 있다)
 
 export function buildDongMap(inp: DongMapInput): DongMapDraw {
@@ -108,21 +112,39 @@ export function buildDongMap(inp: DongMapInput): DongMapDraw {
       const k = vb[2] / pw, x = ax + ox * k, y = ay + oy * k, w = bx.w * k, h = bx.h * k, e = 3 * k;
       return x - w / 2 >= vb[0] + e && x + w / 2 <= vb[0] + vb[2] - e && y - h / 2 >= vb[1] + e && y + h / 2 <= vb[1] + vb[3] - e && !boxHits(land, x, y, w - 4 * k, h - 4 * k) && free(x, y, bx.w, bx.h, pw) && mine(x, y, w, h);
     };
-    for (const steps of [[280, 300, 320, 340], [380, 440, 500, 560, 620, 680, 740].filter((v) => v <= maxW)]) for (const pw of steps) for (const text of texts) {
-      const bx = labelBox(text, NAME_PX);
-      for (const m of big) for (const g of [1, 7, 14, 22, 30]) {
-        const cx = (m[0] + m[2]) / 2, cy = (m[1] + m[3]) / 2, W2 = bx.w / 2 + g, H2 = bx.h / 2 + g;
-        for (const [ax, ay, ox, oy] of [[m[2], cy, W2, 0], [m[0], cy, -W2, 0], [cx, m[3], 0, H2], [cx, m[1], 0, -H2], [m[2], m[3], W2 - 6, H2 - 6], [m[2], m[1], W2 - 6, 6 - H2], [m[0], m[3], 6 - W2, H2 - 6], [m[0], m[1], 6 - W2, 6 - H2]]) {
+    type Anchor = [number, number, number, number];
+    const find = (spots: (bx: { w: number; h: number }, g: number) => Anchor[][], last = maxW) => {
+      for (const steps of [[280, 300, 320, 340], [380, 440, 500, 560, 620, 680, 740].filter((v) => v <= maxW)]) for (const pw of steps) for (const text of texts) {
+        if (pw > last) return null;
+        const bx = labelBox(text, NAME_PX), byGap = [1, 7, 14, 22, 30].map((g) => spots(bx, g));
+        for (const i of big.keys()) for (const sets of byGap) for (const [ax, ay, ox, oy] of sets[i]) {
           let ok = true;
           for (let v = pw; ok && v <= maxW; v = v < maxW ? Math.min(maxW, v + 60) : v + 1) ok = free1(ax, ay, ox, oy, bx, v);
-          if (!ok) continue;
-          const k = vb[2] / pw;
-          taken.push({ x: ax + ox * k, y: ay + oy * k, w: bx.w, h: bx.h, min: pw, fix: true });
-          return { text, min: pw, x: ax, y: ay, off: [Math.round(ox), Math.round(oy)] as [number, number] };
+          if (ok) return { text, pw, bx, ax, ay, ox, oy };
         }
       }
+      return null;
+    };
+    let hit = find((bx, g) => big.map((m) => {
+      const cx = (m[0] + m[2]) / 2, cy = (m[1] + m[3]) / 2, W2 = bx.w / 2 + g, H2 = bx.h / 2 + g;
+      return [[m[2], cy, W2, 0], [m[0], cy, -W2, 0], [cx, m[3], 0, H2], [cx, m[1], 0, -H2], [m[2], m[3], W2 - 6, H2 - 6], [m[2], m[1], W2 - 6, 6 - H2], [m[0], m[3], 6 - W2, H2 - 6], [m[0], m[1], 6 - W2, 6 - H2]];
+    }));
+    if (!hit) return null;
+    // 섬의 네모 테두리에 붙인 이름이 실제 섬 모양에서는 멀 때(비스듬한 섬 — 여수 남면·군산 옥도면): 섬 모양의 끝점에 붙여 더 가까운 자리를 찾는다
+    const away = (h: NonNullable<typeof hit>) => Math.max(...[h.pw, maxW].map((v) => {
+      const k = vb[2] / v, x = h.ax + h.ox * k, y = h.ay + h.oy * k, w = h.bx.w * k / 2, t = (h.bx.h / 2 - 4) * k; let d = Infinity;
+      for (const r of rings) for (let i = 0; i < r.length; i += 2) d = Math.min(d, Math.hypot(Math.max(Math.abs(r[i] - x) - w, 0), Math.max(Math.abs(r[i + 1] - y) - t, 0)));
+      return d / k;
+    }));
+    if (away(hit) > FAR_PX) {
+      const shapes = rings.map((r) => ({ r, q: boxOf([r]) })).sort((p, q) => size(q.q) - size(p.q)).slice(0, big.length).map((o) => o.r);
+      const tip = (r: Float64Array, dx: number, dy: number) => { let j = 0; for (let i = 2; i < r.length; i += 2) if (r[i] * dx + r[i + 1] * dy > r[j] * dx + r[j + 1] * dy) j = i; return [r[j], r[j + 1]]; };
+      const near = find((bx, g) => shapes.map((r) => ([[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]] as const).map(([dx, dy]): Anchor => { const [x, y] = tip(r, dx, dy); return [x, y, dx * (bx.w / 2 + g), dy * (bx.h / 2 - 4 + g)]; })), hit.pw);
+      if (near && away(near) < away(hit)) hit = near;
     }
-    return null;
+    const { text, pw, bx, ax, ay, ox, oy } = hit, k = vb[2] / pw;
+    taken.push({ x: ax + ox * k, y: ay + oy * k, w: bx.w, h: bx.h, min: pw, fix: true });
+    return { text, min: pw, x: ax, y: ay, off: [Math.round(ox), Math.round(oy)] as [number, number], far: away(hit) };
   };
   const names: DongMapDraw['names'] = inp.items.flatMap((it, i) => {
     const rings = ringsOfD(cells[i].d);
@@ -135,7 +157,9 @@ export function buildDongMap(inp: DongMapInput): DongMapDraw {
     const pick = one && two ? (two.minWidth + 80 < one.minWidth ? two : one) : (one ?? two);
     const no = fit(String(it.no), NO_PX), zoomed = inp.zooms?.some((z) => z.includes(it.id));
     const spot = { id: it.id, no: zoomed ? null : it.no, nx: px(no?.x ?? p[0]), ny: py(no?.y ?? p[1]) };
-    if (!pick && !zoomed && inp.isles?.includes(it.id)) { const s = beside(it.id, rings, it.two ? [it.text, it.two] : [it.text]); 
+    if (!pick && !zoomed && inp.isles?.includes(it.id)) {
+      let s = beside(it.id, rings, it.two ? [it.text, it.two] : [it.text]);
+      if (s && s.far > DROP_PX) { taken.pop(); s = null; }   // 다른 섬 쪽으로 밀려난 이름(신안 자은면)은 어느 섬의 이름인지 헷갈린다
       // 번호가 섬 안에 안 들면(폰) 번호도 섬 옆에
       const inNo = no && no.minWidth <= PHONE_W, n = inNo || (s && s.min <= 300) ? null : beside(it.id, rings, [String(it.no)]);
       if (n) Object.assign(spot, { nx: px(n.x), ny: py(n.y), noOff: n.off });

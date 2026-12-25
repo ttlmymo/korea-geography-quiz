@@ -628,6 +628,10 @@
    {
     "t": "Damyang County Office, About Damyang · History of Damyang · History / Timeline",
     "url": "https://www.damyang.go.kr/menu/goToContentsPage?contentsSid=172&domainId=DOM_0000001&menuCd=DOM_000000190006001001"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Damyang-gun",
+    "url": "https://encykorea.aks.ac.kr/Article/E0013800"
    }
   ]
  },
@@ -813,8 +817,8 @@
  {
   "id": "kr:sgg:12830",
   "paras": [
-   "The Yeonggwang County website says that the name Yeonggwang means \"town of sacred light.\" In the Baekje period, it was Musii-gun. In the 16th year of King Gyeongdeok of Silla (757), the name was changed to Muryeong-gun. In the 23rd year of King Taejo of Goryeo, Muryeong-gun became Yeonggwang-gun. From the 14th year of King Seongjong (995), it was called Jeongju, and in the 9th year of King Hyeonjong (1018), it went back to Yeonggwang.",
-   "It is said that in the time of King Chimnyu of Baekje, Maranta (Marananta), an eminent monk from India, came to what is now Jinnae-ri in Beopseong. This place is said to be where Buddhism first came to Baekje. In the 11th year of King Seongjong of Goryeo (992), a tax-grain storehouse called Buyongchang was opened at Buyongpo. In the time of King Munjong, its name was changed to Beopseongchang. In 1985, Hongnong-myeon was raised to Hongnong-eup, and the county has had three eup and eight myeon since then."
+   "The Yeonggwang County website says that the name Yeonggwang means \"town of sacred light.\" In the Baekje period, it was Musii-gun. In the 16th year of King Gyeongdeok of Silla (757), the name was changed to Muryeong-gun. In the 23rd year of King Taejo of Goryeo, Muryeong-gun became Yeonggwang-gun. It is said that it was also known by other names, Jeongju and Oseong.",
+   "It is said that in the time of King Chimnyu of Baekje, Maranta (Marananta), an eminent monk from India, came to what is now Jinnae-ri in Beopseong. This place is said to be where Buddhism first came to Baekje. In the Goryeo period, a storehouse called Buyongchang gathered tax grain from the towns around it and shipped it to the capital, Gaegyeong. After it closed, a new storehouse called Beopseongchang was set up nearby at Beopseongpo in 1472, in the Joseon period. In 1985, Hongnong-myeon was raised to Hongnong-eup, and the county has had three eup and eight myeon since then."
   ],
   "sources": [
    {
@@ -824,6 +828,18 @@
    {
     "t": "Yeonggwang County Office, History",
     "url": "https://www.yeonggwang.go.kr/subpage/?site=headquarter_new&mn=9488"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Yeonggwang-gun",
+    "url": "https://encykorea.aks.ac.kr/Article/E0037206"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Buyongchang",
+    "url": "https://encykorea.aks.ac.kr/Article/E0024491"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Beopseongchang",
+    "url": "https://encykorea.aks.ac.kr/Article/E0022677"
    }
   ]
  },
@@ -1783,6 +1799,10 @@
    {
     "t": "Sejong Special Self-Governing City Hall, Sejong Today · Basic facts (location)",
     "url": "https://www.sejong.go.kr/kor/sub01_040101.do"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Jeonui",
+    "url": "https://encykorea.aks.ac.kr/Article/E0049582"
    }
   ]
  },
@@ -3508,6 +3528,10 @@
    {
     "t": "Sangju City Hall, History of Sangju",
     "url": "https://www.sangju.go.kr/page/10068/10428.tc"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Sangju-si",
+    "url": "https://encykorea.aks.ac.kr/Article/E0027324"
    }
   ]
  },
@@ -3684,7 +3708,7 @@
   "id": "kr:sgg:47850",
   "paras": [
    "Chilgok is a name that means \"seven valleys.\" Gasan, the famous mountain of Palgeo-hyeon, is also called Chilbongsan. It is said that the name comes from seven low peaks surrounding the top and seven valleys on all sides. In 1640, Gasan Fortress was built and a dohobu (protectorate) was set up, and the name Chilgok began to be used.",
-   "In 1895, it became Chilgok-gun. In 1914, Indong-gun and Yangmok-myeon were joined to it, and the county office moved to Waegwan. In 1949, Waegwan-myeon became Waegwan-eup (a town). Chilgok-gun describes itself as a land of national defense, with sites of the Battle of the Nakdonggang River and the Battle of Dabu-dong from the Korean War, and Gasan Fortress."
+   "In 1895, it became Chilgok-gun. In 1914, Indong-gun was joined to it, and the county office moved to Waegwan. In 1949, Waegwan-myeon became Waegwan-eup (a town). Chilgok-gun describes itself as a land of national defense, with sites of the Battle of the Nakdonggang River and the Battle of Dabu-dong from the Korean War, and Gasan Fortress."
   ],
   "sources": [
    {
@@ -3694,6 +3718,10 @@
    {
     "t": "Chilgok County Office, About Chilgok · Basic Status · Regional Features",
     "url": "https://www.chilgok.go.kr/portal/contents.do?mId=0405030000"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Chilgok-gun",
+    "url": "https://encykorea.aks.ac.kr/Article/E0058445"
    }
   ]
  },

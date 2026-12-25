@@ -6,7 +6,7 @@
 // '내용이 바뀌었는데 날짜 그대로'·'내용은 그대로인데 날짜만 바뀜'·'새 색인 쪽 5개 넘음'·'새 쪽 날짜가 기본값 그대로'를 잡는다.
 // 정적 쪽은 사람이 검수한 고유 본문이 있을 때만 새로 만든다(6절 W, 애드센스 '가치 없는 콘텐츠' 반려 이력).
 import { DEFAULT_UPDATED, PRIVACY_EFFECTIVE } from '../consts';
-import { printKeys } from './print';
+import { BLANK_INDEXED, printKeys } from './print';
 import { SEOUL_GU } from '../data/seoul';
 import { INTROS, introOf } from '../data/seoul-intro';
 import { NOTES_BY_REGION } from '../data/map-notes';
@@ -52,8 +52,12 @@ const UPDATED: Record<string, string> = {
   '/en/': '2026-12-26',
   // 2026-11-17 서울 과 이름: '배우는 순서' 글과 과 표(구 쪽 25 × 한·영의 '서울 N과 …에서' 줄은 아래 GU_PAGES_UPDATED)
   // 2026-11-18 쪽 아래의 출처 표기 줄을 뺌(사용자 결정 — 출처는 /sources/ 에만, 한·영 같게): 서울·경기·인천 허브와 구 쪽 25 × 한·영(아래 GU_PAGES_UPDATED)
-  '/seoul/': '2026-11-18',
-  '/en/seoul/': '2026-11-18',
+  '/seoul/': '2026-12-26',   // 2026-12-26 '지도에서 먼저 볼 곳' 문단을 더함
+  '/en/seoul/': '2026-12-26',
+  '/blank-map/': '2026-12-26',   // 2026-12-26 설명 글을 붙여 검색에 엶(사용자 지시)
+  '/en/blank-map/': '2026-12-26',
+  '/blank-map/korea/': '2026-12-26',
+  '/en/blank-map/korea/': '2026-12-26',
   '/gyeonggi/': '2026-11-18',
   '/incheon/': '2026-11-19',   // 2026-11-19 학습 가이드(인천 개편) 링크가 들어감
   // 2026-11-18 소개 쪽을 줄임(지역·과 수 나열과 데이터 설명을 뺌 — 사용자 결정)
@@ -431,6 +435,7 @@ export function indexPages(): IndexPage[] {
     ...regionPlaces(),
     ...(guides.length ? [at('/guide/'), ...guides.map((g) => at(`/guide/${g.slug}/`, g.updated))] : []),
     ...(guides.length ? [at('/en/guide/'), ...guides.map((g) => at(`/en/guide/${g.slug}/`, later(g.updated, '2026-11-19')))] : []),
+    ...['', ...BLANK_INDEXED.map((k) => `${k}/`)].flatMap((k) => [at(`/blank-map/${k}`), at(`/en/blank-map/${k}`)]),
     at('/about/'), at('/en/about/'), at('/contact/'), at('/en/contact/'), at('/sources/'), at('/en/sources/'),
     // 방침은 본문을 고쳐 내보낸 날 = 시행일(consts PRIVACY_EFFECTIVE)
     at('/privacy.html', PRIVACY_EFFECTIVE), at('/privacy-en.html', PRIVACY_EFFECTIVE),

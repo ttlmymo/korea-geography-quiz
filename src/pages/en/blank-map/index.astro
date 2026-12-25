@@ -1,22 +1,35 @@
 ---
-// English blank map list (/en/blank-map/, R1): pair of /blank-map/. noindex like the Korean page. No ads.
+// English blank map list (/en/blank-map/, R1): pair of /blank-map/. Open to search since 2026-12-26, like the Korean page. No ads.
 import Base from '../../../layouts/Base.astro';
 import { href } from '../../../lib/paths';
 import { region } from '../../../lib/geo';
 import { byOpenOrder, sidoOf } from '../../../app/sidos';
-import { KOREA_KEY, printKeys, printMapOf } from '../../../lib/print';
+import { KOREA_KEY, printKeys, printLessons, printMapOf } from '../../../lib/print';
+import { listEn } from '../../../lib/regions';
 
 const keys = printKeys();
 const regions = byOpenOrder(keys.filter((k) => k !== KOREA_KEY), (k) => k);
 const koreaCount = printMapOf(KOREA_KEY).cells.length;
+const countOf = (k: string) => region(k).items.length;
+const counts = regions.map(countOf), least = Math.min(...counts), most = Math.max(...counts);
+const at = (n: number) => listEn(regions.filter((k) => countOf(k) === n).map((k) => sidoOf(k)!.en));
+const sizes = regions.flatMap((k) => printLessons(k).map((l) => l.items.length));
 ---
-<Base lang="en" noindex alternate={{ ko: '/blank-map/', en: '/en/blank-map/' }} title="Download blank maps – Fill the Map" description="Blank maps of Korea's provinces and of the cities, counties and districts in each region, with a numbered worksheet and an answer key on A4 paper. Print them or save them as PDF.">
+<Base lang="en" alternate={{ ko: '/blank-map/', en: '/en/blank-map/' }} title="Download blank maps – Fill the Map" description="Blank maps of Korea's provinces and of the cities, counties and districts in each region, with a numbered worksheet and an answer key on A4 paper. Print them or save them as PDF.">
   <div class="wrap page">
     <nav class="crumb" aria-label="Breadcrumb"><a href={href('/en/')}>Home</a> › Blank maps</nav>
     <div class="d-head">
       <h1 class="d-title">Download blank maps</h1>
     </div>
     <p class="lead">Each map comes as a numbered worksheet and an answer key on A4 paper. Print it, or choose “<strong>Save as PDF</strong>” in the print dialog to save a file. Turn the numbers off to get a plain blank map you can write names on.</p>
+    <section class="d-sec">
+      <h2>Which map should you choose?</h2>
+      <ul>
+        <li><b>New to Korea's map? Start with the whole country</b>: It has only {koreaCount} areas, so one sheet gives you the big picture.</li>
+        <li><b>Learning one region? Choose its own map</b>: Each region fits on one sheet. The number of areas goes from {least} ({at(least)}) to {most} ({at(most)}).</li>
+        <li><b>One sheet too much at a time? Use the lesson maps</b>: Each region page also has smaller maps of {Math.min(...sizes)} to {Math.max(...sizes)} areas. They match the lessons in Fill the Map, so you can go over a lesson again on paper.</li>
+      </ul>
+    </section>
     <section class="d-sec">
       <h2>Whole country</h2>
       <ul>
@@ -30,6 +43,18 @@ const koreaCount = printMapOf(KOREA_KEY).cells.length;
         <tbody>{regions.map((k) => <tr><td><a href={href(`/en/blank-map/${k}/`)}>{sidoOf(k)!.en} blank map</a></td><td>{region(k).items.length}</td></tr>)}</tbody>
       </table></div>
       <p class="meta">Sejong (1 area) and Jeju (2 areas) have too few cities, counties and districts to make a blank map.</p>
+    </section>
+    <section class="d-sec">
+      <h2>The names that changed in 2026 are included</h2>
+      <p>Boundaries and names are as of October 1, 2026. The maps show Jeonnam-Gwangju, which became one area in July, and the new districts of Incheon: Jemulpo-gu, Yeongjong-gu, Seohae-gu and Geomdan-gu. Some names are therefore different from older atlases. The answer keys use the current names.</p>
+    </section>
+    <section class="d-sec">
+      <h2>Ways to use them in class and at home</h2>
+      <ul>
+        <li><b>As a worksheet</b>: Hand out only the worksheet and the answer lines, and look at the answer key together at the end. You can leave the key out when you print.</li>
+        <li><b>In pairs</b>: One person calls out a number and the other says the name. Then switch: hear a name and find its number.</li>
+        <li><b>As a travel map</b>: Put a map without numbers on the wall. Color each place you have been to and write its name.</li>
+      </ul>
     </section>
   </div>
 </Base>

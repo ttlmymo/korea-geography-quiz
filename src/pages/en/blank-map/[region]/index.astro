@@ -1,16 +1,21 @@
 ---
-// English printable blank map (/en/blank-map/{region key}/, R1): pair of src/pages/blank-map/[region]/index.astro. noindex like the Korean page. No ads.
+// English printable blank map (/en/blank-map/{region key}/, R1): pair of src/pages/blank-map/[region]/index.astro. Pages with a text (src/blank-notes/) are open to search, like the Korean page. No ads.
 import Base from '../../../../layouts/Base.astro';
 import PrintDoc from '../../../../components/PrintDoc.astro';
 import { href } from '../../../../lib/paths';
 import { region, listEn } from '../../../../lib/geo';
 import { sidoOf } from '../../../../app/sidos';
-import { KOREA_KEY, printKeys, printLessons, printMapOf } from '../../../../lib/print';
+import { BLANK_INDEXED, KOREA_KEY, printKeys, printLessons, printMapOf } from '../../../../lib/print';
+import KoreaNote from '../../../../blank-notes/KoreaEn.astro';
 
 export function getStaticPaths() {
   return printKeys().map((key) => ({ params: { region: key }, props: { key } }));
 }
 const { key } = Astro.props as { key: string };
+const NOTES: Record<string, typeof KoreaNote> = { [KOREA_KEY]: KoreaNote };
+const Note = NOTES[key];
+const open = BLANK_INDEXED.includes(key);
+if (open !== !!Note) throw new Error(`blank map ${key}: the text and BLANK_INDEXED do not match`);
 const korea = key === KOREA_KEY;
 const map = printMapOf(key);
 const row = korea ? null : sidoOf(key)!;
@@ -27,7 +32,7 @@ const hub = !korea && row!.hub?.en ? `/en/${key}/` : null;
 const lessons = printLessons(key);
 const appHref = korea ? '/#/kr/korea' : r!.layer === 'emd' ? `/#/kr/${key}/emd` : `/#/kr/${key}/sgg/p1`;
 ---
-<Base lang="en" noindex alternate={{ ko: `/blank-map/${key}/`, en: `/en/blank-map/${key}/` }} title={`${h1} – Fill the Map`} description={`A printable blank map of ${korea ? 'Korea' : name} with ${kinds}. Print a numbered worksheet and its answer key on A4 paper.`}>
+<Base lang="en" noindex={!open} alternate={{ ko: `/blank-map/${key}/`, en: `/en/blank-map/${key}/` }} title={`${h1} – Fill the Map`} description={`A printable blank map of ${korea ? 'Korea' : name} with ${kinds}. Print a numbered worksheet and its answer key on A4 paper.`}>
   <div class="wrap page pdoc-page">
     <nav class="crumb" aria-label="Breadcrumb"><a href={href('/en/')}>Home</a> › <a href={href('/en/blank-map/')}>Blank maps</a> › {name}</nav>
     <div class="d-head">
@@ -36,6 +41,8 @@ const appHref = korea ? '/#/kr/korea' : r!.layer === 'emd' ? `/#/kr/${key}/emd` 
     <p class="lead">A numbered map of {korea ? 'Korea' : name} with {kinds}, plus an answer key that lists the name for each number. Write the name for each number, then check yourself with the key. Turn the numbers off before printing to get a plain blank map you can write on.</p>
 
     <PrintDoc lang="en" map={map} sheetTitle={sheetTitle} label={`Numbered map of ${korea ? 'Korea' : name}: ${kinds}`} />
+
+    {Note && <Note />}
 
     {lessons.length > 0 && (
       <section class="d-sec pextra">

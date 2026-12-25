@@ -5,6 +5,7 @@ import Base from '../../layouts/Base.astro';
 import RegionMap from '../../components/RegionMap.astro';
 import { href } from '../../lib/paths';
 import { region, svgOf, SEOUL_NORTH, TONE_FILL } from '../../lib/geo';
+import { SEOUL_FACTS as F } from '../../lib/map-facts';
 
 const r = region('seoul');
 const svg = svgOf('seoul');
@@ -31,6 +32,13 @@ const nm = (id: string) => r.items.find((it) => it.id === id)!.ko;
         <figcaption class="d-key"><span><i class="sw" style={`background:${TONE_FILL.a}`}></i>한강 북쪽 14</span><span><i class="sw" style={`background:${TONE_FILL.b}`}></i>한강 남쪽 11</span></figcaption>
       </figure>
     </div>
+
+    <section class="d-sec">
+      <h2>지도에서 먼저 볼 곳</h2>
+      <p>한강에 닿는 구는 열한 곳이에요. 강 북쪽은 서쪽부터 {F.riverNorth.join('·')}, 강 남쪽은 {F.riverSouth.join('·')}예요. 강을 따라 늘어선 이 열한 곳의 차례를 먼저 익히면, 나머지 구가 그 위쪽인지 아래쪽인지 가늠하기 쉬워요.</p>
+      <p>가장 넓은 구는 남쪽 끝의 {F.widest}, 가장 작은 구는 도심의 {F.smallest}예요. {F.widest}의 넓이는 {F.smallest}의 네 배가 넘어요. 북쪽 끝은 {F.ends.n}, 서쪽 끝은 {F.ends.w}, 동쪽 끝은 {F.ends.e}예요.</p>
+      <p>{F.inner.join('·')}, 일곱 구는 서울의 다른 구로만 둘러싸여 있어요. 나머지 열여덟 구는 경기도나 인천과 맞닿아요.</p>
+    </section>
 
     <section class="d-sec">
       <h2>채움지도에서 배우는 순서</h2>

@@ -1,0 +1,45 @@
+---
+// 전국 시·도 백지도 쪽의 설명 글(2026-12-26 — 이 글이 붙어 색인으로 바꿈, lib/print.ts BLANK_INDEXED). 해요체. 영어는 KoreaEn.astro(같은 뜻)
+// 사실: 이웃·바다·넓이는 lib/map-facts.ts(시험이 경계 자료로 확인), 종류는 data/kr-summary.json
+import KR from '../data/kr-summary.json';
+import { SIDOS } from '../app/sidos';
+import { SIDO_FACTS as F } from '../lib/map-facts';
+import { href } from '../lib/paths';
+import { guideIf } from '../guides/registry';
+
+const ko = (code: string) => SIDOS.find((s) => s.code === code)!.ko;
+const KINDS = ['특별시', '통합특별시', '광역시', '특별자치시', '도', '특별자치도'];
+const byKind = KINDS.map((k) => ({ k, list: KR.sidos.filter((s) => s.kind === k).map((s) => ko(s.code)) }));
+const total = KR.sidos.length;
+if (byKind.reduce((n, x) => n + x.list.length, 0) !== total) throw new Error('시·도 종류가 표와 다름');
+const g = guideIf('korea-divisions-2026');
+---
+<section class="d-sec pextra">
+  <h2>먼저 자리를 잡으면 쉬운 곳</h2>
+  <p>{total}칸을 번호대로 외우기보다, 눈에 띄는 곳부터 자리를 잡아 보세요. 바다에 닿지 않는 시·도는 {F.noSea.map(ko).join('·')}, 다섯 곳이에요. 이 가운데 도는 충북 하나뿐이라 지도 한가운데에서 금방 찾을 수 있어요.</p>
+  <p>충북은 이웃이 가장 많은 곳이기도 해요. {F.chungbukNeighbors.map(ko).join('·')}, 일곱 곳과 맞닿아 있어서 충북을 먼저 적으면 둘레가 차례로 풀려요. 큰 도시는 이웃한 도 사이에서 찾으면 돼요. 대구는 경북과 경남 사이, 대전과 세종은 충북과 충남 사이에 있고, 울산은 부산의 북쪽에 붙어 있어요.</p>
+  <p>가장 넓은 곳은 {ko(F.widest)}, 가장 작은 곳은 {ko(F.smallest)}이에요. {ko(F.smallest)}처럼 칸이 작은 곳은 번호도 작게 들어가니, 인쇄하기 전에 화면에서 자리를 한 번 봐 두면 좋아요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>헷갈리기 쉬운 이름</h2>
+  <ul>
+    <li><b>충북과 충남</b>: 이름만 보면 위아래로 놓였을 것 같지만, 지도에서는 충북이 동쪽, 충남이 서쪽이에요. 경북과 경남은 이름대로 북쪽과 남쪽이에요.</li>
+    <li><b>전라남도와 광주광역시</b>: 2026년 7월 1일에 합쳐 전남광주통합특별시가 됐어요. 그래서 시·도는 17곳에서 {total}곳으로 줄었고, 이 백지도에도 한 칸으로 나와요. 법이 정한 짧은 이름은 광주특별시예요.</li>
+    <li><b>강원과 전북</b>: 강원은 2023년, 전북은 2024년에 도에서 특별자치도로 바뀌었어요. 예전 지도의 강원도·전라북도와 같은 곳이에요.</li>
+  </ul>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">종류</th><th scope="col">시·도</th></tr></thead>
+    <tbody>{byKind.map((x) => <tr><td>{x.k} {x.list.length}</td><td>{x.list.join(' · ')}</td></tr>)}</tbody>
+  </table></div>
+  {g && <p>시·도 아래의 시·군·구와 읍·면·동이 어떻게 나뉘는지는 <a href={href(`/guide/${g.slug}/`)}>행정구역 한눈에 보기</a>에 정리했어요.</p>}
+</section>
+
+<section class="d-sec pextra">
+  <h2>종이 한 장으로 세 번 익히기</h2>
+  <ol>
+    <li><b>번호 보고 적기</b>: 문제지의 번호를 보며 답 쓰는 칸에 이름을 적고, 정답표로 맞춰 보세요.</li>
+    <li><b>색으로 나누기</b>: 바다에 닿은 곳과 닿지 않은 곳, 또는 도와 큰 도시를 다른 색으로 칠해 보세요. 자리가 덩어리로 보여요.</li>
+    <li><b>빈칸에 바로 쓰기</b>: 하루나 이틀 뒤에 번호를 뺀 지도를 새로 인쇄해서, 아무것도 보지 않고 이름을 써 넣어 보세요.</li>
+  </ol>
+</section>

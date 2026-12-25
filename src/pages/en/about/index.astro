@@ -13,20 +13,20 @@ const all = base.startsWith('all ');
 // 'the districts of Seoul, Incheon and Gyeonggi' · '... and all 16 provinces and cities of Korea' · when everything is open: 'all 16 provinces and cities of Korea and their districts'
 const scope = all ? `${base} and their districts` : korea ? `the districts of ${base} and all provinces and cities of Korea` : `the districts of ${base}`;
 const title = `About ${SITE_NAME_EN} – Learn Korea's administrative areas on a blank map`;
-const description = `${SITE_NAME_EN} is a free website where you learn ${scope} by finding them on a blank map with the names hidden. It explains how you study and how your study record is saved.`;
+const description = `${SITE_NAME_EN} is a free website where you learn ${scope} by finding them on a blank map with the names hidden. This page explains what the site is, who it is for and how you study.`;
 ---
 <Base lang="en" title={title} description={description} alternate={{ ko: '/about/', en: '/en/about/' }}>
   <div class="wrap page">
     <nav class="crumb" aria-label="Breadcrumb"><a href={href('/en/')}>Home</a> › About</nav>
     <article class="prose">
       <h1>About {SITE_NAME_EN}</h1>
+      <h2>What this site is</h2>
       <p>{SITE_NAME_EN} is a free website where you learn Korea's administrative areas by finding them on a blank map with the names hidden. Right now you can study {scope}, and the neighborhoods (eup, myeon and dong) inside them. You can use it right away without logging in, and the places you have studied are colored in on the map.</p>
-
-      <h2>Why this site was made</h2>
-      <p>When you look at a map, it feels as if you know every place. But once the names are hidden, it is easy to mix them up. Places you find yourself on a blank map stay in your memory longer than places you only look at.</p>
-      <p>{SITE_NAME_EN} was made so that you can learn the name and the location of each place together, filling in a blank map one area at a time. That is also where the site's name comes from. The goal is that when you hear about a place in the news, a place you will travel to, or a place where your family lives, you can picture right away where it is on the map.</p>
+      <p>When you look at a map, it feels as if you know every place. But once the names are hidden, it is easy to mix them up. Places you find yourself on a blank map stay in your memory longer than places you only look at. So the site was made for learning the name and the location of each place together, filling in a blank map one area at a time. That is also where the site's name comes from.</p>
+      <p>It is more than a quiz. Every city, county and district has a map of its neighborhoods and a short introduction, so you can also read which places it touches and what is there.</p>
 
       <h2>Who it is for</h2>
+      <p>It was made for anyone who hears a place name, whether in the news, for a trip or as the town where family lives, and wants to picture right away where it is on the map. It is especially helpful for these people.</p>
       <ul>
         <li><b>Students learning about maps in social studies</b>: You can learn where your own region and the regions next to it are, one lesson at a time.</li>
         <li><b>Parents and teachers who study with children</b>: You can print <a href={href('/en/blank-map/')}>blank maps</a> that come with a numbered question sheet and an answer sheet.</li>

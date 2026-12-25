@@ -4,13 +4,15 @@
 import Base from '../../../layouts/Base.astro';
 import RegionMap from '../../../components/RegionMap.astro';
 import { href } from '../../../lib/paths';
-import { region, svgOf, enNameOf, SEOUL_NORTH, TONE_FILL } from '../../../lib/geo';
+import { region, svgOf, enNameOf, listEn, SEOUL_NORTH, TONE_FILL } from '../../../lib/geo';
+import { SEOUL_FACTS as F } from '../../../lib/map-facts';
 
 const r = region('seoul');
 const svg = svgOf('seoul');
 const dongs = (id: string) => svg.items.find((it) => it.id === id)!.dongs.length;
 const total = r.items.reduce((s, it) => s + dongs(it.id), 0);
 const tone = Object.fromEntries(r.items.map((it) => [it.id, SEOUL_NORTH.has(it.id) ? 'a' : 'b'])) as Record<string, 'a' | 'b'>;
+const en = (kos: string[]) => listEn(kos.map((ko) => enNameOf(r.items.find((it) => it.ko === ko)!.id)));
 const lessonOf = (id: string) => r.lessons.find((l) => l.items.includes(id))!;
 const rows = [...r.items].sort((a, b) => Number(SEOUL_NORTH.has(b.id)) - Number(SEOUL_NORTH.has(a.id)) || enNameOf(a.id).localeCompare(enNameOf(b.id)));
 ---
@@ -30,6 +32,13 @@ const rows = [...r.items].sort((a, b) => Number(SEOUL_NORTH.has(b.id)) - Number(
         <figcaption class="d-key"><span><i class="sw" style={`background:${TONE_FILL.a}`}></i>Shaded: north of the Hangang River (14).</span><span><i class="sw" style={`background:${TONE_FILL.b}`}></i>Light: south of it (11).</span></figcaption>
       </figure>
     </div>
+    <section class="d-sec">
+      <h2>What to look for on the map first</h2>
+      <p>Eleven districts touch the Hangang River. On the north side, from the west, they are {en(F.riverNorth)}. On the south side they are {en(F.riverSouth)}. Learn the order of these eleven along the river first, and it is easier to tell whether each of the other districts lies above or below them.</p>
+      <p>The largest district is {en([F.widest])} at the southern end, and the smallest is {en([F.smallest])} in downtown. {en([F.widest])} is more than four times as large as {en([F.smallest])}. {en([F.ends.n])} is the northern tip, {en([F.ends.w])} the western tip and {en([F.ends.e])} the eastern tip.</p>
+      <p>Seven districts, {en(F.inner)}, are surrounded only by other districts of Seoul. The other eighteen touch Gyeonggi Province or Incheon.</p>
+    </section>
+
     <section class="d-sec">
       <h2>How Fill the Map teaches Seoul</h2>
       <p>The 25 districts are grouped into five lessons of four to six places. You start in the northwest, where downtown is, move across the southern half of the city, then finish in the east and north. After the five lessons there is a full practice with all 25 mixed together and a timed test.</p>

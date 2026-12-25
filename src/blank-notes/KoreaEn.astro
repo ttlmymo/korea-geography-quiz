@@ -1,0 +1,45 @@
+---
+// Text for the English blank map of Korea's provinces (pair of Korea.astro, same meaning). Facts: lib/map-facts.ts (checked by a unit test), data/kr-summary.json
+import KR from '../data/kr-summary.json';
+import { SIDOS } from '../app/sidos';
+import { SIDO_FACTS as F } from '../lib/map-facts';
+import { listEn } from '../lib/regions';
+import { href } from '../lib/paths';
+import { guideIf } from '../guides/registry';
+
+const en = (code: string) => SIDOS.find((s) => s.code === code)!.en;
+const KINDS: [string, string][] = [['특별시', 'Special city'], ['통합특별시', 'Integrated special city'], ['광역시', 'Metropolitan city'], ['특별자치시', 'Special self-governing city'], ['도', 'Province'], ['특별자치도', 'Special self-governing province']];
+const byKind = KINDS.map(([k, name]) => ({ name, list: KR.sidos.filter((s) => s.kind === k).map((s) => en(s.code)) }));
+const total = KR.sidos.length;
+if (byKind.reduce((n, x) => n + x.list.length, 0) !== total) throw new Error('kinds do not match the table');
+const g = guideIf('korea-divisions-2026');
+---
+<section class="d-sec pextra">
+  <h2>Places to fix in your mind first</h2>
+  <p>Instead of memorizing the {total} areas in number order, start with the ones that stand out. Five of them do not touch the sea: {listEn(F.noSea.map(en))}. {en('43')} is the only province among the five, so it is easy to spot in the middle of the map.</p>
+  <p>{en('43')} also has the most neighbors. It touches seven areas: {listEn(F.chungbukNeighbors.map(en))}. Write {en('43')} first and the areas around it follow one by one. Look for the big cities between the provinces next to them. {en('27')} lies between {en('47')} and {en('48')}, {en('30')} and {en('36')} lie between {en('43')} and {en('44')}, and {en('31')} sits just north of {en('26')}.</p>
+  <p>The largest area is {en(F.widest)} and the smallest is {en(F.smallest)}. Small areas such as {en(F.smallest)} get small numbers, so look at them on the screen once before you print.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Names that are easy to mix up</h2>
+  <ul>
+    <li><b>{en('43')} and {en('44')}</b>: "Buk" means north and "nam" means south, so you might expect one above the other. On the map, {en('43')} is in the east and {en('44')} is in the west. {en('47')} and {en('48')} really are north and south, as their names say.</li>
+    <li><b>South Jeolla Province and Gwangju Metropolitan City</b>: They merged on July 1, 2026 into one area, {en('12')}. That is why the number of areas went from 17 to {total}, and why this blank map shows them as one cell.</li>
+    <li><b>{en('51')} and {en('52')}</b>: {en('51')} became a special self-governing province in 2023, and {en('52')} in 2024. They are the same places as Gangwon Province and North Jeolla Province on older maps.</li>
+  </ul>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">Type</th><th scope="col">Areas</th></tr></thead>
+    <tbody>{byKind.map((x) => <tr><td>{x.name} ({x.list.length})</td><td>{x.list.join(' · ')}</td></tr>)}</tbody>
+  </table></div>
+  {g && <p>For how each area is divided into cities, counties, districts and neighborhoods, see <a href={href(`/en/guide/${g.slug}/`)}>the guide to Korea's administrative divisions</a>.</p>}
+</section>
+
+<section class="d-sec pextra">
+  <h2>Learn three times from one map</h2>
+  <ol>
+    <li><b>Write by number</b>: Look at the numbers on the worksheet, write the names on the answer lines, and check them with the answer key.</li>
+    <li><b>Sort by color</b>: Color the areas that touch the sea and those that do not, or the provinces and the big cities, in different colors. You will see them as groups.</li>
+    <li><b>Fill in the blanks</b>: A day or two later, print the map again without numbers and write the names in from memory.</li>
+  </ol>
+</section>
