@@ -100,7 +100,7 @@ const print = lesson && printKeys().includes(key) ? { href: `/en/blank-map/${key
     </section>
     {gus.length > 0 && (
       <section class="d-sec intro gus">
-        <h2>{enName}'s {gus.length} general districts (ilban-gu)</h2>
+        <h2>{enName}'s {gus.length} general districts (ilban-gu){guMaps && ' on the map'}</h2>
         {gus.map((g) => (
           <>
             <h3>{g.short}</h3>

@@ -410,7 +410,7 @@ const PLACES: Record<string, () => IndexPage[]> = {
 
 /** 서울 밖 시·군·구 쪽(src/pages/[region]/[slug]) — 소개 글에 확인한 날(reviewed)이 있는 곳만. 허브가 없는 지역도 사이트맵에 넣는다(2026-11-19) */
 /** 시·군·구 쪽(한·영)에 읍·면·동 지도와 지도 글(data/map-notes.ts)이 들어가거나 고쳐진 날 — 지역마다 */
-const MAP_PAGES: Record<string, string> = { incheon: '2026-12-26' };
+const MAP_PAGES: Record<string, string> = { incheon: '2026-12-26', gyeonggi: '2026-12-26' };
 for (const k of Object.keys(NOTES_BY_REGION)) if (k !== 'seoul' && !MAP_PAGES[k]) throw new Error(`지도 글이 들어간 날을 pages.ts MAP_PAGES 에 적을 것: ${k}`);
 
 function regionPlaces(): IndexPage[] {

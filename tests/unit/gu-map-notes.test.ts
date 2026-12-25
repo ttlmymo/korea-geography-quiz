@@ -156,7 +156,7 @@ test('지도 글: 두 문단씩, 길이·쉬운 말·영어 쪽 한글 없음', 
     assert.ok(len >= (gu ? 110 : 190) && len <= 360, `${k}: ${len}자`);
     const plain = guOf(n.id).names.reduce((s, x) => s.replaceAll(x, '○'), n.ko.join(' '));   // '양사면' 속의 '사면' 같은 것은 땅 이름
     for (const w of HARD) assert.ok(!plain.includes(w), `${k}: 어려운 말 '${w}'`);
-    assert.ok(!/인구|명이 살/.test(n.ko.join(' ')), `${k}: 인구`);
+    assert.ok(!/(?<!처)인구|명이 살/.test(n.ko.join(' ')), `${k}: 인구`);   // '처인구'는 구 이름
     assert.ok(!/[가-힣]/.test(n.en.join(' ')), `${k}: 영어 글에 한글`);
   }
 });
