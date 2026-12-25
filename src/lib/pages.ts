@@ -57,7 +57,7 @@ const UPDATED: Record<string, string> = {
   '/gyeonggi/': '2026-11-18',
   '/incheon/': '2026-11-19',   // 2026-11-19 학습 가이드(인천 개편) 링크가 들어감
   // 2026-11-18 소개 쪽을 줄임(지역·과 수 나열과 데이터 설명을 뺌 — 사용자 결정)
-  '/about/': '2026-11-18',
+  '/about/': '2026-12-26',   // 2026-12-26 왜·누구를 위해·운영 문단을 더함(사용자 지시)
   // 데이터 출처 '위치 한 줄' 항목에 지도로 확인하는 근거 '바닷가'를 더한 날(E11 — 새 근거 coast).
   // '합치기' 항목의 시 층 지도를 판에서 만들어 '경기·충북·전북'이 들어간 날(E13 검수, 2026-11-15). 배포 때 /·/en/·/about/ 처럼 배포일로 바꾼다.
   // 같은 날 경남(E15)을 열어 '합치기'에 경남, '단순화'가 E14 와 합쳐 '20m(경북·경남은 40m)'로, '이웃 땅'에 대마도(일본)가 들어감(날짜 그대로).
@@ -100,7 +100,7 @@ const UPDATED: Record<string, string> = {
   // 2026-11-19 한국어 쪽마다 영어 쪽(사용자 지시) — 새 영어 쪽은 만든 날
   '/en/incheon/': '2026-11-19',
   '/en/gyeonggi/': '2026-11-19',
-  '/en/about/': '2026-11-19',
+  '/en/about/': '2026-12-26',
   '/en/contact/': '2026-11-19',
   '/en/sources/': '2026-12-26',
   '/en/guide/': '2026-11-19',
@@ -409,16 +409,17 @@ const PLACES: Record<string, () => IndexPage[]> = {
 };
 
 /** 서울 밖 시·군·구 쪽(src/pages/[region]/[slug]) — 소개 글에 확인한 날(reviewed)이 있는 곳만. 허브가 없는 지역도 사이트맵에 넣는다(2026-11-19) */
-/** 시·군·구 쪽(한·영)에 읍·면·동 지도와 지도 글(data/map-notes.ts)이 들어가거나 고쳐진 날 — 지역마다 */
-const MAP_PAGES: Record<string, string> = { incheon: '2026-12-26', gyeonggi: '2026-12-26', busan: '2026-12-26', daegu: '2026-12-26', daejeon: '2026-12-26', ulsan: '2026-12-26' };
-for (const k of Object.keys(NOTES_BY_REGION)) if (k !== 'seoul' && !MAP_PAGES[k]) throw new Error(`지도 글이 들어간 날을 pages.ts MAP_PAGES 에 적을 것: ${k}`);
+/** 시·군·구 쪽에 읍·면·동 지도와 지도 글(data/map-notes.ts)이 들어가거나 고쳐진 날 — 지역마다. 영어 글이 나중에 들어가면 [한국어 날, 영어 날], 아직 없으면 [한국어 날] */
+const MAP_PAGES: Record<string, string | string[]> = { incheon: '2026-12-26', gyeonggi: '2026-12-26', busan: '2026-12-26', daegu: '2026-12-26', daejeon: '2026-12-26', ulsan: '2026-12-26' };
+const mapDay = (k: string, en: boolean) => { const d = MAP_PAGES[k]; return Array.isArray(d) ? d[en ? 1 : 0] : d; };
+for (const [k, notes] of Object.entries(NOTES_BY_REGION)) if (k !== 'seoul') for (const en of [false, true]) if (!!mapDay(k, en) !== (!en || notes.every((n) => n.en.length > 0))) throw new Error(`지도 글이 들어간 날(${en ? '영어' : '한국어'})을 pages.ts MAP_PAGES 에 맞게 적을 것: ${k}`);
 
 function regionPlaces(): IndexPage[] {
   return UNITS.regions.filter((r) => r.key !== 'seoul').flatMap((r) => r.items.flatMap((it) => {
     const x = regionIntroOf(it.id);
     // 시 쪽은 그 안에 싣는 일반구 소개 글이 확인된 날에도 내용이 바뀐다
-    const day = ilbanGuOf(it.id).reduce((d, g) => later(d, regionIntroOf(g.id)?.reviewed), later(x?.reviewed ?? '', MAP_PAGES[r.key]));
-    return x?.reviewed ? [at(`/${r.key}/${it.slug}/`, later(DEFAULT_UPDATED, day)), at(`/en/${r.key}/${it.slug}/`, later(DEFAULT_UPDATED, day))] : [];
+    const day = (en: boolean) => later(DEFAULT_UPDATED, ilbanGuOf(it.id).reduce((d, g) => later(d, regionIntroOf(g.id)?.reviewed), later(x?.reviewed ?? '', mapDay(r.key, en))));
+    return x?.reviewed ? [at(`/${r.key}/${it.slug}/`, day(false)), at(`/en/${r.key}/${it.slug}/`, day(true))] : [];
   }));
 }
 

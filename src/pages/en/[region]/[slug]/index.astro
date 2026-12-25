@@ -54,10 +54,10 @@ const nbLinks = nbs.map((n, i) => {
 const sortedEn = (x: string) => [...emdNamesOf(x)].sort((a, b) => a.en.localeCompare(b.en, 'en', { numeric: true }));
 const gus = ilbanGuOf(id).flatMap((g) => {
   const x = introEnOf(g.id);
-  return x ? [{ id: g.id, short: enNameOf(g.id).replace(`${enName} `, ''), intro: x, note: placeNoteOf(g.id), list: placeNoteOf(g.id) ? sortedEn(g.id) : [] }] : [];
+  return x ? [{ id: g.id, short: enNameOf(g.id).replace(`${enName} `, ''), intro: x, note: placeNoteOf(g.id, true), list: placeNoteOf(g.id, true) ? sortedEn(g.id) : [] }] : [];
 });
 // 한국어 쪽과 같은 지도·글(뜻이 같음). 번호는 영어 이름의 알파벳순
-const note = placeNoteOf(id);
+const note = placeNoteOf(id, true);
 const guMaps = gus.length > 0 && gus.every((g) => g.note);
 const mapped = !!note || guMaps;
 const list = note ? sortedEn(id) : [];

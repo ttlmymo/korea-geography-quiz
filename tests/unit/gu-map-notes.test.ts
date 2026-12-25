@@ -119,13 +119,14 @@ test('지도 글이 있는 지역은 모든 곳에 글이 있다(일반구가 �
   for (const [key, notes] of Object.entries(NOTES_BY_REGION)) {
     const want = REGIONS.find((r) => r.key === key)!.items.flatMap((x) => { const c = x.id.split(':').pop()!; return codes.includes(c) ? [x.id] : codes.filter((k) => k !== c && k.startsWith(c.slice(0, 4))).map((k) => `kr:sgg:${k}`); });
     assert.deepEqual(sorted(notes.map((n) => n.id)), sorted(want), key);
+    assert.ok(notes.every((n) => n.en.length) || notes.every((n) => !n.en.length), `${key}: 영어 글은 지역마다 한꺼번에(한국어를 전국 다 쓴 뒤)`);
   }
 });
 test('확대 지도: 부른 읍·면·동이 있고, 칸이 빠짐없다', () => {
   for (const n of MAP_NOTES) for (const z of n.zooms ?? []) {
     const g = guOf(n.id), c = n.id.split(':').pop()!, u = J(`${GEO}emd/${c}.json`);
     assert.deepEqual(z.of.filter((x) => !g.names.includes(x)), [], g.ko);
-    assert.ok(!/[가-힣]/.test(z.en) && z.ko, g.ko);
+    assert.ok(!/[가-힣]/.test(z.en) && !!z.en === n.en.length > 0 && z.ko, g.ko);
     const items = (u.items as { id: string; ko: string }[]).map((x, i) => ({ id: x.id, text: x.ko, two: null, no: i + 1 })), focus = items.filter((x) => z.of.includes(x.text)).map((x) => x.id);
     const m = buildDongMap({ topo: J(`${GEO}emd/${c}.topo.json`) as DongTopo, items, labels: u.labels, touch: {}, river: '한강', isles: items.filter((x) => g.isle.includes(x.text)).map((x) => x.id), focus });
     assert.deepEqual(m.names.filter((x) => x.no !== null).map((x) => x.text).sort(), [...z.of].sort(), `${g.ko} 확대`);
@@ -144,7 +145,7 @@ test('지도 글이 부른 동은 그 구에 있고, 명소의 동 이름이 한
     for (const [what, ds] of n.marks) for (const d of ds.split(/,(?!\d)|\|/)) {
       if (!g.names.includes(d)) { bad.push(`${g.ko}: ${what} 의 ${d} 이 없음`); continue; }
       if (!ko.includes(d)) bad.push(`${g.ko}: 한국어 글에 ${d}(${what})이 없음`);
-      if (!en.includes(enOf[d])) bad.push(`${g.ko}: 영어 글에 ${enOf[d]}(${what})이 없음`);
+      if (n.en.length && !en.includes(enOf[d])) bad.push(`${g.ko}: 영어 글에 ${enOf[d]}(${what})이 없음`);
     }
   }
   assert.deepEqual(bad, []);
@@ -152,7 +153,7 @@ test('지도 글이 부른 동은 그 구에 있고, 명소의 동 이름이 한
 test('지도 글: 두 문단씩, 길이·쉬운 말·영어 쪽 한글 없음', () => {
   for (const n of MAP_NOTES) {
     const k = guOf(n.id).ko, len = n.ko.join('').length, gu = isGu(n.id);
-    assert.ok(n.ko.length === n.en.length && (n.ko.length === 2 || (gu && n.ko.length === 1)), k);
+    assert.ok((n.ko.length === n.en.length || !n.en.length) && (n.ko.length === 2 || (gu && n.ko.length === 1)), k);
     assert.ok(len >= (gu ? 110 : 190) && len <= 360, `${k}: ${len}자`);
     const plain = guOf(n.id).names.reduce((s, x) => s.replaceAll(x, '○'), n.ko.join(' '));   // '양사면' 속의 '사면' 같은 것은 땅 이름
     for (const w of HARD) assert.ok(!plain.includes(w), `${k}: 어려운 말 '${w}'`);

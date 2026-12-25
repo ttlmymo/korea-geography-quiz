@@ -1,6 +1,6 @@
 {
  "_note": "운영 기준 목록(계획서 E9): 지금 운영에 나간 색인 쪽과 그 lastmod·내용 지문(tools/site-rules.mjs contentHash — 제목·설명·본문 글, 데이터 판 이름 뺌). 방침 두 쪽의 lastmod 는 본문 시행일이다. tools/check.mjs 7 이 이것과 견줘 새 색인 쪽 상한(한 배포 5개)·빠진 쪽·lastmod 내용 기준을 본다. 운영에 배포한 뒤 그 빌드로 node tools/check.mjs --write-baseline --from \"<배포 설명>\" 을 돌려 다시 쓴다",
- "from": "2026-12-26 부산·대구·대전·울산 구·군 지도 글",
+ "from": "2026-12-26 소개 쪽에 왜·누구를 위해·운영",
  "pages": [
   {"path":"/","lastmod":"2026-12-26","hash":"38d5f2c8ac1e5473"},
   {"path":"/en/","lastmod":"2026-12-26","hash":"bdacfe2683e2f3bb"},
@@ -510,8 +510,8 @@
   {"path":"/en/guide/autonomous-vs-general-gu/","lastmod":"2026-12-26","hash":"9c15b2fac38273bc"},
   {"path":"/en/guide/seoul-25-gu/","lastmod":"2026-12-26","hash":"436dbdca1d3e027e"},
   {"path":"/en/guide/recall-practice/","lastmod":"2026-12-26","hash":"bd9d2f1b541a229f"},
-  {"path":"/about/","lastmod":"2026-11-18","hash":"d871c328ce39c3c4"},
-  {"path":"/en/about/","lastmod":"2026-11-20","hash":"8996454eb58a02b6"},
+  {"path":"/about/","lastmod":"2026-12-26","hash":"d1519eca864ab96b"},
+  {"path":"/en/about/","lastmod":"2026-12-26","hash":"cac8d26b1a58455c"},
   {"path":"/contact/","lastmod":"2026-11-06","hash":"7b2d23c803009368"},
   {"path":"/en/contact/","lastmod":"2026-11-20","hash":"a39238e5320ccbfe"},
   {"path":"/sources/","lastmod":"2026-12-26","hash":"c3e7313a42c888a4"},

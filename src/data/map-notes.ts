@@ -11,6 +11,7 @@ import { ULSAN_NOTES } from './ulsan-map-notes.ts';
 
 export interface MapZoom { ko: string; en: string; of: string[] }
 export interface MapNote {
+  /** en 이 비어 있으면 영어 글을 아직 쓰지 않은 곳 — 영어 쪽에는 지도 절이 생기지 않는다(2026-12-26 사용자 지시: 한국어를 전국 다 쓴 뒤 영어) */
   id: string; ko: string[]; en: string[]; facts: string[]; marks: [string, string][];
   /** 확대 지도: 이름(한·영)과 그 안의 읍·면·동 */
   zooms?: MapZoom[];
@@ -18,4 +19,4 @@ export interface MapNote {
 /** 지역 키 → 그 지역의 글. 서울 말고는 이 차례로 쪽이 바뀐 날(lib/pages.ts MAP_PAGES)도 적는다 */
 export const NOTES_BY_REGION: Record<string, MapNote[]> = { seoul: SEOUL, incheon: INCHEON_NOTES, gyeonggi: GYEONGGI_NOTES, busan: BUSAN_NOTES, daegu: DAEGU_NOTES, daejeon: DAEJEON_NOTES, ulsan: ULSAN_NOTES };
 const byId = new Map(Object.values(NOTES_BY_REGION).flat().map((n) => [n.id, n]));
-export const placeNoteOf = (id: string): MapNote | null => byId.get(id) ?? null;
+export const placeNoteOf = (id: string, en = false): MapNote | null => { const n = byId.get(id); return n && (!en || n.en.length > 0) ? n : null; };
