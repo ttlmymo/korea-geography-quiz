@@ -5,6 +5,8 @@ import { DATA_VER } from '../consts';
 import type { EmdUnitFile, Region, UnitsFile, NeighborsFile } from '../app/types';
 import { SIDOS, sidoOf } from '../app/sidos';
 import { slugMapOf, enOfSlug, listEn, type Named } from './regions';
+import { feature } from 'topojson-client';
+import { FAR_ISLES, FAR_WIDEN, farBoxes, type FarBox, type FarIsle, type Ring } from './far-isles';
 
 const read = (...p: string[]) => JSON.parse(fs.readFileSync(path.join(process.cwd(), ...p), 'utf8'));
 
@@ -18,6 +20,19 @@ const svgCache = new Map<string, SvgData>();
 export function svgOf(region: string): SvgData {
   if (!svgCache.has(region)) svgCache.set(region, read('src/data/svg', `${region}.json`));
   return svgCache.get(region)!;
+}
+
+/** 정적 지도의 먼 섬 상자(경북 울릉도·독도 — far-isles.ts). 없는 지역은 null. right·top = 넓히기 전 보기 상자의 오른쪽 끝·위 끝 */
+export function farOf(key: string, right: number, top: number): { widen: number; boxes: FarBox[] } | null {
+  const isles = FAR_ISLES[key];
+  if (!isles) return null;
+  const polysOf = (F: FarIsle): Ring[] => {
+    const topo = F.src === 'sgg' ? read('public/data/geo', DATA_VER, `${key}-sgg.topo.json`) : read('public/data/geo', DATA_VER, 'emd', `${F.id.split(':').pop()}.topo.json`);
+    const fc = feature(topo, topo.objects[F.src]) as unknown as { features: { properties: { sggId?: string }; geometry: { type: string; coordinates: unknown } }[] };
+    return fc.features.filter((f) => F.src === 'emd' || f.properties.sggId === F.id)
+      .flatMap((f) => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates as Ring[]] : (f.geometry.coordinates as Ring[][])).map((p) => p[0]));
+  };
+  return { widen: FAR_WIDEN, boxes: farBoxes(isles, right + FAR_WIDEN, top, polysOf) };
 }
 
 export const region = (key: string): Region => UNITS.regions.find((r) => r.key === key)!;

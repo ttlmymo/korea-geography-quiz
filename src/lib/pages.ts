@@ -374,7 +374,24 @@ const CONTENT_REVISED_1120 = new Set<string>([
 ]);
 // 2026-11-21: 백지도 쪽이 있는 지역의 허브(한·영)에 '백지도 인쇄' 단추가 들어가 본문이 바뀐 날
 const BLANK_LINK_1121 = new Set(printKeys().filter((k) => k !== 'korea').flatMap((k) => [`/${k}/`, `/en/${k}/`]));
-const at = (path: string, base = DEFAULT_UPDATED): IndexPage => ({ path, updated: later(later(later(base, UPDATED[path]), CONTENT_REVISED_1120.has(path) ? '2026-11-20' : null), BLANK_LINK_1121.has(path) ? '2026-11-21' : null) });
+// 2026-12-26 틀에서 나온 오류 고침: 조사('군는'·'군를'), '맞닿은 곳 0곳', 읍·면이 없는 곳의 '읍·면·동', 영어 쪽의 'N neighborhoods'와 이름 차례(알파벳순),
+// 세종·제주의 위치 한 줄, 경북 지도의 울릉도·독도 상자, 가이드 여섯 편의 고친 날. 서울 밖 모든 지역 쪽·영어 구 쪽·가이드가 바뀌었고, 아래 KEEP 은 내용이 그대로인 쪽
+const FIX_1226 = new RegExp(`^(/en)?/(${HUBS.map((s) => s.key).filter((k) => k !== 'seoul').join('|')}|guide)/|^/en/seoul/.|^/seoul/(gangnam|seongdong|yeongdeungpo|yongsan)-gu/`);
+const FIX_1226_KEEP = new Set<string>([
+  '/en/jeonnam-gwangju/', '/en/busan/', '/en/daegu/', '/incheon/', '/en/incheon/',
+  '/gyeonggi/', '/en/gyeonggi/', '/en/chungnam/', '/en/gyeongnam/', '/en/gangwon/',
+  '/jeonnam-gwangju/gwangyang-si/', '/jeonnam-gwangju/naju-si/', '/jeonnam-gwangju/suncheon-si/', '/jeonnam-gwangju/yeosu-si/', '/en/busan/yeonje-gu/',
+  '/gyeonggi/gwangju-si/', '/gyeonggi/gimpo-si/', '/gyeonggi/namyangju-si/', '/gyeonggi/anseong-si/', '/gyeonggi/yangju-si/',
+  '/gyeonggi/yeoju-si/', '/gyeonggi/yongin-si/', '/gyeonggi/icheon-si/', '/gyeonggi/paju-si/', '/gyeonggi/pyeongtaek-si/',
+  '/gyeonggi/pocheon-si/', '/gyeonggi/hwaseong-si/', '/chungbuk/jecheon-si/', '/chungbuk/cheongju-si/', '/chungbuk/chungju-si/',
+  '/chungnam/gyeryong-si/', '/chungnam/gongju-si/', '/chungnam/nonsan-si/', '/chungnam/dangjin-si/', '/chungnam/boryeong-si/',
+  '/chungnam/seosan-si/', '/chungnam/asan-si/', '/chungnam/cheonan-si/', '/gyeongnam/gimhae-si/', '/gyeongnam/miryang-si/',
+  '/gyeongnam/sacheon-si/', '/gyeongnam/yangsan-si/', '/gyeongnam/jinju-si/', '/gyeongnam/changwon-si/', '/gyeongnam/tongyeong-si/',
+  '/gangwon/gangneung-si/', '/gangwon/samcheok-si/', '/gangwon/wonju-si/', '/gangwon/chuncheon-si/', '/jeonbuk/gimje-si/',
+  '/jeonbuk/namwon-si/', '/jeonbuk/iksan-si/', '/jeonbuk/jeongeup-si/',
+]);
+const fix1226 = (path: string) => (FIX_1226.test(path) && !FIX_1226_KEEP.has(path) ? '2026-12-26' : null);
+const at = (path: string, base = DEFAULT_UPDATED): IndexPage => ({ path, updated: later(later(later(base, UPDATED[path]), CONTENT_REVISED_1120.has(path) ? '2026-11-20' : null), later(BLANK_LINK_1121.has(path) ? '2026-11-21' : '', fix1226(path))) });
 
 /** 허브 아래 곳 쪽(한·영 짝). 지금은 서울 25개 구뿐 — 새 지역의 곳 쪽(W3)은 애드센스 승인 뒤, 한 배포에 5쪽 이하로 */
 const PLACES: Record<string, () => IndexPage[]> = {

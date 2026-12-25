@@ -9,6 +9,7 @@ import { UNITS, region, svgOf, neighborsOf, neighborsEn, countKinds, enNameOf, e
 import { enOfSlug, HUBS } from '../../../../lib/regions';
 import { introEnOf, regionIntroOf } from '../../../../data/region-intro';
 import LINES_EN from '../../../../data/place-lines-en.json';
+import { PLACE_EXTRA } from '../../../../data/place-extra';
 
 export function getStaticPaths() {
   return UNITS.regions
@@ -30,6 +31,11 @@ const kindsEn = (() => {
   const parts = [k.읍 && `${k.읍} town${k.읍 > 1 ? 's' : ''} (eup)`, k.면 && `${k.면} township${k.면 > 1 ? 's' : ''} (myeon)`, k.동 && `${k.동} neighborhood${k.동 > 1 ? 's' : ''} (dong)`].filter(Boolean) as string[];
   return listEn(parts);
 })();
+// 읍·면이 없는 곳만 '9 neighborhoods', 섞인 곳은 '4 towns (eup), 3 townships (myeon) and 19 neighborhoods (dong)'
+const dongTitle = k.읍 || k.면 ? kindsEn : `${dongs.length} neighborhoods`;
+const byName = [...enDongs(id)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+const line = (LINES_EN as Record<string, string>)[id] ?? PLACE_EXTRA[id]?.line?.en;
+const far = PLACE_EXTRA[id]?.far?.en;
 const kind = item.ko.endsWith('구') ? 'an autonomous district (gu)' : item.ko.endsWith('군') ? 'a county (gun)' : 'a city (si)';
 const hub = HUBS.some((h) => h.key === key && h.hub?.en);
 const emdOnly = r.layer === 'emd';
@@ -47,7 +53,7 @@ const gus = ilbanGuOf(id).flatMap((g) => {
   return x ? [{ short: enNameOf(g.id).replace(`${enName} `, ''), intro: x }] : [];
 });
 ---
-<Base lang="en" alternate={{ ko: `/${key}/${item.slug}/`, en: `/en/${key}/${item.slug}/` }} title={`${enName}, ${r.en} on the map – Fill the Map`} description={`Where is ${enName} in ${r.en}? It is ${kind} with ${kindsEn}, and borders ${nbs.length} other place${nbs.length === 1 ? '' : 's'}. Learn it on a blank map.`}>
+<Base lang="en" alternate={{ ko: `/${key}/${item.slug}/`, en: `/en/${key}/${item.slug}/` }} title={`${enName}, ${r.en} on the map – Fill the Map`} description={`Where is ${enName} in ${r.en}? It is ${kind} with ${kindsEn}, ${nbs.length ? `and borders ${nbs.length} other place${nbs.length === 1 ? '' : 's'}` : 'and is surrounded by the sea'}. Learn it on a blank map.`}>
   <div class="wrap page">
     <nav class="crumb" aria-label="Breadcrumb"><a href={href('/en/')}>Home</a> › {hub ? <a href={href(`/en/${key}/`)}>{r.en}</a> : r.en} › {enName}</nav>
     <div class="d-top split">
@@ -57,11 +63,12 @@ const gus = ilbanGuOf(id).flatMap((g) => {
       </div>
       <div class="d-map">
         <RegionMap en region={key} highlight={[id]} label={`Map of ${r.en} showing where ${enName} is`} />
+        {far && <p class="d-key"><span class="note">{far}</span></p>}
       </div>
       <div class="d-body">
-        {(LINES_EN as Record<string, string>)[id] && <p class="lead">{(LINES_EN as Record<string, string>)[id]}</p>}
+        {line && <p class="lead">{line}</p>}
         <div class="prose">
-          <p>{nbs.length ? <>It borders {nbLinks.map((n, i) => <>{i > 0 && (i === nbLinks.length - 1 ? ' and ' : ', ')}{n.slug ? <a href={href(`/en/${key}/${n.slug}/`)}>{n.name}</a> : n.name}</>)}. </> : ''}It has {kindsEn}.</p>
+          <p>{nbs.length ? <>It borders {nbLinks.map((n, i) => <>{i > 0 && (i === nbLinks.length - 1 ? ' and ' : ', ')}{n.slug ? <a href={href(`/en/${key}/${n.slug}/`)}>{n.name}</a> : n.name}</>)}. </> : /surrounded by the sea/.test(line ?? '') ? '' : 'It is surrounded by the sea. '}It has {kindsEn}.</p>
           {lesson && <p>{r.en} lesson {lesson.no}, "{lesson.en}"{mates.length ? <>: with {listEn(mates)}</> : ''}.</p>}
         </div>
       </div>
@@ -85,8 +92,8 @@ const gus = ilbanGuOf(id).flatMap((g) => {
       </section>
     )}
     <section class="d-sec">
-      <h2>{dongs.length} neighborhoods</h2>
-      <ul class="donglist">{enDongs(id).map((d) => <li>{d}</li>)}</ul>
+      <h2>{dongTitle}</h2>
+      <ul class="donglist">{byName.map((d) => <li>{d}</li>)}</ul>
       <p class="meta">Names follow the Revised Romanization of Korean.</p>
     </section>
     <section class="cta">

@@ -8,6 +8,7 @@ import { UNITS, region, svgOf, countKinds, kindsText, ilbanGuOf } from '../../li
 import { sidoOf } from '../../app/sidos';
 import { printKeys } from '../../lib/print';
 import { regionIntroOf, hubIntroOf } from '../../data/region-intro';
+import { FAR_ISLES } from '../../lib/far-isles';
 
 export function getStaticPaths() {
   // 서울·인천·경기는 전용 허브 쪽이 있다(getStaticPaths 는 따로 실행되므로 상수를 안에 둔다)
@@ -38,9 +39,23 @@ const regionName = row.parts ? row.full : row.ko;
 const batchim = (w: string) => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0;
 const eun = (w: string) => (batchim(w) ? '은' : '는');
 const ieyo = (w: string) => (batchim(w) ? '이에요' : '예요');
+const eul = (w: string) => (batchim(w) ? '을' : '를');
+// 세종은 시·군·구가 없는 곳('1개 시'가 아니다). 한 가지뿐인 곳(대전 5개 구·제주 2개 시)은 '모두 N곳'을 되풀이하지 않는다
+const single = r.items.length === 1;
+const oneKind = [gu, si, gun].filter(Boolean).length === 1;
+// 읍·면·동 수: 0 인 것은 쓰지 않는다('행정동은 모두 82개예요')
+const mixed = k.읍 > 0 || k.면 > 0;
+const emdText = mixed ? `읍·면·동은 모두 ${all.length}개(${[k.읍 && `읍 ${k.읍}`, k.면 && `면 ${k.면}`, k.동 && `동 ${k.동}`].filter(Boolean).join('·')})예요` : `행정동은 모두 ${all.length}개예요`;
+const unit = mixed ? '읍·면·동' : '행정동';
+// '과 · 화면' 칸: 과가 하나뿐이면 모든 줄이 같아 빼고, 화면이 하나뿐이면 과만 쓴다
+const lessonCol = r.lessons.length > 1 ? (r.screens.length > 1 ? '과 · 화면' : '과') : null;
+const far = FAR_ISLES[key];
+const desc = single
+  ? `${r.full}는 시·군·구가 없는 특별자치시예요. ${unit} ${all.length}개를 지도로 익혀요.`
+  : `${r.full}의 ${kinds}${eul(kinds)} 지도로 봐요. 시·군·구마다 ${unit} 수${hasLessons ? '와 채움지도의 공부 순서' : ''}를 정리했어요.`;
 const intro = hubIntroOf(key);
 ---
-<Base alternate={{ ko: `/${key}/`, en: `/en/${key}/` }} title={`${title} 지도로 익히기 – 채움지도`} description={`${r.full}의 ${kinds}를 지도로 봐요. 시·군·구마다 읍·면·동 수${hasLessons ? '와 채움지도의 공부 순서' : ''}를 정리했어요.`}>
+<Base alternate={{ ko: `/${key}/`, en: `/en/${key}/` }} title={`${title} 지도로 익히기 – 채움지도`} description={desc}>
   <div class="wrap page">
     <nav class="crumb" aria-label="현재 위치"><a href={href('/')}>홈</a> › {regionName}</nav>
     <div class="d-top hub">
@@ -48,11 +63,12 @@ const intro = hubIntroOf(key);
         <h1 class="d-title">{title}</h1>
       </div>
       <div class="d-body">
-        <p class="lead">{r.full}{eun(r.full)} {r.items.length === 1 ? kinds : `${kinds}, 모두 ${r.items.length}곳`}{ieyo(r.items.length === 1 ? kinds : '곳')}.{withGu.length > 0 && <> 이 가운데 {withGu.map((it) => it.ko).join('·')}에는 일반구가 {withGu.reduce((s, it) => s + ilbanGuOf(it.id).length, 0)}개 있어요.</>} 읍·면·동은 모두 {all.length}개(읍 {k.읍}·면 {k.면}·동 {k.동})예요(2026년 10월 1일 경계 기준).</p>
+        <p class="lead">{r.full}{eun(r.full)} {single ? '시·군·구가 없는 특별자치시예요' : oneKind ? `${kinds}${ieyo(kinds)}` : `${kinds}, 모두 ${r.items.length}곳이에요`}.{withGu.length > 0 && <> 이 가운데 {withGu.map((it) => it.ko).join('·')}에는 일반구가 {withGu.reduce((s, it) => s + ilbanGuOf(it.id).length, 0)}개 있어요.</>} {emdText}(2026년 10월 1일 경계 기준).</p>
         <div class="d-acts"><a class="btn" href={href(startHref)}>{hasLessons ? `${row.parts ? row.full : row.ko} 1과부터 공부하기` : `${row.ko} 공부하기`} <span aria-hidden="true">→</span></a>{printKeys().includes(key) && <a class="btn2" href={href(`/blank-map/${key}/`)}>백지도 인쇄</a>}</div>
       </div>
       <figure class="d-map">
-        <RegionMap region={key} labels label={`${r.full} ${r.items.length}개 시·군·구 지도`} />
+        <RegionMap region={key} labels label={single ? `${r.full} 지도` : `${r.full} ${r.items.length}개 시·군·구 지도`} />
+        {far && <figcaption class="d-key"><span class="note">{nm(far[0].id)}의 {far.map((f) => f.ko).join('와 ')}는 육지에서 멀어서, 오른쪽 위 네모 칸에 크게 옮겨 그렸어요.</span></figcaption>}
       </figure>
     </div>
 
@@ -68,7 +84,7 @@ const intro = hubIntroOf(key);
     {hasLessons && (
       <section class="d-sec">
         <h2>채움지도에서 배우는 순서</h2>
-        <p>{r.lessons.length}과로 나눠 한 과에 가까운 몇 곳씩 배워요. 마친 뒤 {r.items.length}곳을 섞어 찾는 전체 연습과 시험도 있어요.</p>
+        <p>{r.lessons.length > 1 ? `${r.lessons.length}과로 나눠 한 과에 가까운 몇 곳씩 배워요.` : `${r.items.length}곳을 한 과에서 모두 배워요.`} 마친 뒤 {r.items.length}곳을 섞어 찾는 전체 연습과 시험도 있어요.</p>
         <div class="tbl"><table>
           <thead><tr><th scope="col">과</th><th scope="col">시·군·구</th></tr></thead>
           <tbody>{r.lessons.map((l) => <tr><td><a href={href(`/#/kr/${key}/sgg/p${l.no}`)}>{l.no}과 {l.title}</a></td><td>{l.items.map(nm).join(' · ')}</td></tr>)}</tbody>
@@ -77,15 +93,15 @@ const intro = hubIntroOf(key);
     )}
 
     <section class="d-sec">
-      <h2>{r.items.length}곳 한눈에</h2>
+      <h2>{single ? r.items[0].ko : `${r.items.length}곳`} 한눈에</h2>
       <div class="tbl"><table>
-        <thead><tr><th scope="col">시·군·구</th><th scope="col">읍·면·동</th>{withGu.length > 0 && <th scope="col">일반구</th>}{hasLessons && <th scope="col">과 · 화면</th>}</tr></thead>
+        <thead><tr><th scope="col">시·군·구</th><th scope="col">{unit}</th>{withGu.length > 0 && <th scope="col">일반구</th>}{lessonCol && <th scope="col">{lessonCol}</th>}</tr></thead>
         <tbody>{rows.map((it) => (
           <tr>
             <td>{regionIntroOf(it.id) ? <a href={href(`/${key}/${it.slug}/`)}>{it.ko}</a> : it.ko}</td>
             <td>{kindsText(itemOf(it.id).dongs).replace('행정동 ', '')}</td>
             {withGu.length > 0 && <td>{ilbanGuOf(it.id).map((g) => g.ko.replace(`${it.ko} `, '')).join(' · ') || '—'}</td>}
-            {hasLessons && <td>{lessonOf(it.id)?.no}과 · {screenOf(it.id)?.ko}</td>}
+            {lessonCol && <td>{lessonOf(it.id)?.no}과{r.screens.length > 1 && <> · {screenOf(it.id)?.ko}</>}</td>}
           </tr>
         ))}</tbody>
       </table></div>

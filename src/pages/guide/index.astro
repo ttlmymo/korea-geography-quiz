@@ -15,7 +15,7 @@ const anyReviewed = list.some((g) => g.reviewed);
       <h1>학습 가이드</h1>
       <p class="lead">행정구역을 지도로 외우는 방법과, 지도 공부에 필요한 행정구역 지식을 공공 자료로 정리해요.</p>
     </div>
-    <p class="intro">글마다 정부·지자체 발표, 공공 데이터, 연구 논문 같은 1차 자료를 출처로 달고 고친 날을 적어요. 글 속 숫자 가운데 구·동 수나 맞닿은 곳처럼 지도로 셀 수 있는 것은 채움지도가 쓰는 경계 데이터로 다시 셌어요. 운영자가 원문과 대조해 확인한 글만 올리고, 틀린 곳을 알려 주시면 <a href={href('/contact/')}>문의</a>로 받아 고쳐요.</p>
+    <p class="intro">글마다 정부·지자체 발표, 공공 데이터, 연구 논문 같은 1차 자료를 출처로 달고 고친 날을 적어요. 글 속 숫자 가운데 구·동 수나 맞닿은 곳처럼 지도로 셀 수 있는 것은 채움지도가 쓰는 경계 데이터로 다시 셌어요. 원문과 대조해 확인한 글만 올리고, 틀린 곳을 알려 주시면 <a href={href('/contact/')}>문의</a>로 받아 고쳐요.</p>
     {list.length ? (
       <ul class="glist">{list.map((g) => (
         <li><a href={href(`/guide/${g.slug}/`)}><b>{g.title}{!g.reviewed && <span class="doc-tag">검수 전</span>}</b><span class="gd">{g.description}</span><span class="ar" aria-hidden="true">→</span></a></li>

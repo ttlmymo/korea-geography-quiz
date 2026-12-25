@@ -41,7 +41,7 @@ const wide = [...map].sort((a, b) => b.legal.length - a.legal.length)[0];
 const g2 = guideIf('legal-vs-administrative-dong');
 const intro = introOf(item.id);
 ---
-<Base title={`${g.ko} 위치와 행정동 – 서울 · 채움지도`} description={`서울 ${g.ko}는 어디에 있을까요? ${item.line}. 한강 ${north ? '북쪽' : '남쪽'}, 행정동 ${svgItem.dongs.length}개, 맞닿은 곳 ${nbs.length}곳을 백지도로 익혀요.`} alternate={{ ko: `/seoul/${g.slug}/`, en: `/en/seoul/${g.slug}/` }} ads>
+<Base title={`${g.ko} 위치와 행정동 – 서울 · 채움지도`} description={`서울 ${g.ko}는 어디에 있을까요? ${item.line}. ${/한강/.test(item.line ?? '') ? '' : `한강 ${north ? '북쪽' : '남쪽'}, `}행정동 ${svgItem.dongs.length}개, 맞닿은 곳 ${nbs.length}곳을 백지도로 익혀요.`} alternate={{ ko: `/seoul/${g.slug}/`, en: `/en/seoul/${g.slug}/` }} ads>
   <div class="wrap page">
     <nav class="crumb" aria-label="현재 위치"><a href={href('/')}>홈</a> › <a href={href('/seoul/')}>서울</a> › {g.ko}</nav>
     <div class="d-top split">

@@ -33,7 +33,7 @@ const appHref = korea ? '/#/kr/korea' : r!.layer === 'emd' ? `/#/kr/${key}/emd` 
     <div class="d-head">
       <h1 class="d-title">{h1}</h1>
     </div>
-    <p class="lead">{nameFull}의 {kinds}를 칸마다 번호로 나타낸 문제지 한 장과, 번호마다 이름을 적은 정답표 한 장이에요. 번호에 맞는 이름을 적어 본 뒤 정답표로 확인해 보세요. 번호를 빼고 인쇄하면 이름을 직접 써 넣는 백지도가 돼요.</p>
+    <p class="lead">{nameFull}의 {kinds}{(kinds.charCodeAt(kinds.length - 1) - 0xac00) % 28 > 0 ? '을' : '를'} 칸마다 번호로 나타낸 문제지 한 장과, 번호마다 이름을 적은 정답표 한 장이에요. 번호에 맞는 이름을 적어 본 뒤 정답표로 확인해 보세요. 번호를 빼고 인쇄하면 이름을 직접 써 넣는 백지도가 돼요.</p>
 
     <PrintDoc lang="ko" map={map} sheetTitle={sheetTitle} label={`${nameFull} ${kinds} 번호 지도`} />
 

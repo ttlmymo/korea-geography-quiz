@@ -14,7 +14,7 @@ const anyReviewed = list.some((g) => g.reviewed);
       <h1>Study Guides</h1>
       <p class="lead">How to memorize administrative areas with maps, and the background you need for map study, written from public sources.</p>
     </div>
-    <p class="intro">Each guide lists primary sources, such as government announcements, public data and research papers, and shows the date it was last updated. Numbers that can be counted on a map, such as the number of districts or neighborhoods and which areas touch, were counted again from the boundary data Fill the Map uses. We publish only guides the site operator has checked against the originals. If you find a mistake, please tell us through the <a href={href('/en/contact/')}>contact page</a> and we will fix it.</p>
+    <p class="intro">Each guide lists primary sources, such as government announcements, public data and research papers, and shows the date it was last updated. Numbers that can be counted on a map, such as the number of districts or neighborhoods and which areas touch, were counted again from the boundary data Fill the Map uses. We publish only guides that have been checked against the originals. If you find a mistake, please tell us through the <a href={href('/en/contact/')}>contact page</a> and we will fix it.</p>
     {list.length ? (
       <ul class="glist">{list.map((g) => (
         <li><a href={href(`/en/guide/${g.slug}/`)}><b>{g.title}{!g.reviewed && <span class="doc-tag">Draft</span>}</b><span class="gd">{g.description}</span><span class="ar" aria-hidden="true">→</span></a></li>

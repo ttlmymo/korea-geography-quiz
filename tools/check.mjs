@@ -180,6 +180,16 @@ for (const [u, list] of bodyOf) {
   if (total && dup / total > 0.5) err(5, `${u}: 다른 쪽과 겹치는 문장 ${Math.round((dup / total) * 100)}%`);
 }
 
+// 틀 문장의 흠(2026-12-26): 받침 있는 말 뒤의 '는·를·와'('강화군는'·'12개 군를'), 0 을 센 글('맞닿은 곳 0곳'). 이름에 조사를 박아 쓴 틀에서 나온다 — 색인하지 않는 쪽(백지도)도 본다
+const BAD = [[/[가-힣](?:군|읍|면|동|곳)(?:는|를|와)(?=[\s.,?!<)"]|$)/, '조사가 받침과 어긋남'], [/(?:^|[^0-9,.])0(?:곳|개)/, '0 을 센 글'], [/borders 0 /, '0 을 센 글(영어)']];
+for (const f of htmls) {
+  const html = fs.readFileSync(f, 'utf8');
+  const texts = [(html.match(/<title>([^<]*)<\/title>/) || [])[1] ?? '', (html.match(/<meta name="description" content="([^"]*)"/) || [])[1] ?? '',
+    // 짧은 제목('강화군는 이런 곳이에요')도 봐야 하므로 blocks(15자 이상)를 쓰지 않고 본문 글 전체를 본다
+    ((html.match(/<main[^>]*>([\s\S]*?)<\/main>/) || [, ''])[1]).replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ')];
+  for (const [re, why] of BAD) for (const t of texts) { const m = t.match(re); if (m) { err(5, `${urlOf(f)}: ${why} — '${t.slice(Math.max(0, m.index - 10), m.index + 14)}'`); break; } }
+}
+
 /* 6 광고 자리 */
 // 지역 허브는 지역 표에서 hub 가 있는 지역(정적 쪽 틀 — 계획서 E9)
 const HUB_KEYS = JSON.parse(fs.readFileSync('src/data/sido.json', 'utf8')).sidos.filter((s) => s.hub).map((s) => s.key);
