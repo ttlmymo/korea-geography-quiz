@@ -28,6 +28,8 @@ export interface DongMapInput {
   zooms?: string[][];
   /** 북한 쪽 경계 자료의 틈(물이 아닌데 바다색으로 보이는 곳)을 메울 땅: 경도·위도 고리 */
   patch?: [number, number][][];
+  /** 칸 이름 말고 따로 이름을 다는 섬(울릉군의 독도): 섬 왼쪽 바다에 늘 보인다. 경도·위도 */
+  tags?: { text: string; at: [number, number] }[];
 }
 export interface Spot { text: string; min: number; x: string; y: string }
 export interface DongMapDraw {
@@ -44,6 +46,7 @@ export interface DongMapDraw {
   fine: boolean;
   patch: string;
   neighbors: Spot[]; river: Spot | null;
+  tags: { text: string; x: string; y: string; off: [number, number] }[];
   scale: { km: number; x0: number; x1: number; y: number; x: string; ty: string } | null;
 }
 
@@ -82,6 +85,11 @@ export function buildDongMap(inp: DongMapInput): DongMapDraw {
     for (const r of rings) for (let k = 0; k < r.length; k += 2) cb = [Math.min(cb[0], r[k]), Math.min(cb[1], r[k + 1]), Math.max(cb[2], r[k]), Math.max(cb[3], r[k + 1])];
     return cb;
   };
+  const tags = (inp.focus ? [] : inp.tags ?? []).map((t) => {
+    const [x, y] = at(t.at), bx = labelBox(t.text, NAME_PX), ox = -Math.round(bx.w / 2 + 7);
+    taken.push({ x: x + (ox * vb[2]) / PHONE_W, y, w: bx.w, h: bx.h, min: PHONE_W });
+    return { text: t.text, x: px(x), y: py(y), off: [ox, 0] as [number, number] };
+  });
   const outs = fc('out');
   const outD = outs.map((f) => dOf(f.geometry)).join('');
   const farD = fc('far').map((f) => dOf(f.geometry)).join(''), patchD = (inp.patch ?? []).map((r) => dOf({ type: 'Polygon', coordinates: [r] })).join('');
@@ -182,5 +190,5 @@ export function buildDongMap(inp: DongMapInput): DongMapDraw {
   // 땅의 몫: 고리 넓이(바깥 − 구멍)를 지도 넓이로 나눈 값
   const areaOf = (r: Float64Array) => { let v = 0; for (let k = 0, j = r.length - 2; k < r.length; j = k, k += 2) v += r[j] * r[k + 1] - r[k] * r[j + 1]; return Math.abs(v) / 2; };
   const fine = !inp.focus && all.reduce((v, r) => v + areaOf(r), 0) / (vb[2] * vb[3]) < 0.06;
-  return { vb, maxW, cells, out: outD, far: farD, patch: patchD, water, names, frames, fine, neighbors, river: riverSpot, scale };
+  return { vb, maxW, cells, out: outD, far: farD, patch: patchD, water, names, frames, fine, neighbors, river: riverSpot, tags, scale };
 }

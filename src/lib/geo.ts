@@ -110,6 +110,8 @@ const LAND_PATCH: Record<string, [number, number, number, number][]> = {
   51810: [[127.95, 38.2, 128.06, 38.36]],                                      // 인제군: 지도에 함께 보이는 양구군 북쪽
   51820: [[128.27, 38.46, 128.34, 38.6]],                                      // 고성군: 현내면 서쪽 휴전선
 };
+/** 칸 이름 말고 따로 이름을 달 섬: 울릉읍에 딸린 독도(2026-12-26) */
+const TAGS: Record<string, { ko: string; en: string; at: [number, number] }[]> = { 47940: [{ ko: '독도', en: 'Dokdo', at: [131.864, 37.2405] }] };
 /** opt.focus = 확대 지도(이 읍·면·동만 화면에 채움), opt.zooms = 큰 지도에서 네모 틀로 알릴 확대 묶음 — 둘 다 한국어 이름 */
 export function dongMapOf(placeId: string, order: string[], en = false, opt: { focus?: string[]; zooms?: string[][] } = {}): DongMapDraw {
   const code = placeId.split(':').pop()!;
@@ -125,7 +127,7 @@ export function dongMapOf(placeId: string, order: string[], en = false, opt: { f
   const idOf = (ko: string) => { const it = u.items.find((x) => x.ko === ko); if (!it) throw new Error(`동 지도: ${u.ko} 확대 지도의 ${ko} 이 단원에 없음`); return it.id; };
   const isles = u.items.filter((x) => !u.neighbors[x.id]?.length && !(u.meet as Record<string, { touch?: string[] }> | undefined)?.[x.id]?.touch?.length).map((x) => x.id);
   const patch = (LAND_PATCH[code] ?? []).map(([w, s, e, n]) => [[w, s], [e, s], [e, n], [w, n], [w, s]] as [number, number][]);
-  return buildDongMap({ topo: read('public/data/geo', DATA_VER, 'emd', `${code}.topo.json`) as DongTopo, items, labels: u.labels as unknown as Record<string, number[]>, touch, river: en ? 'Hangang River' : '한강', isles, patch, focus: opt.focus?.map(idOf), zooms: opt.zooms?.map((z) => z.map(idOf)) });
+  return buildDongMap({ topo: read('public/data/geo', DATA_VER, 'emd', `${code}.topo.json`) as DongTopo, items, labels: u.labels as unknown as Record<string, number[]>, touch, river: en ? 'Hangang River' : '한강', isles, patch, tags: (TAGS[code] ?? []).map((t) => ({ text: en ? t.en : t.ko, at: t.at })), focus: opt.focus?.map(idOf), zooms: opt.zooms?.map((z) => z.map(idOf)) });
 }
 /** 영어 지도의 이름표: 시·군·구 영어 이름('Suwon-si Jangan-gu' 는 일반구만 'Jangan-gu'). 옛 인천 구(old:)는 'Jung-gu' 꼴로 */
 const OLD_INCHEON_EN: Record<string, string> = { '중구': 'Jung-gu', '동구': 'Dong-gu', '미추홀구': 'Michuhol-gu', '연수구': 'Yeonsu-gu', '남동구': 'Namdong-gu', '부평구': 'Bupyeong-gu', '계양구': 'Gyeyang-gu', '서구': 'Seo-gu', '강화군': 'Ganghwa-gun', '옹진군': 'Ongjin-gun' };

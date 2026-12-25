@@ -25,6 +25,7 @@ const sc = map.scale;
     {n.no !== null && <span class:list={['lb', 'no', { off: n.noOff }]} style={`--x:${n.nx};--y:${n.ny}${n.min !== null ? `;--min:${n.min}px` : ''}${n.noOff ? `;--ox:${n.noOff[0]}px;--oy:${n.noOff[1]}px` : ''}`} aria-hidden="true">{n.no}</span>}
   </>)}
   {map.neighbors.map((n) => <span class="lb nb" style={`--x:${n.x};--y:${n.y};--min:${n.min}px`} aria-hidden="true">{n.text}</span>)}
+  {map.tags.map((t) => <span class="lb off" style={`--x:${t.x};--y:${t.y};--ox:${t.off[0]}px;--oy:${t.off[1]}px`} aria-hidden="true">{t.text}</span>)}
   {map.river && <span class="lb wt" style={`--x:${map.river.x};--y:${map.river.y};--min:${map.river.min}px`} aria-hidden="true">{map.river.text}</span>}
   {sc && <span class="lb km" style={`--x:${sc.x};--y:${sc.ty}`} aria-hidden="true">{sc.km}{kmText}</span>}
 </div>

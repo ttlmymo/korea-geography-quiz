@@ -14,7 +14,7 @@ const MIN_EACH = 0.25;
 const NEAR_M = 150;
 /** 지역마다 찾는 범위(서쪽,북쪽,동쪽,남쪽) */
 const BOX = { seoul: '126.75,37.71,127.20,37.42', incheon: '124.55,38.05,126.85,36.95', gyeonggi: '126.35,38.35,127.90,36.85', busan: '128.75,35.42,129.35,34.85', daegu: '128.30,36.36,129.00,35.55', daejeon: '127.23,36.52,127.58,36.17', ulsan: '128.93,35.76,129.50,35.28' };
-const SIDO = { seoul: '11', incheon: '28', gyeonggi: '41', busan: '26', daegu: '27', daejeon: '30', ulsan: '31', gangwon: '51', chungbuk: '43', chungnam: '44', jeonbuk: '52' };
+const SIDO = { seoul: '11', incheon: '28', gyeonggi: '41', busan: '26', daegu: '27', daejeon: '30', ulsan: '31', gangwon: '51', chungbuk: '43', chungnam: '44', jeonbuk: '52', gyeongbuk: '47', gyeongnam: '48', sejong: '36', jeju: '50', 'jeonnam-gwangju': '12' };
 const pick = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const NOISE = /^(shop|amenity\/(restaurant|cafe|fast_food|bar|pub|bank|atm|pharmacy|convenience)|highway|office|craft)/;
 if (!fs.existsSync(RAW)) { console.error(`원본 경계가 없음: ${RAW}`); process.exit(2); }

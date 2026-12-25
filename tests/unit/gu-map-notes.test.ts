@@ -43,7 +43,7 @@ function guOf(id: string): Gu {
   const pts = (t.arcs as unknown[]).length;
   assert.ok(pts > 0);
   const water = new Set(((t.objects.water?.geometries ?? []) as Geom[]).flatMap((x) => [...arcsOf(x)]));
-  const outs = (t.objects.out.geometries as Geom[]).filter((o) => u.outside[o.properties.id]).map((o) => ({ ko: u.outside[o.properties.id].ko as string, a: arcsOf(o) }));
+  const outs = ((t.objects.out?.geometries ?? []) as Geom[]).filter((o) => u.outside[o.properties.id]).map((o) => ({ ko: u.outside[o.properties.id].ko as string, a: arcsOf(o) }));
   const F = (feature(t, t.objects.emd) as unknown as { features: { properties: { id: string }; geometry: { type: string; coordinates: Pt[][] | Pt[][][] } }[] }).features;
   const W: [number, string][] = [];
   for (const f of F) {
@@ -155,7 +155,7 @@ test('지도 글: 두 문단씩, 길이·쉬운 말·영어 쪽 한글 없음', 
     const k = guOf(n.id).ko, len = n.ko.join('').length, gu = isGu(n.id);
     assert.ok((n.ko.length === n.en.length || !n.en.length) && (n.ko.length === 2 || (gu && n.ko.length === 1)), k);
     assert.ok(len >= (gu ? 110 : 190) && len <= 360, `${k}: ${len}자`);
-    const plain = guOf(n.id).names.reduce((s, x) => s.replaceAll(x, '○'), n.ko.join(' '));   // '양사면' 속의 '사면' 같은 것은 땅 이름
+    const plain = [...guOf(n.id).names, ...(n.marks ?? []).map((m) => m[0])].reduce((s, x) => s.replaceAll(x, '○'), n.ko.join(' '));   // '양사면' 속의 '사면', '나리분지'의 '분지' 같은 것은 땅·명소 이름
     for (const w of HARD) assert.ok(!plain.includes(w), `${k}: 어려운 말 '${w}'`);
     assert.ok(!/(?<!처)인구|명이 살/.test(n.ko.join(' ')), `${k}: 인구`);   // '처인구'는 구 이름
     assert.ok(!/[가-힣]/.test(n.en.join(' ')), `${k}: 영어 글에 한글`);
