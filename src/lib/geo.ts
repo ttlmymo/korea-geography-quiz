@@ -106,6 +106,9 @@ export const twoLines = (text: string): string | null => (/ \S+$/.test(text) ? t
 const LAND_PATCH: Record<string, [number, number, number, number][]> = {
   41480: [[126.655, 37.846, 126.69, 37.945], [126.79, 37.985, 126.9, 38.2]],   // 파주시: 장단면 서쪽 · 북쪽 연천군과의 사이
   41800: [[126.7, 37.985, 127, 38.21]],                                        // 연천군: 서쪽 휴전선
+  51800: [[127.95, 38.2, 128.06, 38.36]],                                      // 양구군: 방산면·동면 북쪽 휴전선
+  51810: [[127.95, 38.2, 128.06, 38.36]],                                      // 인제군: 지도에 함께 보이는 양구군 북쪽
+  51820: [[128.27, 38.46, 128.34, 38.6]],                                      // 고성군: 현내면 서쪽 휴전선
 };
 /** opt.focus = 확대 지도(이 읍·면·동만 화면에 채움), opt.zooms = 큰 지도에서 네모 틀로 알릴 확대 묶음 — 둘 다 한국어 이름 */
 export function dongMapOf(placeId: string, order: string[], en = false, opt: { focus?: string[]; zooms?: string[][] } = {}): DongMapDraw {

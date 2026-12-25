@@ -410,7 +410,7 @@ const PLACES: Record<string, () => IndexPage[]> = {
 
 /** 서울 밖 시·군·구 쪽(src/pages/[region]/[slug]) — 소개 글에 확인한 날(reviewed)이 있는 곳만. 허브가 없는 지역도 사이트맵에 넣는다(2026-11-19) */
 /** 시·군·구 쪽에 읍·면·동 지도와 지도 글(data/map-notes.ts)이 들어가거나 고쳐진 날 — 지역마다. 영어 글이 나중에 들어가면 [한국어 날, 영어 날], 아직 없으면 [한국어 날] */
-const MAP_PAGES: Record<string, string | string[]> = { incheon: '2026-12-26', gyeonggi: '2026-12-26', busan: '2026-12-26', daegu: '2026-12-26', daejeon: '2026-12-26', ulsan: '2026-12-26' };
+const MAP_PAGES: Record<string, string | string[]> = { incheon: '2026-12-26', gyeonggi: '2026-12-26', busan: '2026-12-26', daegu: '2026-12-26', daejeon: '2026-12-26', ulsan: '2026-12-26', gangwon: ['2026-12-26'], chungbuk: ['2026-12-26'], chungnam: ['2026-12-26'], jeonbuk: ['2026-12-26'] };
 const mapDay = (k: string, en: boolean) => { const d = MAP_PAGES[k]; return Array.isArray(d) ? d[en ? 1 : 0] : d; };
 for (const [k, notes] of Object.entries(NOTES_BY_REGION)) if (k !== 'seoul') for (const en of [false, true]) if (!!mapDay(k, en) !== (!en || notes.every((n) => n.en.length > 0))) throw new Error(`지도 글이 들어간 날(${en ? '영어' : '한국어'})을 pages.ts MAP_PAGES 에 맞게 적을 것: ${k}`);
 

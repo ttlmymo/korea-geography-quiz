@@ -8,6 +8,10 @@ import { BUSAN_NOTES } from './busan-map-notes.ts';
 import { DAEGU_NOTES } from './daegu-map-notes.ts';
 import { DAEJEON_NOTES } from './daejeon-map-notes.ts';
 import { ULSAN_NOTES } from './ulsan-map-notes.ts';
+import { GANGWON_NOTES } from './gangwon-map-notes.ts';
+import { CHUNGBUK_NOTES } from './chungbuk-map-notes.ts';
+import { CHUNGNAM_NOTES } from './chungnam-map-notes.ts';
+import { JEONBUK_NOTES } from './jeonbuk-map-notes.ts';
 
 export interface MapZoom { ko: string; en: string; of: string[] }
 export interface MapNote {
@@ -17,6 +21,6 @@ export interface MapNote {
   zooms?: MapZoom[];
 }
 /** 지역 키 → 그 지역의 글. 서울 말고는 이 차례로 쪽이 바뀐 날(lib/pages.ts MAP_PAGES)도 적는다 */
-export const NOTES_BY_REGION: Record<string, MapNote[]> = { seoul: SEOUL, incheon: INCHEON_NOTES, gyeonggi: GYEONGGI_NOTES, busan: BUSAN_NOTES, daegu: DAEGU_NOTES, daejeon: DAEJEON_NOTES, ulsan: ULSAN_NOTES };
+export const NOTES_BY_REGION: Record<string, MapNote[]> = { seoul: SEOUL, incheon: INCHEON_NOTES, gyeonggi: GYEONGGI_NOTES, busan: BUSAN_NOTES, daegu: DAEGU_NOTES, daejeon: DAEJEON_NOTES, ulsan: ULSAN_NOTES, gangwon: GANGWON_NOTES, chungbuk: CHUNGBUK_NOTES, chungnam: CHUNGNAM_NOTES, jeonbuk: JEONBUK_NOTES };
 const byId = new Map(Object.values(NOTES_BY_REGION).flat().map((n) => [n.id, n]));
 export const placeNoteOf = (id: string, en = false): MapNote | null => { const n = byId.get(id); return n && (!en || n.en.length > 0) ? n : null; };

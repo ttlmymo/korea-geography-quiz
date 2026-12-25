@@ -14,7 +14,7 @@ const MIN_EACH = 0.25;
 const NEAR_M = 150;
 /** 지역마다 찾는 범위(서쪽,북쪽,동쪽,남쪽) */
 const BOX = { seoul: '126.75,37.71,127.20,37.42', incheon: '124.55,38.05,126.85,36.95', gyeonggi: '126.35,38.35,127.90,36.85', busan: '128.75,35.42,129.35,34.85', daegu: '128.30,36.36,129.00,35.55', daejeon: '127.23,36.52,127.58,36.17', ulsan: '128.93,35.76,129.50,35.28' };
-const SIDO = { seoul: '11', incheon: '28', gyeonggi: '41', busan: '26', daegu: '27', daejeon: '30', ulsan: '31' };
+const SIDO = { seoul: '11', incheon: '28', gyeonggi: '41', busan: '26', daegu: '27', daejeon: '30', ulsan: '31', gangwon: '51', chungbuk: '43', chungnam: '44', jeonbuk: '52' };
 const pick = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const NOISE = /^(shop|amenity\/(restaurant|cafe|fast_food|bar|pub|bank|atm|pharmacy|convenience)|highway|office|craft)/;
 if (!fs.existsSync(RAW)) { console.error(`원본 경계가 없음: ${RAW}`); process.exit(2); }
@@ -25,12 +25,14 @@ const inPoly = (P, x, y) => P.some((p) => inRing(p[0], x, y) && !p.slice(1).some
 const D = JSON.parse(fs.readFileSync(RAW, 'utf8')).features.filter((f) => Object.values(SIDO).includes(f.properties.sido)).map((f) => ({ sgg: f.properties.sgg, name: f.properties.adm_nm.split(' ').pop(), P: f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates }));
 /** 경계까지의 거리(m) */
 const edge = (P, x, y) => { let m = Infinity; for (const p of P) for (const r of p) for (let i = 1; i < r.length; i++) { const ax = (r[i - 1][0] - x) * KX, ay = (r[i - 1][1] - y) * KY, bx = (r[i][0] - x) * KX, by = (r[i][1] - y) * KY, L = (bx - ax) ** 2 + (by - ay) ** 2, t = L ? Math.max(0, Math.min(1, -(ax * (bx - ax) + ay * (by - ay)) / L)) : 0; m = Math.min(m, Math.hypot(ax + t * (bx - ax), ay + t * (by - ay))); } return m; };
+/** BOX 에 없는 지역은 경계 자료에서 범위를 잰다 */
+const boxOf = (key) => { const p = D.filter((d) => d.sgg.startsWith(SIDO[key])).flatMap((d) => d.P.flatMap((q) => q[0])); const X = p.map((c) => c[0]), Y = p.map((c) => c[1]), m = (a, f) => a.reduce((s, v) => f(s, v)); return [m(X, Math.min) - 0.02, m(Y, Math.max) + 0.02, m(X, Math.max) + 0.02, m(Y, Math.min) - 0.02].map((v) => v.toFixed(2)).join(); };
 let last = 0;
 async function ask(q, key) {
   const f = path.join(KEEP, `${encodeURIComponent(q)}${key === 'seoul' ? '' : `@${SIDO[key]}`}.json`);
   if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, 'utf8'));
   const w = last + 1250 - Date.now(); if (w > 0) await new Promise((o) => setTimeout(o, w)); last = Date.now();
-  const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=6&countrycodes=kr&viewbox=${BOX[key]}&bounded=1&polygon_geojson=1&polygon_threshold=0.0001&accept-language=ko`, { headers: { 'User-Agent': 'chaeumjido-factcheck/1.0 (one-off landmark check)' } });
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=6&countrycodes=kr&viewbox=${BOX[key] ?? boxOf(key)}&bounded=1&polygon_geojson=1&polygon_threshold=0.0001&accept-language=ko`, { headers: { 'User-Agent': 'chaeumjido-factcheck/1.0 (one-off landmark check)' } });
   if (!r.ok) throw new Error(`${q}: HTTP ${r.status}`);
   const j = await r.json(); fs.writeFileSync(f, JSON.stringify(j)); return j;
 }
