@@ -15,7 +15,8 @@ const { id, en = false, name, note, study, print, list } = Astro.props;
 const order = list.map((d) => d.ko);
 const zooms = note.zooms ?? [];
 const main = dongMapOf(id, order, en, { zooms: zooms.map((z) => z.of) });
-const parts = zooms.map((z) => ({ z, map: dongMapOf(id, order, en, { focus: z.of }) }));
+// 색으로 가른 섬 가운데 읍이 있으면(완도 노화읍, 신안 압해읍) 설명도 '읍·면'
+const parts = zooms.map((z) => { const map = dongMapOf(id, order, en, { focus: z.of }), toned = order.filter((_, i) => map.cells[i].tone); return { z, map, tone: !toned.length ? '' : toned.some((k) => k.endsWith('읍')) ? (en ? ' Islands in the same color belong to the same town or township.' : ' 같은 색으로 칠한 섬은 같은 읍·면이에요.') : (en ? ' Islands in the same color belong to the same township.' : ' 같은 색으로 칠한 섬은 같은 면이에요.') }; });
 ---
 <div class="dm-row" style={`--dmap-max:${main.maxW}px`}>
   <div class="dm-map">
@@ -23,9 +24,9 @@ const parts = zooms.map((z) => ({ z, map: dongMapOf(id, order, en, { focus: z.of
     <p class="meta">{en
       ? `Where only a number is shown, look up the same number in the list below.${zooms.length ? ' The area inside the dashed box is shown larger underneath.' : ''}`
       : `번호만 보이는 칸은 아래 목록에서 같은 번호를 찾으면 이름이 나와요.${zooms.length ? ' 점선 네모 안은 바로 밑의 확대 지도에 있어요.' : ''}`}</p>
-    {parts.map(({ z, map }) => <>
+    {parts.map(({ z, map, tone }) => <>
       <DongMap map={map} label={en ? `Larger map of ${z.en}` : `${z.ko} 확대 지도`} kmText={en ? ' km' : 'km'} />
-      <p class="meta">{en ? `Larger map: ${z.en}.` : `확대 지도: ${z.ko}.`}{map.cells.some((c) => c.tone) && (en ? ' Islands in the same color belong to the same township.' : ' 같은 색으로 칠한 섬은 같은 면이에요.')}</p>
+      <p class="meta">{en ? `Larger map: ${z.en}.` : `확대 지도: ${z.ko}.`}{tone}</p>
     </>)}
   </div>
   <div class="dm-text">
