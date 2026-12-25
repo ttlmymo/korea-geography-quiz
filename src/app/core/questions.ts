@@ -117,6 +117,23 @@ export function typeQuestions(reg: Registry, region: string, rng: Rng): Question
   return allQuestions(reg, region, rng).map((q) => ({ ...q, mode: 'type' as const }));
 }
 
+/** 전국 시·군·구 쓰기 연습(2026-12-26)의 지역: 시·군·구가 있는 지역(과 없는 지역 세종·제주는 뺀다 — core/next.ts unitMain 과 같은 판정) */
+export const nationKeys = (reg: Registry) => reg.regions.filter((r) => !(r.layer === 'emd' && !r.unit)).map((r) => r.key);
+/** 전국 시·군·구 쓰기 연습에서 무작위로 낼 곳 수 */
+export const NATION_RAND = 20;
+/**
+ * 전국 시·군·구 쓰기 연습(2026-12-26 사용자 선택 '전체 + 무작위 둘 다').
+ * all = 모든 곳: 지역 차례를 섞고 지역 안은 전체 연습 차례(한 지역을 다 쓰고 다음 지역 — 문제마다 지도가 바뀌지 않게).
+ * rand = 모든 곳 중 NATION_RAND 곳: 뽑은 곳을 지역끼리 모은다(같은 까닭)
+ */
+export function nationTypeQuestions(reg: Registry, set: 'all' | 'rand', rng: Rng): Question[] {
+  const keys = shuffle(nationKeys(reg), rng);
+  if (set === 'all') return keys.flatMap((k) => typeQuestions(reg, k, rng));
+  const pool = keys.flatMap((k) => reg.region(k)!.items.map((it) => it.id));
+  const picked = new Set(shuffle(pool, rng).slice(0, NATION_RAND));
+  return keys.flatMap((k) => shuffle(reg.region(k)!.items.map((it) => it.id).filter((id) => picked.has(id)), rng)).map((id) => ({ mode: 'type' as const, id }));
+}
+
 /** 복습: 고른 곳을 찾기로. 상자 1~2 는 과 범위, 3 이상은 넓은 화면 */
 export function reviewQuestions(ids: string[], boxOf: (id: string) => number): Question[] {
   return ids.map((id) => ({ mode: 'find', id, scope: boxOf(id) >= 3 ? 'wide' : 'lesson' }));

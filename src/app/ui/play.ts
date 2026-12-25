@@ -120,6 +120,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
   let kbd = false;
   let scope: string[] = [];
   let fitBox: Box | null = null;          // 지금 문제의 기본 보기(과·화면 범위)
+  let natArea: string | null = null;      // 전국 시·군·구 쓰기 판에서 지금 지역(바뀌면 이름 알림)
   let screenKey: string | null = null;   // 지역 전체를 묻는 판에서 지금 보이는 화면
   let curIsles: string[] = [];           // 지금 문제의 섬 상자 곳(동 단원의 섬)
   let ended: PlayEnd | null = null;
@@ -176,6 +177,8 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
   function boardTitle(d: Deck): string {
     const r = d.region ? ctx.reg.region(d.region) : null;
     const l = r && d.lesson !== null ? ctx.reg.lesson(r.key, d.lesson) : null;
+    // 전국 시·군·구 쓰기 연습(지역 없는 쓰기 판, 2026-12-26): '전국 시·군·구 쓰기 연습'
+    if (d.kind === 'type' && !r) return `${L.typeNatName} ${L.kind.type}`;
     return l ? `${L.region(r!)} ${L.lessonNo(l.no)} · ${L.lesson(l)}` : `${r ? `${L.region(r)} ` : ''}${L.kind[d.kind] ?? ''}`;
   }
 
@@ -473,6 +476,9 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     curPad = placeMap();
     map.setHome(fitBox, curPad, map.isZoomed());
     if (newScreen && scr) toast(L.screenName(L.region(place.region), scr));
+    // 전국 시·군·구 쓰기 판: 다른 지역으로 넘어가면 지역 이름을 알린다(화면 알림이 없을 때)
+    else if (d.kind === 'type' && !d.region && natArea !== place.region.key) toast(L.region(place.region));
+    if (d.kind === 'type' && !d.region) natArea = place.region.key;
     perf('question', performance.now() - t0, place.region.key);
     if (q.mode === 'meet') {
       map.setQuestion(q.id, { breathe: d.pos < 2 });

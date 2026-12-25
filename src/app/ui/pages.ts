@@ -10,6 +10,7 @@ import { progress } from '../core/deck.ts';
 import { cellStates, tally, tomorrowCount, unfilled } from '../core/tally.ts';
 import { boxOf } from '../map/project.ts';
 import { L, placeName } from '../text/ui.ts';
+import { NATION_RAND, nationKeys } from '../core/questions.ts';
 import type { Route } from '../router.ts';
 import { toHash } from '../router.ts';
 import type { Registry, UnitRef } from '../registry.ts';
@@ -1063,6 +1064,8 @@ function typeUnits(ctx: Ctx, area: string): TypePick['unit'][] {
     ...(!unitMain(reg, area) ? ['sgg' as const] : []),
     ...(guOf(reg, area) ? ['gu' as const] : []),
     ...(reg.emdUnits(area).length ? ['emd' as const] : []),
+    // 전국(시·도 단원 korea)은 시·도 다음에 전국 시·군·구 전체 · 무작위(2026-12-26)
+    ...(area === 'korea' && nationKeys(reg).length ? ['all' as const, 'rand' as const] : []),
   ];
 }
 /** 고른 것을 지금 데이터에 맞춘다: 없는 지역·단위·단원이면 앞의 것으로. 처음엔 홈에서 고른 지역 → 마지막으로 공부한 지역 → 첫 지역 */
@@ -1095,10 +1098,14 @@ export function typeSetPage(ctx: Ctx): Page {
   const us = reg.emdUnits(p.region);
   const guR = guOf(reg, p.region);
   const word = L.unitWord(us.map((u) => u.index.ko), r.key, '구');
+  // 전국 시·군·구 수(전체 판의 문제 수 — nationTypeQuestions 와 같은 셈)
+  const natN = r.key === 'korea' ? nationKeys(reg).reduce((s, k) => s + typeCount(reg.region(k)!), 0) : 0;
   const label: Record<TypePick['unit'], string> = {
     sgg: L.typeSgg(L.count(r)),
     gu: L.typeGu(guR ? guR.items.length : 0),
     emd: L.typeDong(us.reduce((s, u) => s + u.index.n, 0)),
+    all: L.typeNatAll(natN),
+    rand: L.typeNatRand(Math.min(NATION_RAND, natN)),
   };
   const rnd = (arg: string) => `<button class="btn2 ty-rnd" type="button" data-act="typeRnd" data-arg="${arg}" aria-label="${esc(L.typeRndAria)}"><span aria-hidden="true">⤨</span> ${esc(L.typeRnd)}</button>`;
   const areaOpts = typeAreas(ctx).map((k) => { const x = reg.region(k)!; return `<option value="${k}"${k === p.region ? ' selected' : ''}>${rk(x)} · ${esc(areaCount(reg, x))}</option>`; }).join('');
@@ -1110,8 +1117,9 @@ export function typeSetPage(ctx: Ctx): Page {
     ? `<section class="ty-sec"><h2 class="ty-h"><label for="ty-unit">${esc(L.typeWhich(word.one))}</label></h2>
       <div class="ty-row"><select id="ty-unit" class="ty-sel" data-ty="emd">${ul.map((u) => `<option value="${esc(u.key)}"${u.key === p.emd ? ' selected' : ''}>${esc(L.typeUnitOpt(L.pickName(u), u.index.n))}</option>`).join('')}</select>${rnd('emd')}</div></section>`
     : '';
-  const key = p.unit === 'sgg' ? r.key : p.unit === 'gu' ? guR!.key : unitR?.key ?? r.key;
-  const n = p.unit === 'sgg' ? typeCount(r) : p.unit === 'gu' ? typeCount(guR!) : unitR?.index.n ?? 0;
+  const key = p.unit === 'gu' ? guR!.key : p.unit === 'emd' ? unitR?.key ?? r.key : r.key;
+  const n = p.unit === 'sgg' ? typeCount(r) : p.unit === 'gu' ? typeCount(guR!) : p.unit === 'all' ? natN : p.unit === 'rand' ? Math.min(NATION_RAND, natN) : unitR?.index.n ?? 0;
+  const set = p.unit === 'all' || p.unit === 'rand' ? p.unit : undefined;
   const what = p.unit === 'emd' && unitR ? `${L.region(r)} ${L.pickName(unitR)}` : `${L.region(r)} · ${label[p.unit]}`;
   return {
     title: L.kind.type,
@@ -1125,7 +1133,7 @@ export function typeSetPage(ctx: Ctx): Page {
         <div class="ty-seg" role="group" aria-labelledby="ty-lv">${units.map((u) => `<button class="ty-opt" type="button" data-act="typeUnit" data-arg="${u}" aria-pressed="${u === p.unit}">${esc(label[u])}</button>`).join('')}</div></section>
       ${unitSel}
       <div class="ty-go"><p class="ty-what">${esc(what)}</p>
-        <a class="btn h-go" href="${link({ name: 'type', region: key })}">${esc(L.typeStart(n))} <span aria-hidden="true">→</span></a>
+        <a class="btn h-go" href="${link({ name: 'type', region: key, ...(set ? { set } : {}) })}">${esc(L.typeStart(n))} <span aria-hidden="true">→</span></a>
         <p class="h-note">${esc(L.typeSetNote)}</p></div>
     </div></div>`,
   };

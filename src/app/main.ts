@@ -7,7 +7,7 @@ import { better, browserKV, checkBests, checkBestUnits, checkDaily, checkDeck, c
 import { createDeck, isDone, type Deck } from './core/deck.ts';
 import { dayOf, get } from './core/mastery.ts';
 import { dailyFor, todayReview, unitMain } from './core/next.ts';
-import { allQuestions, lessonQuestions, quickQuestions, reviewQuestions, typeQuestions } from './core/questions.ts';
+import { allQuestions, lessonQuestions, nationTypeQuestions, quickQuestions, reviewQuestions, typeQuestions } from './core/questions.ts';
 import { rngFrom } from './core/rng.ts';
 import { usableDeck } from './core/session.ts';
 import { gaArgs, lessonCompleteParams, onMissingUnit, registerUnits, studyKeys, unitsToLoad } from './core/units.ts';
@@ -175,13 +175,15 @@ async function boot() {
     track('game_start', { mode: 'check', ...gaArgs(reg, region) });
   }
   /** 쓰기 연습(2026-12-22): 전체 연습과 같은 차례로 모든 곳의 이름을 쓴다. 판은 저장하지 않는다(ctx.typeDeck) */
-  function newType(region: string) {
+  function newType(region: string, set: 'all' | 'rand' | null = null) {
     const s = seed();
-    ctx.typeDeck = createDeck('type', typeQuestions(reg, region, rngFrom(s)), { region, seed: s });
-    ctx.typePick = typePickFrom(ctx, region);
-    setLast(region);
+    // 전국 시·군·구 판(2026-12-26)은 지역이 여럿이라 판의 지역이 없다(오늘 복습처럼 null). 마지막 지역(홈 탭)도 바꾸지 않는다
+    ctx.typeDeck = set ? createDeck('type', nationTypeQuestions(reg, set, rngFrom(s)), { seed: s }) : createDeck('type', typeQuestions(reg, region, rngFrom(s)), { region, seed: s });
+    ctx.typeSet = set;
+    ctx.typePick = set ? { region: 'korea', unit: set, emd: null } : typePickFrom(ctx, region);
+    if (!set) setLast(region);
     ctx.save();
-    track('game_start', { mode: 'type', ...gaArgs(reg, region) });
+    track('game_start', { mode: 'type', ...(set ? { region: 'korea', unit: `nation_${set}` } : gaArgs(reg, region)) });
   }
   function newReview(): boolean {
     const today = ctx.today();
@@ -243,11 +245,13 @@ async function boot() {
       ctx.typeDeck = null;
       ctx.save();
       const first = d.log.filter((x) => x.retry === 0);
-      track('game_complete', { mode: 'type', ...gaArgs(reg, d.region!), score: e.finished.firstTry, total: first.length });
+      const set = d.region ? null : ctx.typeSet ?? 'all';
+      track('game_complete', { mode: 'type', ...(set ? { region: 'korea', unit: `nation_${set}` } : gaArgs(reg, d.region!)), score: e.finished.firstTry, total: first.length });
       // 마치면 쓰기 연습 고르기로(2026-12-25) — 같은 곳을 다시 하거나 다른 곳을 고른다
-      ctx.typePick = typePickFrom(ctx, d.region!);
+      ctx.typePick = set ? { region: 'korea', unit: set, emd: null } : typePickFrom(ctx, d.region!);
+      ctx.typeSet = null;
       ctx.go({ name: 'typeSet' }, { replace: true });
-      toast(L.typeEnd(L.region(reg.region(d.region!)!), e.finished.firstTry, first.length));
+      toast(L.typeEnd(set ? L.typeNatName : L.region(reg.region(d.region!)!), e.finished.firstTry, first.length));
     } else if (d.kind === 'review') {
       ctx.otherDeck = null;
       ctx.save();
@@ -421,7 +425,9 @@ async function boot() {
       }
       case 'type': {
         const d = ctx.typeDeck;
-        if (!(st.s === 'play' && d && !isDone(d) && d.region === route.region)) newType(route.region);
+        // 전국 시·군·구 판(route.set)은 판의 지역이 null 이고 ctx.typeSet 으로 가린다
+        const set = route.set ?? null;
+        if (!(st.s === 'play' && d && !isDone(d) && d.region === (set ? null : route.region) && (ctx.typeSet ?? null) === set)) newType(route.region, set);
         if (st.s !== 'play') history.replaceState(keepRoot({ s: 'play' }), '', location.href);
         lastKey = keyOf(route, { s: 'play' });
         return play('type');

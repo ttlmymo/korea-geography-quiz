@@ -14,7 +14,7 @@ export type Route =
   | { name: 'place'; region: string; slug: string }   // 바깥·공유 링크: 그곳이 든 과의 시작 카드
   | { name: 'mix'; region: string }
   | { name: 'check'; region: string }
-  | { name: 'type'; region: string }                 // 쓰기 연습(2026-12-22)
+  | { name: 'type'; region: string; set?: 'all' | 'rand' } // 쓰기 연습(2026-12-22). set = 전국 시·군·구(korea 만 — #/kr/korea/type/all · /rand, 2026-12-26)
   | { name: 'typeSet' }                              // 쓰기 연습 고르기(#/type, 2026-12-25 — 지역·단위를 여기서 고른다)
   | { name: 'explore'; region: string; slug: string | null }
   | { name: 'review' }
@@ -88,6 +88,7 @@ function match(parts: string[], k: Known): Route | null {
   if (b === 'mix' && parts.length === 3) return { name: 'mix', region };
   if (b === 'check' && parts.length === 3) return { name: 'check', region };
   if (b === 'type' && parts.length === 3) return { name: 'type', region };
+  if (b === 'type' && region === 'korea' && parts.length === 4 && (c === 'all' || c === 'rand')) return { name: 'type', region, set: c };
   if (b === 'explore' && parts.length <= 4) {
     if (c === undefined) return { name: 'explore', region, slug: null };
     return k.slug(region, c) ? { name: 'explore', region, slug: c } : null;
@@ -135,7 +136,7 @@ export function toHash(r: Route): string {
     case 'place': return `#/kr/${at(r.region)}${layerOf(r.region)}/@${r.slug}`;
     case 'mix': return `#/kr/${at(r.region)}/mix`;
     case 'check': return `#/kr/${at(r.region)}/check`;
-    case 'type': return `#/kr/${at(r.region)}/type`;
+    case 'type': return `#/kr/${at(r.region)}/type${r.set ? `/${r.set}` : ''}`;
     case 'explore': return `#/kr/${at(r.region)}/explore${r.slug ? `/${r.slug}` : ''}`;
     case 'review': return '#/review';
     case 'typeSet': return '#/type';

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { chosung, judgeTyped, letterCount, normName, typeHint } from '../../src/app/core/typing.ts';
 import { createDeck, current, type Answer } from '../../src/app/core/deck.ts';
 import { get, type Mastery } from '../../src/app/core/mastery.ts';
-import { typeQuestions } from '../../src/app/core/questions.ts';
+import { NATION_RAND, nationKeys, nationTypeQuestions, typeQuestions } from '../../src/app/core/questions.ts';
 import { rngFrom } from '../../src/app/core/rng.ts';
 import { step, type Step } from '../../src/app/core/session.ts';
 import { UI_EN, UI_KO, enNameOf } from '../../src/app/text/ui.ts';
@@ -114,3 +114,20 @@ test('쓰기 문구: 한·영 모두 있고 받침에 맞는 조사', () => {
   }
 });
 
+test('전국 시·군·구 쓰기(2026-12-26): 전체는 모든 곳 한 번씩 지역끼리 이어서, 무작위는 20곳을 지역끼리 모아', () => {
+  const keys = nationKeys(reg);
+  assert.ok(keys.length > 1 && !keys.includes('korea'));
+  const area = (id: string) => reg.place(id)!.region.key;
+  const runs = (ids: string[]) => ids.filter((id, i) => i === 0 || area(id) !== area(ids[i - 1])).length;
+  const all = nationTypeQuestions(reg, 'all', rngFrom(7));
+  const expect = keys.flatMap((k) => typeQuestions(reg, k, rngFrom(1)).map((q) => q.id));
+  assert.equal(all.length, expect.length);
+  assert.deepEqual([...all.map((q) => q.id)].sort(), [...expect].sort());
+  assert.ok(all.every((q) => q.mode === 'type'));
+  assert.equal(runs(all.map((q) => q.id)), new Set(all.map((q) => area(q.id))).size, '한 지역은 한 번에 이어서');
+  const rand = nationTypeQuestions(reg, 'rand', rngFrom(9));
+  assert.equal(rand.length, Math.min(NATION_RAND, expect.length));
+  assert.equal(new Set(rand.map((q) => q.id)).size, rand.length);
+  assert.equal(runs(rand.map((q) => q.id)), new Set(rand.map((q) => area(q.id))).size, '뽑은 곳도 지역끼리');
+  assert.notDeepEqual(nationTypeQuestions(reg, 'rand', rngFrom(10)).map((q) => q.id), rand.map((q) => q.id));
+});

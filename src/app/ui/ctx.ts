@@ -26,7 +26,9 @@ export interface Ctx {
   /** 쓰기 연습 판(2026-12-22 — 시험처럼 저장하지 않는다: 저장 키의 모양을 바꾸지 않으려고) */
   typeDeck: Deck | null;
   /** 쓰기 연습 고르기 화면에서 고른 것(메모리에만, 2026-12-25): 지역 · 단위(시·군·구 sgg / 동 emd / 일반구 gu) · 동이면 단원 키 */
-  typePick?: { region: string; unit: 'sgg' | 'emd' | 'gu'; emd: string | null };
+  typePick?: { region: string; unit: 'sgg' | 'emd' | 'gu' | 'all' | 'rand'; emd: string | null };
+  /** 지금 쓰기 연습 판이 전국 시·군·구 판이면 그 종류(전체 all · 무작위 rand, 2026-12-26). 그 판은 지역이 여럿이라 typeDeck.region 이 null */
+  typeSet?: 'all' | 'rand' | null;
   daily: Daily | null;
   /** 오늘 푼 동 수(동 복습을 따로 셀 때, 계획서 N32 — kgq_dailyemd_v1) */
   dailyEmd: Daily | null;
