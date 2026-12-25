@@ -5,7 +5,7 @@
 // 옵션(번호 표시·답 쓰는 칸·정답표)은 JS 가 있을 때만 단추가 보이고, 없으면 모두 켠 채로 보인다. 번호를 끄면 답 쓰는 칸·정답표도 숨는다(번호가 없으면 짝이 없다).
 // 번호 글자 크기는 칸 안쪽 반지름에서 잰다(lib/print-core.ts numberPt) — 지도 SVG 의 폭을 mm 로 고정해 종이에서 1단위 = mm 가 되게 한다
 import type { PrintMap } from '../lib/print-core';
-import { PT_MM, HALO_MM, NUM_MIN_PT } from '../lib/print-core';
+import { PT_MM, HALO_MM, NUM_MIN_PT, NUM_PT } from '../lib/print-core';
 import { PRINT_TEXT, BLANKS_INLINE_MAX, boundarySourceRepo } from '../lib/print';
 
 interface Props {
@@ -55,6 +55,7 @@ const lineRows = Math.max(1, Math.ceil(map.cells.length / 2));
         <path d={allD} class="rim" />
         {map.cells.map((c) => <path d={c.d} class="cell" />)}
         {map.cells.map((c) => <text class="pn" x={c.lx} y={c.ly} dy="0.35em" text-anchor="middle" style={`font-size:${fs(c.pt)}px;stroke-width:${halo}px`}>{c.no}</text>)}
+        {map.insets.map((b) => b.cap && <text class="icap" x={b.x + b.w / 2} y={b.cap.y} dy="0.35em" text-anchor="middle" style={`font-size:${fs(NUM_PT)}px`}>{en ? b.cap.en : b.cap.ko}</text>)}
       </svg>
     </div>
     <p class="note">{lesson ? T.ctxLesson : T.ctx}{map.insets.length > 0 && ` ${T.insetNote}`}{tight && ` ${T.tightNote}`}</p>
@@ -128,6 +129,7 @@ const lineRows = Math.max(1, Math.ceil(map.cells.length / 2));
   .cell { fill: #fff; stroke: #000; stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .cell.ctx { fill: #EEF0EE; stroke: #9AA19D; }
   .inset { fill: #fff; stroke: #000; stroke-width: 1px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+  .icap { font-family: var(--font-ui); font-weight: 500; fill: #000; }
   .pn { font-family: var(--font-ui); font-weight: 600; fill: #000; stroke: #fff; paint-order: stroke; stroke-linejoin: round; }
 
   .ans { margin: 0; padding: 0; list-style: none; columns: 3 11em; column-gap: var(--sp-6); font-size: var(--fs-16); line-height: 1.9; }

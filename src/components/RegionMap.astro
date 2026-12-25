@@ -155,7 +155,7 @@ for (const n of names) if (!n.force && n.min > 0) n.min = Math.max(n.min, floor)
 const capMin = Math.max(0, ...(far?.boxes ?? []).map((b) => Math.ceil(((labelBox(en ? b.en : b.ko, LABEL_PX).w - 4) * vb[2]) / b.w)));
 const caps = (far?.boxes ?? []).map((b) => {
   const text = en ? b.en : b.ko;
-  return { text, min: capMin, x: `${(((b.x + b.w / 2 - vb[0]) / vb[2]) * 100).toFixed(2)}%`, y: `${(((b.capY - vb[1]) / vb[3]) * 100).toFixed(2)}%` };
+  return { text, min: capMin, x: `${(((b.x + b.w / 2 - vb[0]) / vb[2]) * 100).toFixed(2)}%`, y: `${((((b.capY ?? b.y) - vb[1]) / vb[3]) * 100).toFixed(2)}%` };
 });
 const allD = svg.items.map((it) => it.d).join('');
 const hlD = svg.items.filter((it) => highlight.includes(it.id)).map((it) => it.d).join('');

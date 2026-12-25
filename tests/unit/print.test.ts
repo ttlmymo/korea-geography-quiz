@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildPrintMap, clipToData, koreaSvg, mmPerUnit, numberPt, MAP_H_MM, MAP_W_MM, NUM_MIN_PT, NUM_PT, type SidoTopo } from '../../src/lib/print-core.ts';
+import { buildPrintMap, clipToData, farMakerOf, koreaSvg, mmPerUnit, numberPt, MAP_H_MM, MAP_W_MM, NUM_MIN_PT, NUM_PT, type SidoTopo } from '../../src/lib/print-core.ts';
+import { farPolys } from '../../src/lib/far-isles.ts';
 
 const root = path.join(import.meta.dirname, '../..');
 const read = (rel: string) => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
@@ -12,6 +13,8 @@ const consts = fs.readFileSync(path.join(root, 'src/consts.ts'), 'utf8');
 const VER = (consts.match(/DATA_VER\s*=\s*'([^']+)'/) ?? [])[1];
 const units: { regions: { key: string; items: { id: string; ko: string }[] }[] } = read(`public/data/geo/${VER}/units.json`);
 const sidoRows: { code: string; key: string; ko: string; en: string; full: string; hub: unknown }[] = read('src/data/sido.json').sidos;
+/** 먼 섬 상자(경북만 있음) — 쪽(lib/print.ts)이 넘기는 것과 같게 */
+const farOf = (k: string) => farMakerOf(k, (F) => farPolys(k, F, (file) => read(`public/data/geo/${VER}/${file}`)));
 
 test('인쇄 크기: 폭·높이 중 먼저 차는 쪽에 맞춘다', () => {
   assert.equal(mmPerUnit(1000, 100), MAP_W_MM / 1000);       // 납작한 지도는 폭에 맞춤
@@ -68,7 +71,7 @@ test('지역 16곳 모두: 칸 수 = 이름 수, 번호 1..N 이 겹치지 않�
     const svg = read(`src/data/svg/${k}.json`);
     const r = units.regions.find((x) => x.key === k);
     assert.ok(r, `${k}: 판에 지역이 없음`);
-    const m = buildPrintMap(k, svg, svg.items, r!.items.map((it) => ({ id: it.id, ko: it.ko, en: it.id })), svg.out, svg.water);
+    const m = buildPrintMap(k, svg, svg.items, r!.items.map((it) => ({ id: it.id, ko: it.ko, en: it.id })), svg.out, svg.water, { far: farOf(k) });
     assert.equal(m.cells.length, r!.items.length, k);
     assert.deepEqual(m.cells.map((c) => c.no), r!.items.map((_, i) => i + 1), `${k}: 번호가 1..N 이 아님`);
     assert.equal(new Set(m.cells.map((c) => c.id)).size, m.cells.length, k);
@@ -80,7 +83,7 @@ test('지역 지도: 번호가 안 드는 칸은 없다(있으면 쪽에 안내 
   for (const k of svgKeys) {
     const svg = read(`src/data/svg/${k}.json`);
     const r = units.regions.find((x) => x.key === k)!;
-    const m = buildPrintMap(k, svg, svg.items, r.items.map((it) => ({ id: it.id, ko: it.ko, en: it.id })), svg.out, svg.water);
+    const m = buildPrintMap(k, svg, svg.items, r.items.map((it) => ({ id: it.id, ko: it.ko, en: it.id })), svg.out, svg.water, { far: farOf(k) });
     assert.deepEqual(m.tight, [], `${k}: 번호가 안 드는 칸 ${m.tight.join(', ')}`);
   }
 });
@@ -89,7 +92,7 @@ test('지역 지도: 번호 둘이 서로 겹치지 않는다(글자 상자 기�
   for (const k of svgKeys) {
     const svg = read(`src/data/svg/${k}.json`);
     const r = units.regions.find((x) => x.key === k)!;
-    const m = buildPrintMap(k, svg, svg.items, r.items.map((it) => ({ id: it.id, ko: it.ko, en: it.id })), svg.out, svg.water);
+    const m = buildPrintMap(k, svg, svg.items, r.items.map((it) => ({ id: it.id, ko: it.ko, en: it.id })), svg.out, svg.water, { far: farOf(k) });
     // 종이 mm 에서 글자 상자(폭 0.58·크기·자릿수, 높이 0.72·크기)가 서로 겹치는지
     const box = m.cells.map((c) => {
       const fs = c.pt! * (25.4 / 72);
@@ -136,23 +139,39 @@ test('전국 시·도 지도: 먼 섬 조각을 줄여도 경로 크기가 한 �
   assert.ok(bytes < 150_000, `경로 ${bytes} 글자 — 한 쪽에 너무 큼`);
 });
 
-test('먼 섬(경북 울릉군)은 점선 상자로 옮겨 그리고, 다른 지역에는 상자가 없다', () => {
+test('먼 섬(경북 울릉군)은 울릉도·독도 점선 상자로 옮겨 그리고, 다른 지역에는 상자가 없다', () => {
   for (const k of svgKeys) {
     const svg = read(`src/data/svg/${k}.json`);
     const r = units.regions.find((x) => x.key === k)!;
-    const m = buildPrintMap(k, svg, svg.items, r.items.map((it) => ({ id: it.id, ko: it.ko, en: it.id })), svg.out, svg.water);
-    assert.equal(m.insets.length, k === 'gyeongbuk' ? 1 : 0, k);
+    const nm = r.items.map((it) => ({ id: it.id, ko: it.ko, en: it.id }));
+    const m = buildPrintMap(k, svg, svg.items, nm, svg.out, svg.water, { far: farOf(k) });
+    assert.equal(m.insets.length, k === 'gyeongbuk' ? 2 : 0, k);
     const moved = m.cells.filter((c) => c.inset);
-    assert.equal(moved.length, m.insets.length, k);
-    for (const c of moved) {
-      const b = m.insets[0];
-      assert.ok(c.lx > b.x && c.lx < b.x + b.w && c.ly > b.y && c.ly < b.y + b.h, `${c.ko}: 번호 점이 상자 밖`);
-      // 옮긴 그림 전체가 상자 안
-      for (const [, x, y] of c.d.matchAll(/(-?\d+) (-?\d+)/g).map((m2) => [0, +m2[1], +m2[2]])) assert.ok(x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h, `${c.ko}: 그림이 상자 밖`);
-      // 상자가 지도 칸의 점과 겹치지 않는다
-      const own = svg.items.filter((it: { id: string }) => it.id !== c.id).flatMap((it: { d: string }) => [...it.d.matchAll(/(-?\d+) (-?\d+)/g)].map((q) => [+q[1], +q[2]]));
-      assert.ok(!own.some(([x, y]: number[]) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h), `${k}: 상자가 다른 칸을 덮음`);
+    assert.deepEqual(moved.map((c) => c.ko), k === 'gyeongbuk' ? ['울릉군'] : [], k);
+    if (!moved.length) continue;
+    // 상자를 넘기지 않으면 섬이 조용히 사라지지 않고 멈춘다
+    assert.throws(() => buildPrintMap(k, svg, svg.items, nm, svg.out, svg.water), /먼 섬 상자가 없음/);
+    const c = moved[0], [ulleung, dokdo] = m.insets;
+    const inBox = (b: { x: number; y: number; w: number; h: number }, x: number, y: number) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+    assert.ok(inBox(ulleung, c.lx, c.ly), '번호 점이 울릉도 상자 밖');
+    // 답(울릉군)이 드러나지 않게 이름은 번호 없는 독도 상자에만
+    assert.equal(ulleung.cap, undefined);
+    assert.equal(dokdo.cap?.ko, '독도');
+    assert.equal(dokdo.cap?.en, 'Dokdo');
+    // 섬 조각은 저마다 상자 하나 안에 온전히 들고, 독도는 동도·서도 두 조각
+    const parts = c.d.split('M').filter(Boolean).map((p) => [...p.matchAll(/(-?\d+) (-?\d+)/g)].map((q) => [+q[1], +q[2]]));
+    const within = (b: typeof ulleung) => parts.filter((p) => p.every(([x, y]) => inBox(b, x, y))).length;
+    assert.ok(within(ulleung) >= 1, '울릉도 상자가 빔');
+    assert.equal(within(dokdo), 2, '독도는 두 섬');
+    assert.equal(within(ulleung) + within(dokdo), parts.length, '상자 밖으로 나간 조각');
+    // 상자는 보이는 범위 안에 있고, 서로·육지 칸과 겹치지 않는다
+    const [vx, vy, vw, vh] = m.vb;
+    const own = m.cells.filter((x) => !x.inset).flatMap((x) => [...x.d.matchAll(/(-?\d+) (-?\d+)/g)].map((q) => [+q[1], +q[2]]));
+    for (const b of m.insets) {
+      assert.ok(b.x >= vx && b.x + b.w <= vx + vw && b.y >= vy && b.y + b.h <= vy + vh, '상자가 지도 밖');
+      assert.ok(!own.some(([x, y]) => inBox(b, x, y)), '상자가 육지 칸을 덮음');
     }
+    assert.ok(ulleung.y + ulleung.h < dokdo.y, '두 상자가 겹침');
   }
 });
 
@@ -165,7 +184,7 @@ test('과 백지도(11-21): 모든 지역의 모든 과 — 그 과 곳만 번�
     const r = units.regions.find((x) => x.key === k)!;
     for (const l of lessonsOf(k)) {
       n++;
-      const m = buildPrintMap(`${k}/${l.no}`, svg, svg.items, r.items.map((it) => ({ id: it.id, ko: it.ko, en: it.id })), svg.out, svg.water, { focus: l.items, maxH: 150 });
+      const m = buildPrintMap(`${k}/${l.no}`, svg, svg.items, r.items.map((it) => ({ id: it.id, ko: it.ko, en: it.id })), svg.out, svg.water, { far: farOf(k), focus: l.items, maxH: 150 });
       assert.deepEqual(m.cells.map((c) => c.id).sort(), [...l.items].sort(), `${k} ${l.no}과`);
       assert.ok(m.ctx.every((c) => !l.items.includes(c.id)), `${k} ${l.no}과: 맥락 칸에 과 곳이 섞임`);
       assert.ok(m.w * m.mm <= 180 + 1e-6 && m.h * m.mm <= 150 + 1e-6, `${k} ${l.no}과: 종이 크기 넘음`);

@@ -5,8 +5,7 @@ import { DATA_VER } from '../consts';
 import type { EmdUnitFile, Region, UnitsFile, NeighborsFile } from '../app/types';
 import { SIDOS, sidoOf } from '../app/sidos';
 import { slugMapOf, enOfSlug, listEn, type Named } from './regions';
-import { feature } from 'topojson-client';
-import { FAR_ISLES, FAR_WIDEN, farBoxes, type FarBox, type FarIsle, type Ring } from './far-isles';
+import { FAR_ISLES, FAR_WIDEN, farBoxes, farPolys, type FarBox, type FarIsle } from './far-isles';
 
 const read = (...p: string[]) => JSON.parse(fs.readFileSync(path.join(process.cwd(), ...p), 'utf8'));
 
@@ -26,14 +25,9 @@ export function svgOf(region: string): SvgData {
 export function farOf(key: string, right: number, top: number): { widen: number; boxes: FarBox[] } | null {
   const isles = FAR_ISLES[key];
   if (!isles) return null;
-  const polysOf = (F: FarIsle): Ring[] => {
-    const topo = F.src === 'sgg' ? read('public/data/geo', DATA_VER, `${key}-sgg.topo.json`) : read('public/data/geo', DATA_VER, 'emd', `${F.id.split(':').pop()}.topo.json`);
-    const fc = feature(topo, topo.objects[F.src]) as unknown as { features: { properties: { sggId?: string }; geometry: { type: string; coordinates: unknown } }[] };
-    return fc.features.filter((f) => F.src === 'emd' || f.properties.sggId === F.id)
-      .flatMap((f) => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates as Ring[]] : (f.geometry.coordinates as Ring[][])).map((p) => p[0]));
-  };
-  return { widen: FAR_WIDEN, boxes: farBoxes(isles, right + FAR_WIDEN, top, polysOf) };
+  return { widen: FAR_WIDEN, boxes: farBoxes(isles, right + FAR_WIDEN, top, farPolysOf(key)) };
 }
+export const farPolysOf = (key: string) => (F: FarIsle) => farPolys(key, F, (file) => read('public/data/geo', DATA_VER, ...file.split('/')));
 
 export const region = (key: string): Region => UNITS.regions.find((r) => r.key === key)!;
 /** 동 단원 파일(판 폴더 emd/{코드}.json) — 과 없는 지역(세종, N4 · E12)의 소개 쪽 범위 말·과 수를 만들 때 */
