@@ -6,15 +6,15 @@ import path from 'node:path';
 import { NOTES_BY_REGION } from '../src/data/map-notes.ts';
 
 const RAW = '.cache/admdongkor-20261001/HangJeongDong_ver20261001.geojson', KEEP = '.cache/landmarks-osm-dong';
-/** 자리가 점이면 동 안쪽으로 이만큼(m) 들어와 있어야 하고, 도형이면 이 몫이 그 동에 들어야 한다 */
+/** 자리가 점이면 동 안쪽으로 이만큼(m) 들어와 있어야 하고(바닷가 가장자리면 다른 동에서 이만큼 떨어져 있으면 된다), 도형이면 이 몫이 그 동에 들어야 한다 */
 const MIN_M = 9, MIN_SHARE = 0.5;
 /** 'A,B'(두 동에 걸침)는 동마다 이만큼, 합쳐서 0.8 */
 const MIN_EACH = 0.25;
 /** 'A|B'(두 동의 경계, 산꼭대기 등)는 점이 두 동에서 모두 이만큼(m) 안 */
 const NEAR_M = 150;
 /** 지역마다 찾는 범위(서쪽,북쪽,동쪽,남쪽) */
-const BOX = { seoul: '126.75,37.71,127.20,37.42', incheon: '124.55,38.05,126.85,36.95', gyeonggi: '126.35,38.35,127.90,36.85' };
-const SIDO = { seoul: '11', incheon: '28', gyeonggi: '41' };
+const BOX = { seoul: '126.75,37.71,127.20,37.42', incheon: '124.55,38.05,126.85,36.95', gyeonggi: '126.35,38.35,127.90,36.85', busan: '128.75,35.42,129.35,34.85', daegu: '128.30,36.36,129.00,35.55', daejeon: '127.23,36.52,127.58,36.17', ulsan: '128.93,35.76,129.50,35.28' };
+const SIDO = { seoul: '11', incheon: '28', gyeonggi: '41', busan: '26', daegu: '27', daejeon: '30', ulsan: '31' };
 const pick = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const NOISE = /^(shop|amenity\/(restaurant|cafe|fast_food|bar|pub|bank|atm|pharmacy|convenience)|highway|office|craft)/;
 if (!fs.existsSync(RAW)) { console.error(`원본 경계가 없음: ${RAW}`); process.exit(2); }
@@ -37,12 +37,12 @@ async function ask(q, key) {
 let bad = 0, n = 0;
 for (const [key, notes] of Object.entries(NOTES_BY_REGION)) if (!pick.length || pick.includes(key)) for (const note of notes) for (const [q, dong] of note.marks) {
   n++;
-  const names = dong.split(/[,|]/), ds = names.map((k) => D.find((x) => note.id.endsWith(`:${x.sgg}`) && x.name === k)), d = ds[0];
+  const names = dong.split(/,(?!\d)|\|/), ds = names.map((k) => D.find((x) => note.id.endsWith(`:${x.sgg}`) && x.name === k)), d = ds[0];
   if (ds.some((x) => !x)) { bad++; console.log(`X ${note.id} ${q}: 원본 경계에 ${dong} 이 없음`); continue; }
   const got = (await ask(q, key)).filter((x) => !NOISE.test(`${x.category}/${x.type}`)).map((x) => {
     const g = x.geojson, poly = g?.type === 'Polygon' ? [g.coordinates] : g?.type === 'MultiPolygon' ? g.coordinates : null;
     if (!poly && dong.includes('|')) { const m = ds.map((e) => (inPoly(e.P, +x.lon, +x.lat) ? 0 : edge(e.P, +x.lon, +x.lat))); return { t: `${x.name} ${x.type}`, ok: m.every((v) => v <= NEAR_M), v: m.map((v) => `${Math.round(v)}m`).join('·') }; }
-    if (!poly) return { t: `${x.name} ${x.type}`, ok: inPoly(d.P, +x.lon, +x.lat) && edge(d.P, +x.lon, +x.lat) >= MIN_M, v: `${inPoly(d.P, +x.lon, +x.lat) ? '안쪽' : '바깥'} ${Math.round(edge(d.P, +x.lon, +x.lat))}m` };
+    if (!poly) return { t: `${x.name} ${x.type}`, ok: inPoly(d.P, +x.lon, +x.lat) && (edge(d.P, +x.lon, +x.lat) >= MIN_M || D.every((e) => e === d || edge(e.P, +x.lon, +x.lat) >= MIN_M)), v: `${inPoly(d.P, +x.lon, +x.lat) ? '안쪽' : '바깥'} ${Math.round(edge(d.P, +x.lon, +x.lat))}m` };
     const xs = poly.flatMap((p) => p[0].map((c) => c[0])), ys = poly.flatMap((p) => p[0].map((c) => c[1])), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     let all = 0; const hit = ds.map(() => 0);
     for (let i = 0; i < 40; i++) for (let j = 0; j < 40; j++) { const X = x0 + ((x1 - x0) * (i + 0.5)) / 40, Y = y0 + ((y1 - y0) * (j + 0.5)) / 40; if (inPoly(poly, X, Y)) { all++; ds.forEach((e, k) => { if (inPoly(e.P, X, Y)) hit[k]++; }); } }

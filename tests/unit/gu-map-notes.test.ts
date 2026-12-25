@@ -73,7 +73,7 @@ const sorted = (x: string[]) => [...x].sort();
 /** 사실 하나를 확인해 어긋난 까닭을 돌려준다(맞으면 null) */
 function wrong(id: string, fact: string): string | null {
   const g = guOf(id), [kind, ...rest] = fact.split(' '), last = rest.join(' ');
-  const L = (s: string) => s.split(',');
+  const L = (s: string) => s.split(/,(?!\d)/);   // '두류1,2동'은 이름 하나
   const has = (ns: string[]) => ns.filter((n) => !g.names.includes(n));
   const same = (a: string[], b: string[], what: string) => (JSON.stringify(sorted(a)) === JSON.stringify(sorted(b)) ? null : `${what}: 자료는 ${b.join('·') || '없음'}`);
   const byArea = [...g.names].sort((a, b) => g.area[b] - g.area[a]);
@@ -141,7 +141,7 @@ test('지도 글이 부른 동은 그 구에 있고, 명소의 동 이름이 한
   for (const n of MAP_NOTES) {
     const g = guOf(n.id), c = n.id.split(':').pop()!, ko = n.ko.join(' '), en = n.en.join(' ');
     const enOf = Object.fromEntries((J(`${GEO}emd/${c}.json`).items as { ko: string; en: string }[]).map((x) => [x.ko, x.en]));
-    for (const [what, ds] of n.marks) for (const d of ds.split(/[,|]/)) {
+    for (const [what, ds] of n.marks) for (const d of ds.split(/,(?!\d)|\|/)) {
       if (!g.names.includes(d)) { bad.push(`${g.ko}: ${what} 의 ${d} 이 없음`); continue; }
       if (!ko.includes(d)) bad.push(`${g.ko}: 한국어 글에 ${d}(${what})이 없음`);
       if (!en.includes(enOf[d])) bad.push(`${g.ko}: 영어 글에 ${enOf[d]}(${what})이 없음`);

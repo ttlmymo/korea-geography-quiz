@@ -1,9 +1,13 @@
 // 시·군·구 쪽(일반구가 있는 시는 일반구마다)의 지도 읽기 글을 한곳에서 찾는다. 글은 지역마다 파일 하나:
-//   서울 seoul-map-notes.ts(쓰는 법도 거기) · 인천 incheon-map-notes.ts · 경기 gyeonggi-map-notes.ts
+//   서울 seoul-map-notes.ts(쓰는 법도 거기) · 인천 incheon- · 경기 gyeonggi- · 부산 busan- · 대구 daegu- · 대전 daejeon- · 울산 ulsan-map-notes.ts
 // 글이 있는 곳만 '지도로 보는 ○○' 절이 생긴다 — 새 지역은 글을 다 쓰고 시험(tests/unit/gu-map-notes.test.ts)과 명소 대조(tools/check-dong-marks.mjs)를 지난 뒤 여기에 더한다
 import { MAP_NOTES as SEOUL } from './seoul-map-notes.ts';
 import { INCHEON_NOTES } from './incheon-map-notes.ts';
 import { GYEONGGI_NOTES } from './gyeonggi-map-notes.ts';
+import { BUSAN_NOTES } from './busan-map-notes.ts';
+import { DAEGU_NOTES } from './daegu-map-notes.ts';
+import { DAEJEON_NOTES } from './daejeon-map-notes.ts';
+import { ULSAN_NOTES } from './ulsan-map-notes.ts';
 
 export interface MapZoom { ko: string; en: string; of: string[] }
 export interface MapNote {
@@ -12,6 +16,6 @@ export interface MapNote {
   zooms?: MapZoom[];
 }
 /** 지역 키 → 그 지역의 글. 서울 말고는 이 차례로 쪽이 바뀐 날(lib/pages.ts MAP_PAGES)도 적는다 */
-export const NOTES_BY_REGION: Record<string, MapNote[]> = { seoul: SEOUL, incheon: INCHEON_NOTES, gyeonggi: GYEONGGI_NOTES };
+export const NOTES_BY_REGION: Record<string, MapNote[]> = { seoul: SEOUL, incheon: INCHEON_NOTES, gyeonggi: GYEONGGI_NOTES, busan: BUSAN_NOTES, daegu: DAEGU_NOTES, daejeon: DAEJEON_NOTES, ulsan: ULSAN_NOTES };
 const byId = new Map(Object.values(NOTES_BY_REGION).flat().map((n) => [n.id, n]));
 export const placeNoteOf = (id: string): MapNote | null => byId.get(id) ?? null;
