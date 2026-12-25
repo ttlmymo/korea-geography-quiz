@@ -1,9 +1,9 @@
 {
  "_note": "운영 기준 목록(계획서 E9): 지금 운영에 나간 색인 쪽과 그 lastmod·내용 지문(tools/site-rules.mjs contentHash — 제목·설명·본문 글, 데이터 판 이름 뺌). 방침 두 쪽의 lastmod 는 본문 시행일이다. tools/check.mjs 7 이 이것과 견줘 새 색인 쪽 상한(한 배포 5개)·빠진 쪽·lastmod 내용 기준을 본다. 운영에 배포한 뒤 그 빌드로 node tools/check.mjs --write-baseline --from \"<배포 설명>\" 을 돌려 다시 쓴다",
- "from": "운영 배포본 3839a45 — 2026-12-26",
+ "from": "운영 배포본 982119c — 2026-12-26",
  "pages": [
-  {"path":"/","lastmod":"2026-11-17","hash":"da772fa2461a2d17"},
-  {"path":"/en/","lastmod":"2026-11-17","hash":"00bd57bbdf088e18"},
+  {"path":"/","lastmod":"2026-12-26","hash":"38d5f2c8ac1e5473"},
+  {"path":"/en/","lastmod":"2026-12-26","hash":"bdacfe2683e2f3bb"},
   {"path":"/seoul/","lastmod":"2026-11-21","hash":"74e896c1bbc2e135"},
   {"path":"/en/seoul/","lastmod":"2026-11-21","hash":"d0e11da7ff8d0056"},
   {"path":"/seoul/gangnam-gu/","lastmod":"2026-12-26","hash":"faefae848671d28d"},
