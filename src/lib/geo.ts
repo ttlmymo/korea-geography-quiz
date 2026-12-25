@@ -87,23 +87,42 @@ export { listEn };
 import EMD_EN_BY_PLACE from '../data/emd-en-by-place.json';
 /** 곳 id → 그 곳의 읍·면·동 영어 이름(국어의 로마자 표기법, pipeline/data/emd-en.json 손 표). 경계 데이터 svg 의 dongs 와 같은 차례 */
 export const enDongPairs = (placeId: string): { ko: string; en: string }[] => ((EMD_EN_BY_PLACE as unknown as Record<string, string[][]>)[placeId] ?? []).map((p) => ({ ko: p[0], en: p[1] }));
+/** 동 단원 파일의 읍·면·동 이름(한국어 · 영어 온 이름) — 단원 차례(가나다). 일반구도 된다 */
+export const emdNamesOf = (placeId: string): { ko: string; en: string }[] => emdUnitFile(placeId.split(':').pop()!).items.map((x) => ({ ko: x.ko, en: x.en ?? x.ko }));
+/** 동 단원 주소 이름: '#/kr/{지역}/emd/{이것}' */
+export const emdSlugOf = (region: string, placeId: string): string => {
+  const u = (UNITS.emdUnits?.[region] ?? []).find((x) => x.code === placeId.split(':').pop());
+  if (!u) throw new Error(`동 단원이 없는 곳: ${placeId}`);
+  return u.slug;
+};
 export const enDongs = (placeId: string): string[] => enDongPairs(placeId).map((p) => p.en);
 /**
  * 곳 하나의 동 지도(구 쪽 — lib/dong-map.ts). order = 번호 차례의 동 이름(쪽 아래 표와 같은 차례), 한국어 이름으로 적는다.
  * 영어 지도는 앱과 같은 짧은 이름('Itaewon 1')을 쓰고, 길면 빈칸에서 두 줄로 나눈다. 이웃은 맞닿은 곳만(한강 건너 포함)
  */
-export function dongMapOf(placeId: string, order: string[], en = false): DongMapDraw {
+/** 긴 영어 이름의 두 줄 꼴: 'Jongno 1·2·3·4-ga' 는 빈칸에서, 'Baengnyeong-myeon' 은 -myeon·-eup 앞에서 */
+export const twoLines = (text: string): string | null => (/ \S+$/.test(text) ? text.replace(/ (\S+)$/, '\n$1') : /-(myeon|eup)$/.test(text) ? text.replace(/-(myeon|eup)$/, '-\n$1') : null);
+/** 북한 쪽 땅 자료(Natural Earth)와 우리 경계 사이의 틈: 물이 아닌데 바다색으로 보이는 자리를 네모 땅으로 메운다(칸·이웃 땅 아래에 깔린다). 경도·위도 [서, 남, 동, 북] */
+const LAND_PATCH: Record<string, [number, number, number, number][]> = {
+  41480: [[126.655, 37.846, 126.69, 37.945], [126.79, 37.985, 126.9, 38.2]],   // 파주시: 장단면 서쪽 · 북쪽 연천군과의 사이
+  41800: [[126.7, 37.985, 127, 38.21]],                                        // 연천군: 서쪽 휴전선
+};
+/** opt.focus = 확대 지도(이 읍·면·동만 화면에 채움), opt.zooms = 큰 지도에서 네모 틀로 알릴 확대 묶음 — 둘 다 한국어 이름 */
+export function dongMapOf(placeId: string, order: string[], en = false, opt: { focus?: string[]; zooms?: string[][] } = {}): DongMapDraw {
   const code = placeId.split(':').pop()!;
   const u = emdUnitFile(code);
   const items = order.map((ko, i) => {
     const it = u.items.find((x) => x.ko === ko);
     if (!it) throw new Error(`동 지도: ${u.ko} 단원에 ${ko} 이 없음`);
     const text = en ? emdShortEn(it.en ?? it.ko) : it.ko;
-    return { id: it.id, text, two: en && / \S+$/.test(text) ? text.replace(/ (\S+)$/, '\n$1') : null, no: i + 1 };
+    return { id: it.id, text, two: en ? twoLines(text) : null, no: i + 1 };
   });
   if (items.length !== u.items.length) throw new Error(`동 지도: ${u.ko} 의 동 ${u.items.length}곳 가운데 ${items.length}곳만 받음`);
   const touch = Object.fromEntries(Object.keys(u.outside ?? {}).map((id) => [id, en ? enNameOf(id) : nameOf(id)]));
-  return buildDongMap({ topo: read('public/data/geo', DATA_VER, 'emd', `${code}.topo.json`) as DongTopo, items, labels: u.labels as unknown as Record<string, number[]>, touch, river: en ? 'Hangang River' : '한강' });
+  const idOf = (ko: string) => { const it = u.items.find((x) => x.ko === ko); if (!it) throw new Error(`동 지도: ${u.ko} 확대 지도의 ${ko} 이 단원에 없음`); return it.id; };
+  const isles = u.items.filter((x) => !u.neighbors[x.id]?.length && !(u.meet as Record<string, { touch?: string[] }> | undefined)?.[x.id]?.touch?.length).map((x) => x.id);
+  const patch = (LAND_PATCH[code] ?? []).map(([w, s, e, n]) => [[w, s], [e, s], [e, n], [w, n], [w, s]] as [number, number][]);
+  return buildDongMap({ topo: read('public/data/geo', DATA_VER, 'emd', `${code}.topo.json`) as DongTopo, items, labels: u.labels as unknown as Record<string, number[]>, touch, river: en ? 'Hangang River' : '한강', isles, patch, focus: opt.focus?.map(idOf), zooms: opt.zooms?.map((z) => z.map(idOf)) });
 }
 /** 영어 지도의 이름표: 시·군·구 영어 이름('Suwon-si Jangan-gu' 는 일반구만 'Jangan-gu'). 옛 인천 구(old:)는 'Jung-gu' 꼴로 */
 const OLD_INCHEON_EN: Record<string, string> = { '중구': 'Jung-gu', '동구': 'Dong-gu', '미추홀구': 'Michuhol-gu', '연수구': 'Yeonsu-gu', '남동구': 'Namdong-gu', '부평구': 'Bupyeong-gu', '계양구': 'Gyeyang-gu', '서구': 'Seo-gu', '강화군': 'Ganghwa-gun', '옹진군': 'Ongjin-gun' };

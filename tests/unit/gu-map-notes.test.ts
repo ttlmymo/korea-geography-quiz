@@ -1,4 +1,4 @@
-// 서울 구 쪽의 동 지도와 지도 글(2026-12-26): 글이 말한 지도 사실(src/data/seoul-map-notes.ts 의 facts)을 앱과 같은 경계 자료로 하나씩 확인한다.
+// 시·군·구 쪽의 동 지도와 지도 글(2026-12-26, 서울 → 인천·경기…): 글이 말한 지도 사실(src/data/*-map-notes.ts 의 facts)을 앱과 같은 경계 자료로 하나씩 확인한다.
 // 경계 자료의 판이 바뀌어 어긋나면 여기서 멈춘다 — 글을 고치고 다시 돌린다.
 // '무엇이 어느 동에 있다'(marks)는 원본 경계와 바깥 지도가 있어야 해서 tools/check-dong-marks.mjs 가 본다. 여기서는 동 이름이 있는지와 글에 나오는지만 본다
 import { test } from 'node:test';
@@ -10,7 +10,8 @@ import { DATA_VER } from '../../src/consts.ts';
 import { project } from '../../src/app/map/project.ts';
 import { emdShortEn } from '../../src/app/text/ui.ts';
 import { buildDongMap, type DongTopo } from '../../src/lib/dong-map.ts';
-import { MAP_NOTES } from '../../src/data/seoul-map-notes.ts';
+import { MAP_NOTES as SEOUL_NOTES } from '../../src/data/seoul-map-notes.ts';
+import { NOTES_BY_REGION } from '../../src/data/map-notes.ts';
 
 const ROOT = path.join(import.meta.dirname, '../..');
 const J = (f: string) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
@@ -20,12 +21,17 @@ type Pt = [number, number];
 const DONGS = J('src/data/seoul-dong-map.json').byGu as Record<string, { adm: string; legal: string[] }[]>;
 const LEGAL = J('src/data/legal-dong-seoul.json').byGu as Record<string, string[]>;
 const HARD = J('src/data/hard-words.json').words as string[];
-const SEOUL = J(`${GEO}units.json`).regions.find((r: { key: string }) => r.key === 'seoul').items as { id: string; ko: string }[];
+const REGIONS = J(`${GEO}units.json`).regions as { key: string; items: { id: string; ko: string }[] }[];
+const SEOUL = REGIONS.find((r) => r.key === 'seoul')!.items;
+/** 모든 지역의 글 */
+const MAP_NOTES = Object.values(NOTES_BY_REGION).flat();
+/** 일반구(…시 …구) 글은 시 쪽 한 절에 여러 개가 이어져 짧게 쓴다 */
+const isGu = (id: string) => !REGIONS.some((r) => r.items.some((x) => x.id === id));
 
 const arcsOf = (g: { arcs: unknown }) => new Set(((g.arcs ?? []) as unknown[]).flat(9).map((a) => ((a as number) < 0 ? ~(a as number) : (a as number))));
 const share = (a: Set<number>, b: Set<number>) => [...a].filter((x) => b.has(x));
 
-interface Gu { ko: string; names: string[]; box: Record<string, number[]>; area: Record<string, number>; at: Record<string, Pt>; nb: Record<string, string[]>; meet: Record<string, string[]>; river: string[]; out: string[]; total: number; ratio: number }
+interface Gu { ko: string; names: string[]; box: Record<string, number[]>; area: Record<string, number>; at: Record<string, Pt>; nb: Record<string, string[]>; isle: string[]; meet: Record<string, string[]>; river: string[]; out: string[]; total: number; ratio: number }
 const cache = new Map<string, Gu>();
 function guOf(id: string): Gu {
   if (cache.has(id)) return cache.get(id)!;
@@ -33,7 +39,7 @@ function guOf(id: string): Gu {
   const u = J(`${GEO}emd/${c}.json`), t = J(`${GEO}emd/${c}.topo.json`);
   const ko = Object.fromEntries((u.items as { id: string; ko: string }[]).map((x) => [x.id, x.ko]));
   const E = t.objects.emd.geometries as Geom[];
-  const g: Gu = { ko: u.ko, names: Object.values(ko), box: {}, area: {}, at: {}, nb: {}, meet: {}, river: [], out: Object.values(u.outside as Record<string, { ko: string }>).map((x) => x.ko), total: 0, ratio: 0 };
+  const g: Gu = { ko: u.ko, names: Object.values(ko), box: {}, area: {}, at: {}, nb: {}, isle: [], meet: {}, river: [], out: Object.values(u.outside as Record<string, { ko: string }>).map((x) => x.ko), total: 0, ratio: 0 };
   const pts = (t.arcs as unknown[]).length;
   assert.ok(pts > 0);
   const water = new Set(((t.objects.water?.geometries ?? []) as Geom[]).flatMap((x) => [...arcsOf(x)]));
@@ -49,6 +55,7 @@ function guOf(id: string): Gu {
     g.at[n] = project(u.labels[f.properties.id][0], u.labels[f.properties.id][1]) as Pt;
     g.nb[n] = (u.neighbors[f.properties.id] as string[]).map((x) => ko[x]);
     g.meet[n] = outs.filter((o) => share(a, o.a).length).map((o) => o.ko);
+    if (!g.nb[n].length && !g.meet[n].length) g.isle.push(n);
     const wet = share(a, water);
     if (wet.length) {   // 물가의 가운데 경도(서쪽부터 세는 차례)
       const one = feature(t, { type: 'GeometryCollection', geometries: wet.map((k) => ({ type: 'LineString', arcs: [k] })) } as never) as unknown as { features: { geometry: { coordinates: Pt[] } }[] };
@@ -83,6 +90,11 @@ function wrong(id: string, fact: string): string | null {
     case '닿음한곳': { const o = rest.slice(0, -1).join(' '); return g.meet[rest.at(-1)!]?.includes(o) ? null : `${o}: ${g.names.filter((n) => g.meet[n].includes(o))}`; }
     case '이웃구': { const miss = L(last).filter((o) => !g.out.some((x) => x === o || x.startsWith(`${o} `))); return miss.length ? `맞닿은 곳에 없음 ${miss}` : null; }
     case '안쪽': return !g.names.includes(last) ? '없는 동' : g.meet[last].length || g.river.includes(last) ? `맞닿음 ${g.meet[last]}` : null;
+    case '안쪽수': { const n = g.names.filter((x) => !g.meet[x].length && !g.river.includes(x)); return n.length === +last ? null : `안쪽 ${n}`; }
+    case '섬': return g.out.length || g.names.some((n) => g.meet[n].length) ? `맞닿은 곳 ${g.out}` : null;
+    case '섬들': return same(L(last), g.isle, '섬인 읍·면·동');
+    case '이웃구수': return g.out.length === +last ? null : `이웃 ${g.out}`;
+    case '넓이차례': { const v = L(last).map((n) => g.area[n]); return v.every((x, i) => !i || x < v[i - 1]) ? null : `넓이 ${v}`; }
     case '이웃': return g.nb[rest[0]]?.length === +rest[1] ? null : `이웃 ${g.nb[rest[0]]?.length}: ${g.nb[rest[0]]}`;
     case '맞붙음': return g.nb[rest[0]]?.includes(rest[1]) ? null : `이웃 ${g.nb[rest[0]]}`;
     case '차례': { const v = L(rest[1]).map((n) => (rest[0] === '동' ? g.at[n][0] : -g.at[n][1])); return v.every((x, i) => !i || x > v[i - 1]) ? null : `차례 ${v}`; }
@@ -100,7 +112,24 @@ function wrong(id: string, fact: string): string | null {
 }
 
 test('지도 글은 서울 25개 구에 하나씩 있다', () => {
-  assert.deepEqual(sorted(MAP_NOTES.map((n) => n.id)), sorted(SEOUL.map((s) => s.id)));
+  assert.deepEqual(sorted(SEOUL_NOTES.map((n) => n.id)), sorted(SEOUL.map((s) => s.id)));
+});
+test('지도 글이 있는 지역은 모든 곳에 글이 있다(일반구가 있는 시는 일반구마다)', () => {
+  const codes = fs.readdirSync(path.join(ROOT, GEO, 'emd')).filter((f) => /^\d+\.json$/.test(f)).map((f) => f.slice(0, 5));
+  for (const [key, notes] of Object.entries(NOTES_BY_REGION)) {
+    const want = REGIONS.find((r) => r.key === key)!.items.flatMap((x) => { const c = x.id.split(':').pop()!; return codes.includes(c) ? [x.id] : codes.filter((k) => k !== c && k.startsWith(c.slice(0, 4))).map((k) => `kr:sgg:${k}`); });
+    assert.deepEqual(sorted(notes.map((n) => n.id)), sorted(want), key);
+  }
+});
+test('확대 지도: 부른 읍·면·동이 있고, 칸이 빠짐없다', () => {
+  for (const n of MAP_NOTES) for (const z of n.zooms ?? []) {
+    const g = guOf(n.id), c = n.id.split(':').pop()!, u = J(`${GEO}emd/${c}.json`);
+    assert.deepEqual(z.of.filter((x) => !g.names.includes(x)), [], g.ko);
+    assert.ok(!/[가-힣]/.test(z.en) && z.ko, g.ko);
+    const items = (u.items as { id: string; ko: string }[]).map((x, i) => ({ id: x.id, text: x.ko, two: null, no: i + 1 })), focus = items.filter((x) => z.of.includes(x.text)).map((x) => x.id);
+    const m = buildDongMap({ topo: J(`${GEO}emd/${c}.topo.json`) as DongTopo, items, labels: u.labels, touch: {}, river: '한강', isles: items.filter((x) => g.isle.includes(x.text)).map((x) => x.id), focus });
+    assert.deepEqual(m.names.filter((x) => x.no !== null).map((x) => x.text).sort(), [...z.of].sort(), `${g.ko} 확대`);
+  }
 });
 test('지도 글이 말한 지도 사실이 모두 경계 자료와 맞다', () => {
   const bad: string[] = [];
@@ -112,7 +141,7 @@ test('지도 글이 부른 동은 그 구에 있고, 명소의 동 이름이 한
   for (const n of MAP_NOTES) {
     const g = guOf(n.id), c = n.id.split(':').pop()!, ko = n.ko.join(' '), en = n.en.join(' ');
     const enOf = Object.fromEntries((J(`${GEO}emd/${c}.json`).items as { ko: string; en: string }[]).map((x) => [x.ko, x.en]));
-    for (const [what, d] of n.marks) {
+    for (const [what, ds] of n.marks) for (const d of ds.split(/[,|]/)) {
       if (!g.names.includes(d)) { bad.push(`${g.ko}: ${what} 의 ${d} 이 없음`); continue; }
       if (!ko.includes(d)) bad.push(`${g.ko}: 한국어 글에 ${d}(${what})이 없음`);
       if (!en.includes(enOf[d])) bad.push(`${g.ko}: 영어 글에 ${enOf[d]}(${what})이 없음`);
@@ -122,10 +151,11 @@ test('지도 글이 부른 동은 그 구에 있고, 명소의 동 이름이 한
 });
 test('지도 글: 두 문단씩, 길이·쉬운 말·영어 쪽 한글 없음', () => {
   for (const n of MAP_NOTES) {
-    const k = guOf(n.id).ko, len = n.ko.join('').length;
-    assert.equal(n.ko.length, 2, k); assert.equal(n.en.length, 2, k);
-    assert.ok(len >= 190 && len <= 360, `${k}: ${len}자`);
-    for (const w of HARD) assert.ok(!n.ko.join(' ').includes(w), `${k}: 어려운 말 '${w}'`);
+    const k = guOf(n.id).ko, len = n.ko.join('').length, gu = isGu(n.id);
+    assert.ok(n.ko.length === n.en.length && (n.ko.length === 2 || (gu && n.ko.length === 1)), k);
+    assert.ok(len >= (gu ? 110 : 190) && len <= 360, `${k}: ${len}자`);
+    const plain = guOf(n.id).names.reduce((s, x) => s.replaceAll(x, '○'), n.ko.join(' '));   // '양사면' 속의 '사면' 같은 것은 땅 이름
+    for (const w of HARD) assert.ok(!plain.includes(w), `${k}: 어려운 말 '${w}'`);
     assert.ok(!/인구|명이 살/.test(n.ko.join(' ')), `${k}: 인구`);
     assert.ok(!/[가-힣]/.test(n.en.join(' ')), `${k}: 영어 글에 한글`);
   }

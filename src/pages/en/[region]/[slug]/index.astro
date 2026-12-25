@@ -4,12 +4,15 @@
 // Pages exist only for places whose Korean introduction is verified (shown in dev builds too, with a draft note). No ads on English pages.
 import Base from '../../../../layouts/Base.astro';
 import RegionMap from '../../../../components/RegionMap.astro';
+import DongSection from '../../../../components/DongSection.astro';
 import { href } from '../../../../lib/paths';
-import { UNITS, region, svgOf, neighborsOf, neighborsEn, countKinds, enNameOf, enDongs, listEn, ilbanGuOf } from '../../../../lib/geo';
+import { UNITS, region, svgOf, neighborsOf, neighborsEn, countKinds, enNameOf, enDongs, listEn, ilbanGuOf, emdNamesOf, emdSlugOf } from '../../../../lib/geo';
 import { enOfSlug, HUBS } from '../../../../lib/regions';
 import { introEnOf, regionIntroOf } from '../../../../data/region-intro';
 import LINES_EN from '../../../../data/place-lines-en.json';
 import { PLACE_EXTRA } from '../../../../data/place-extra';
+import { placeNoteOf } from '../../../../data/map-notes';
+import { printKeys } from '../../../../lib/print';
 
 export function getStaticPaths() {
   return UNITS.regions
@@ -48,12 +51,19 @@ const nbLinks = nbs.map((n, i) => {
   const slug = n.inRegion ? r.items.find((it) => it.id === n.id)?.slug : undefined;
   return { name: nbNames[i], slug: slug && introEnOf(n.id) ? slug : undefined };
 });
+const sortedEn = (x: string) => [...emdNamesOf(x)].sort((a, b) => a.en.localeCompare(b.en, 'en', { numeric: true }));
 const gus = ilbanGuOf(id).flatMap((g) => {
   const x = introEnOf(g.id);
-  return x ? [{ short: enNameOf(g.id).replace(`${enName} `, ''), intro: x }] : [];
+  return x ? [{ id: g.id, short: enNameOf(g.id).replace(`${enName} `, ''), intro: x, note: placeNoteOf(g.id), list: placeNoteOf(g.id) ? sortedEn(g.id) : [] }] : [];
 });
+// 한국어 쪽과 같은 지도·글(뜻이 같음). 번호는 영어 이름의 알파벳순
+const note = placeNoteOf(id);
+const guMaps = gus.length > 0 && gus.every((g) => g.note);
+const mapped = !!note || guMaps;
+const list = note ? sortedEn(id) : [];
+const print = lesson && printKeys().includes(key) ? { href: `/en/blank-map/${key}/${lesson.no}/`, text: `Print the blank map of ${r.en} lesson ${lesson.no}` } : undefined;
 ---
-<Base lang="en" alternate={{ ko: `/${key}/${item.slug}/`, en: `/en/${key}/${item.slug}/` }} title={`${enName}, ${r.en} on the map – Fill the Map`} description={`Where is ${enName} in ${r.en}? It is ${kind} with ${kindsEn}, ${nbs.length ? `and borders ${nbs.length} other place${nbs.length === 1 ? '' : 's'}` : 'and is surrounded by the sea'}. Learn it on a blank map.`}>
+<Base lang="en" alternate={{ ko: `/${key}/${item.slug}/`, en: `/en/${key}/${item.slug}/` }} title={mapped ? `${enName} map – ${r.en} · Fill the Map` : `${enName}, ${r.en} on the map – Fill the Map`} description={`Where is ${enName} in ${r.en}? It is ${kind} with ${kindsEn}, ${nbs.length ? `and borders ${nbs.length} other place${nbs.length === 1 ? '' : 's'}` : 'and is surrounded by the sea'}. ${mapped ? 'See where each one is on the map, then learn them' : 'Learn it'} on a blank map.`}>
   <div class="wrap page">
     <nav class="crumb" aria-label="Breadcrumb"><a href={href('/en/')}>Home</a> › {hub ? <a href={href(`/en/${key}/`)}>{r.en}</a> : r.en} › {enName}</nav>
     <div class="d-top split">
@@ -73,6 +83,15 @@ const gus = ilbanGuOf(id).flatMap((g) => {
         </div>
       </div>
     </div>
+    {note && (
+      <section class="d-sec">
+        <h2>{enName} area by area</h2>
+        <DongSection en id={id} name={enName} note={note} list={list} study={`/en/#/kr/${key}/emd/${item.slug}`} print={print}>
+          <h2 class="dl-h">{dongTitle}</h2>
+          <p class="meta">The numbers are the same as on the map. Names follow the Revised Romanization of Korean.</p>
+        </DongSection>
+      </section>
+    )}
     <section class="d-sec intro">
       {!reviewed && <div class="draft" role="note"><b>Draft</b> — the Korean text has not been verified yet, so this page is not published.</div>}
       <h2>About {enName}</h2>
@@ -85,25 +104,23 @@ const gus = ilbanGuOf(id).flatMap((g) => {
         {gus.map((g) => (
           <>
             <h3>{g.short}</h3>
+            {guMaps && <DongSection en id={g.id} name={g.short} note={g.note!} list={g.list} study={`/en/#/kr/${key}/emd/${emdSlugOf(key, g.id)}`} />}
             {g.intro.paras.map((t) => <p>{t}</p>)}
             <p class="meta">Sources: {g.intro.sources.map((x, i) => <>{i > 0 && ' · '}<a href={x.url}>{x.t}</a></>)}</p>
           </>
         ))}
       </section>
     )}
-    <section class="d-sec">
-      <h2>{dongTitle}</h2>
-      <ul class="donglist">{byName.map((d) => <li>{d}</li>)}</ul>
-      <p class="meta">Names follow the Revised Romanization of Korean.</p>
-    </section>
+    {!mapped && (
+      <section class="d-sec">
+        <h2>{dongTitle}</h2>
+        <ul class="donglist">{byName.map((d) => <li>{d}</li>)}</ul>
+        <p class="meta">Names follow the Revised Romanization of Korean.</p>
+      </section>
+    )}
     <section class="cta">
       <h2>Find it on the blank map</h2>
       <a class="btn" href={href(startHref)}>{lesson ? `Practice ${r.en} lesson ${lesson.no}` : `Practice ${r.en}`} <span aria-hidden="true">→</span></a>
     </section>
   </div>
 </Base>
-
-<style>
-  .donglist { list-style: none; margin: 0; padding: 0; max-width: 760px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0; overflow: hidden; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
-  .donglist li { padding: 10px var(--sp-6) 10px 0; margin-bottom: -1px; border-bottom: 1px solid var(--line); }
-</style>

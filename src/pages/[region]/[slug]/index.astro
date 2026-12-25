@@ -4,12 +4,15 @@
 // 쪽은 검수한 소개 글이 있는 곳만 만든다(개발 서버에서는 초안도, 띠와 함께). 소개 글: src/data/intro-kr.json (src/data/region-intro.ts)
 import Base from '../../../layouts/Base.astro';
 import RegionMap from '../../../components/RegionMap.astro';
+import DongSection from '../../../components/DongSection.astro';
 import { href } from '../../../lib/paths';
-import { UNITS, region, svgOf, neighborsOf, countKinds, kindsText, ilbanGuOf } from '../../../lib/geo';
+import { UNITS, region, svgOf, neighborsOf, countKinds, kindsText, ilbanGuOf, emdNamesOf, emdSlugOf } from '../../../lib/geo';
 import { enOfSlug, HUBS } from '../../../lib/regions';
 import { partOf, sidoOf } from '../../../app/sidos';
 import { regionIntroOf } from '../../../data/region-intro';
 import { PLACE_EXTRA } from '../../../data/place-extra';
+import { placeNoteOf } from '../../../data/map-notes';
+import { printKeys } from '../../../lib/print';
 
 export function getStaticPaths() {
   return UNITS.regions
@@ -36,16 +39,22 @@ const kind = item.ko.endsWith('구') ? '자치구' : item.ko.endsWith('군') ? '
 const pt = partOf(key, id);
 const row = sidoOf(key);
 const label = pt ? `${pt.ko} ${item.ko}` : item.ko.startsWith(r.ko) || row?.parts ? item.ko : `${r.ko} ${item.ko}`;
+const regionName = pt ? pt.ko : r.ko;
 const hub = HUBS.some((h) => h.key === key);
 const emdOnly = r.layer === 'emd';
 const gu = svgItem.gu;
 // 일반구 소개: 일반구는 시 쪽 안의 절로 싣는다(계획서 — 일반구마다 따로 쪽을 만들면 읍·면·동이 5~7개뿐인 얇은 쪽이 생긴다)
 const gus = ilbanGuOf(id).flatMap((g) => {
   const x = regionIntroOf(g.id);
-  return x ? [{ short: g.ko.replace(`${item.ko} `, ''), intro: x }] : [];
+  return x ? [{ id: g.id, short: g.ko.replace(`${item.ko} `, ''), intro: x, note: placeNoteOf(g.id), list: placeNoteOf(g.id) ? emdNamesOf(g.id) : [] }] : [];
 });
+// 지도 읽기 글이 있는 곳(2026-12-26 인천·경기부터 시·도별로): 읍·면·동 지도 + 글 + 번호 붙은 목록. 일반구가 있는 시는 일반구마다
+const note = placeNoteOf(id);
+const guMaps = gus.length > 0 && gus.every((g) => g.note);
+const mapped = !!note || guMaps;
+const list = note ? emdNamesOf(id) : [];
+const print = lesson && printKeys().includes(key) ? { href: `/blank-map/${key}/${lesson.no}/`, text: `${item.ko}${josa(item.ko)} 있는 ${regionName} ${lesson.no}과 백지도 인쇄하기` } : undefined;
 const startHref = emdOnly ? `/#/kr/${key}/emd` : `/#/kr/${key}/sgg/@${item.slug}`;
-const regionName = pt ? pt.ko : r.ko;
 // '행정동 9개'(동만 있는 곳) → '9개', '4읍 3면 19동' 은 그대로
 const cnt = kindsText(dongs).replace('행정동 ', '');
 // 읍·면이 없는 곳(구·일부 시)은 '읍·면·동'이 아니라 '행정동'이라고 쓴다
@@ -56,7 +65,7 @@ const far = PLACE_EXTRA[id]?.far?.ko;
 // 맞닿은 시·군·구가 없는 섬(완도군·거제시·울릉군…)은 '맞닿은 곳 0곳'이라고 쓰지 않는다
 const study = nbs.length ? `${unit} ${cnt}, 맞닿은 곳 ${nbs.length}곳을` : `${unit} ${cnt}${eul(cnt)}`;
 ---
-<Base alternate={{ ko: `/${key}/${item.slug}/`, en: `/en/${key}/${item.slug}/` }} title={`${label} 위치와 ${unit} – 채움지도`} description={`${label}${eun(label)} 어디에 있을까요? ${line ? `${line}. ` : ''}${study} 백지도로 익혀요.`}>
+<Base alternate={{ ko: `/${key}/${item.slug}/`, en: `/en/${key}/${item.slug}/` }} title={`${label} 위치와 ${unit}${mapped ? ' 지도' : ''} – 채움지도`} description={`${label}${eun(label)} 어디에 있을까요? ${line ? `${line}. ` : ''}${mapped ? `${unit} ${cnt}${josa(cnt)} 어디에 있는지 지도로 보고,` : study} 백지도로 익혀요.`}>
   <div class="wrap page">
     <nav class="crumb" aria-label="현재 위치"><a href={href('/')}>홈</a> › {hub ? <a href={href(`/${key}/`)}>{regionName}</a> : regionName} › {item.ko}</nav>
     <div class="d-top split">
@@ -78,6 +87,15 @@ const study = nbs.length ? `${unit} ${cnt}, 맞닿은 곳 ${nbs.length}곳을` :
         </dl>
       </div>
     </div>
+    {note && <>
+      <section class="d-sec">
+        <h2>지도로 보는 {item.ko}</h2>
+        <DongSection id={id} name={item.ko} note={note} list={list} study={`/#/kr/${key}/emd/${item.slug}`} print={print}>
+          <h2 class="dl-h">{unit} {cnt}</h2>
+          <p class="meta">번호는 위 지도의 번호와 같아요. 2026년 10월 1일 경계로 셌어요.</p>
+        </DongSection>
+      </section>
+    </>}
     <section class="d-sec intro">
       {!intro.reviewed && <div class="draft" role="note"><b>검수 전 초안</b> — 공개 전에 운영자가 출처와 대조합니다.{intro.check.length > 0 && <> 확인할 것: {intro.check.join(' / ')}</>}</div>}
       <h2>{item.ko}{eun(item.ko)} 이런 곳이에요</h2>
@@ -86,21 +104,24 @@ const study = nbs.length ? `${unit} ${cnt}, 맞닿은 곳 ${nbs.length}곳을` :
     </section>
     {gus.length > 0 && (
       <section class="d-sec intro gus">
-        <h2>{item.ko}의 일반구 {gus.length}곳</h2>
+        <h2>{guMaps ? `지도로 보는 ${item.ko}의 일반구 ${gus.length}곳` : `${item.ko}의 일반구 ${gus.length}곳`}</h2>
         {gus.map((g) => (
           <>
             <h3>{g.short}</h3>
+            {guMaps && <DongSection id={g.id} name={g.short} note={g.note!} list={g.list} study={`/#/kr/${key}/emd/${emdSlugOf(key, g.id)}`} />}
             {g.intro.paras.map((t) => <p>{t}</p>)}
             <p class="meta">출처: {g.intro.sources.map((x, i) => <>{i > 0 && ' · '}<a href={x.url}>{x.t}</a></>)} ({g.intro.reviewed ? <>{g.intro.reviewed.replace(/-0?/g, '. ')}. 원문 확인</> : <>{g.intro.read.replace(/-0?/g, '. ')}. 읽음</>})</p>
           </>
         ))}
       </section>
     )}
-    <section class="d-sec">
-      <h2>{unit} {cnt}</h2>
-      <p>2026년 10월 1일 경계로 센 {item.ko}의 {unit}이에요. 이름을 하나씩 읽어 두면 지도에서 찾기가 쉬워져요.</p>
-      <p class="dongs">{dongs.join(' · ')}</p>
-    </section>
+    {!mapped && (
+      <section class="d-sec">
+        <h2>{unit} {cnt}</h2>
+        <p>2026년 10월 1일 경계로 센 {item.ko}의 {unit}이에요. 이름을 하나씩 읽어 두면 지도에서 찾기가 쉬워져요.</p>
+        <p class="dongs">{dongs.join(' · ')}</p>
+      </section>
+    )}
     <section class="cta">
       <h2>지도에서 직접 찾아보기</h2>
       <p>이름을 가린 백지도에서 {item.ko}{josa(item.ko)} 어디인지 찾아봐요.{lesson ? ` ${lesson.no}과의 ${lesson.items.length}곳을 하나씩 만나고 찾은 뒤, 다음 날 다시 풀어요.` : ''}</p>

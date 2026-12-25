@@ -2,6 +2,7 @@
 // 구(시·군)의 동 지도: 경계 자료로 빌드 때 그린 SVG + 그 위에 얹은 HTML 글자(크롤러가 읽는 이름은 아래 표에 있고, 지도는 그림 하나로 읽힌다).
 // 계산은 lib/dong-map.ts. 모양은 앱의 '지도 보기'와 같다(글자에 상자·후광 없음, 이웃끼리 경계 없음).
 // 칸마다 이름과 번호를 같은 자리에 두고, 지도 폭이 --min 이상이면 이름, 좁으면 번호만 보인다(번호 = 아래 표의 번호)
+// 섬(off)은 이름을 섬 옆 바다에 두고, 확대 지도가 따로 있는 칸(no = null)은 번호를 두지 않고 네모 틀(frames)로 알린다
 import type { DongMapDraw } from '../lib/dong-map';
 interface Props { map: DongMapDraw; label: string; kmText?: string }
 const { map, label, kmText = 'km' } = Astro.props;
@@ -9,18 +10,19 @@ const { vb, maxW } = map;
 const allD = map.cells.map((c) => c.d).join('');
 const sc = map.scale;
 ---
-<div class="dmap" role="img" aria-label={label} style={`--dmap-max:${maxW}px`}>
+<div class:list={['dmap', { fine: map.fine }]} role="img" aria-label={label} style={`--dmap-max:${maxW}px`}>
   <svg viewBox={vb.join(' ')} aria-hidden="true" focusable="false">
     <rect x={vb[0]} y={vb[1]} width={vb[2]} height={vb[3]} class="bg" />
-    <path d={map.out} class="out" />
+    {[map.far, map.patch, map.out].map((d) => d && <path d={d} class="out" />)}
     {map.water && <path d={map.water} class="river" />}
     <path d={allD} class="rim" />
-    {map.cells.map((c) => <path d={c.d} class="cell" />)}
+    {map.cells.map((c) => <path d={c.d} class="cell" style={c.tone && `fill:var(--grp-${c.tone})`} />)}
+    {map.frames.map((f) => <rect x={f[0]} y={f[1]} width={f[2]} height={f[3]} class="frame" />)}
     {sc && <path d={`M${sc.x0} ${sc.y - 7}V${sc.y}H${sc.x1}V${sc.y - 7}`} class="bar" />}
   </svg>
   {map.names.map((n) => <>
-    {n.min !== null && <span class="lb" style={`--x:${n.x};--y:${n.y};--min:${n.min}px`} aria-hidden="true">{n.text}</span>}
-    <span class="lb no" style={`--x:${n.nx};--y:${n.ny}${n.min !== null ? `;--min:${n.min}px` : ''}`} aria-hidden="true">{n.no}</span>
+    {n.min !== null && <span class:list={['lb', { off: n.off }]} style={`--x:${n.x};--y:${n.y};--min:${n.min}px${n.off ? `;--ox:${n.off[0]}px;--oy:${n.off[1]}px` : ''}`} aria-hidden="true">{n.text}</span>}
+    {n.no !== null && <span class:list={['lb', 'no', { off: n.noOff }]} style={`--x:${n.nx};--y:${n.ny}${n.min !== null ? `;--min:${n.min}px` : ''}${n.noOff ? `;--ox:${n.noOff[0]}px;--oy:${n.noOff[1]}px` : ''}`} aria-hidden="true">{n.no}</span>}
   </>)}
   {map.neighbors.map((n) => <span class="lb nb" style={`--x:${n.x};--y:${n.y};--min:${n.min}px`} aria-hidden="true">{n.text}</span>)}
   {map.river && <span class="lb wt" style={`--x:${map.river.x};--y:${map.river.y};--min:${map.river.min}px`} aria-hidden="true">{map.river.text}</span>}
@@ -30,17 +32,20 @@ const sc = map.scale;
 <style>
   .dmap { position: relative; width: 100%; max-width: var(--dmap-max); container-type: inline-size; overflow: hidden; background: var(--map-sea); outline: 1px solid var(--frame); outline-offset: -1px; --dm-line: 1px; --dm-rim: 3.2px; }
   @media (max-width: 599px) { .dmap { --dm-line: .9px; --dm-rim: 2.7px; } }
+  .dmap.fine { --dm-line: .7px; --dm-rim: 1.6px; }
   svg { display: block; width: 100%; height: auto; }
-  path { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  path, .frame { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
   .bg { fill: var(--map-sea); }
   .out { fill: var(--map-out); }
   .river { fill: var(--map-water); }
   .rim { fill: none; stroke: var(--map-edge-strong); stroke-width: var(--dm-rim); }
   .cell { fill: var(--m0); stroke: var(--map-edge); stroke-width: var(--dm-line); }
+  .frame { fill: none; stroke: var(--ink-3); stroke-width: 1px; stroke-dasharray: 4 3; }
   .bar { fill: none; stroke: var(--ink); stroke-width: 1.5px; }
   /* 이름: 지도 폭이 --min 보다 좁으면 폭 0 으로 접힌다. 번호는 거꾸로 — --min 이상이면 접힌다(--min 이 없으면 늘 보인다).
      갈림을 --min 보다 .3px 아래에 둔다: 폭이 --min 과 꼭 같을 때 둘 다 접히던 것(마포구 대흥동, PC 680px)을 막는다. 폭은 1/64px 단위라 .3px 자리에 꼭 걸리지 않는다 */
   .lb { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); font: 600 14px/1.4 var(--font-ui); color: var(--ink); white-space: pre; text-align: center; overflow: hidden; pointer-events: none; max-width: 0; max-width: clamp(0px, calc((100cqw - var(--min, 0px) + .3px) * 999999), 30em); }
+  .lb.off { transform: translate(calc(-50% + var(--ox)), calc(-50% + var(--oy))); }
   .lb.no { font-weight: 500; font-size: 13px; max-width: 30em; max-width: clamp(0px, calc((var(--min, 99999px) - .3px - 100cqw) * 999999), 30em); }
   .lb.nb { font-weight: 400; font-size: 13px; color: var(--ink-3); }
   .lb.wt { font-weight: 500; font-size: 13px; color: var(--map-water-ink); }

@@ -88,13 +88,3 @@ const dateEn = (d: string) => { const [y, m, dd] = d.split('-').map(Number); ret
     {/* 출처 표기 줄은 2026-11-18 사용자 결정으로 뺌('데이터 출처 탭을 제외한 모든 화면에서 삭제' — 출처는 /sources/ 에만, 한·영 같게) */}
   </div>
 </Base>
-
-<style>
-  /* 동 이름: 둥근 알약 대신 표와 같은 선의 칸 목록(위 2px 먹 · 줄 사이 1px 약선 · 아래 1px 먹), 16px, 폭은 표와 같은 760px.
-     칸 사이 틈 없이(글 오른쪽 여백으로 띄워) 약선이 끊기지 않게 하고, 칸마다 아래 약선을 1px 겹쳐(-1px) 맨 아래 줄의 약선은
-     목록 테두리 밖으로 밀어 잘라 낸다(overflow) — 맨 아래는 먹 1px 하나만 남는다 */
-  .donglist { list-style: none; margin: 0; padding: 0; max-width: 760px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0; overflow: hidden; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); font-size: var(--fs-16); line-height: 1.5; }
-  @media (min-width: 600px) { .donglist { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
-  .donglist li { display: flex; gap: var(--sp-2); padding: 10px var(--sp-2) 10px 0; overflow-wrap: normal; margin-bottom: -1px; border-bottom: 1px solid var(--line); }
-  .donglist .no { flex: none; min-width: 1.6em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-</style>

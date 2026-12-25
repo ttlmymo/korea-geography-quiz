@@ -9,6 +9,7 @@ import { DEFAULT_UPDATED, PRIVACY_EFFECTIVE } from '../consts';
 import { printKeys } from './print';
 import { SEOUL_GU } from '../data/seoul';
 import { INTROS, introOf } from '../data/seoul-intro';
+import { NOTES_BY_REGION } from '../data/map-notes';
 import { visibleGuides } from '../guides/registry';
 import { HUBS } from './regions';
 import { region, UNITS, ilbanGuOf } from './geo';
@@ -408,11 +409,15 @@ const PLACES: Record<string, () => IndexPage[]> = {
 };
 
 /** 서울 밖 시·군·구 쪽(src/pages/[region]/[slug]) — 소개 글에 확인한 날(reviewed)이 있는 곳만. 허브가 없는 지역도 사이트맵에 넣는다(2026-11-19) */
+/** 시·군·구 쪽(한·영)에 읍·면·동 지도와 지도 글(data/map-notes.ts)이 들어가거나 고쳐진 날 — 지역마다 */
+const MAP_PAGES: Record<string, string> = { incheon: '2026-12-26' };
+for (const k of Object.keys(NOTES_BY_REGION)) if (k !== 'seoul' && !MAP_PAGES[k]) throw new Error(`지도 글이 들어간 날을 pages.ts MAP_PAGES 에 적을 것: ${k}`);
+
 function regionPlaces(): IndexPage[] {
   return UNITS.regions.filter((r) => r.key !== 'seoul').flatMap((r) => r.items.flatMap((it) => {
     const x = regionIntroOf(it.id);
     // 시 쪽은 그 안에 싣는 일반구 소개 글이 확인된 날에도 내용이 바뀐다
-    const day = ilbanGuOf(it.id).reduce((d, g) => later(d, regionIntroOf(g.id)?.reviewed), x?.reviewed ?? '');
+    const day = ilbanGuOf(it.id).reduce((d, g) => later(d, regionIntroOf(g.id)?.reviewed), later(x?.reviewed ?? '', MAP_PAGES[r.key]));
     return x?.reviewed ? [at(`/${r.key}/${it.slug}/`, later(DEFAULT_UPDATED, day)), at(`/en/${r.key}/${it.slug}/`, later(DEFAULT_UPDATED, day))] : [];
   }));
 }

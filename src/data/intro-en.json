@@ -1352,7 +1352,7 @@
   "id": "kr:sgg:28125",
   "paras": [
    "Jemulpo-gu is a district that was created on July 1, 2026, when Incheon's administrative system changed. The Incheon city website says it combines the former Dong-gu and the inland part of the former Jung-gu (not including the Yeongjong area). The history page on the district office website says that the Dong-gu Office opened on January 1, 1968, and that Incheon became a directly governed city in 1981. The Dong-gu area became Dong-gu of Incheon Metropolitan City on January 1, 1995, and then became Jemulpo-gu on July 1, 2026.",
-   "The history page says that people called this area Michuhol (an old name of the Incheon area) in the Baekje period (an ancient kingdom). It also says that Incheon Port opened in 1883. The port opened because of the Korea-U.S. Treaty of Amity and Commerce, which was signed at Hwadojin (an old coastal fort). The district's flower is the royal azalea and its bird is the seagull. The district office says that Hwadojin is full of azaleas in bloom in May."
+   "The history page says that people called this area Michuhol (an old name of the Incheon area) in the Baekje period (an ancient kingdom). It also says that Incheon Port opened in 1883. It was the third Korean port to open, after Busan and Wonsan, under a treaty signed with Japan in 1876. The district's flower is the royal azalea and its bird is the seagull. The district office says that Hwadojin is full of azaleas in bloom in May."
   ],
   "sources": [
    {
@@ -1366,6 +1366,10 @@
    {
     "t": "Jemulpo-gu District Office, Symbols",
     "url": "https://www.jemulpo.go.kr/main/introduce/guide/symbol.jsp"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Incheon Port",
+    "url": "https://encykorea.aks.ac.kr/Article/E0047102"
    }
   ]
  },
@@ -1373,7 +1377,7 @@
   "id": "kr:sgg:28155",
   "paras": [
    "Yeongjong-gu is a new district. It was created on July 1, 2026, when the administrative system changed and the old Jung-gu was split into Jemulpo-gu and Yeongjong-gu. It is in charge of Yeongjong-dong, Yeongjong 1-dong, Yeongjong 2-dong, Unseo 1-dong, Unseo 2-dong, and Yongyu-dong.",
-   "The district office's history page says that the area began as what was called Michuhol (an old name of the Incheon area) in the Baekje period (an ancient kingdom). It says that the area was raised to Incheon Dohobu (protectorate) in 1460, under King Sejo of Joseon. Incheon's Jung-gu opened on January 1, 1968. On January 1, 1989, Yeongjong-myeon and Yongyu-myeon of Gyeonggi Province joined Jung-gu, and Yeongjong-dong and Yongyu-dong were created. The district office says that it will run the district in a way that fits Yeongjong International City, and that it will grow a city where living, culture, and tourism come together, as well as future industries based on the airport."
+   "Yeongjongdo was called Jayeondo until the middle of the Joseon period, and it was named Yeongjongdo after that. In 2001, Incheon International Airport opened on land made by filling in the mudflats between Yeongjongdo and Yongyudo. Incheon's Jung-gu opened on January 1, 1968. On January 1, 1989, Yeongjong-myeon and Yongyu-myeon of Gyeonggi Province joined Jung-gu, and Yeongjong-dong and Yongyu-dong were created. The district office says that it will run the district in a way that fits Yeongjong International City, and that it will grow a city where living, culture, and tourism come together, as well as future industries based on the airport."
   ],
   "sources": [
    {
@@ -1383,6 +1387,14 @@
    {
     "t": "Yeongjong-gu District Office, History (last updated July 15, 2026)",
     "url": "https://www.yeongjong.go.kr/main/history/list.do"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Yeongjongdo",
+    "url": "https://encykorea.aks.ac.kr/Article/E0037680"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Incheon International Airport",
+    "url": "https://encykorea.aks.ac.kr/Article/E0068377"
    }
   ]
  },
@@ -1428,7 +1440,7 @@
   "id": "kr:sgg:28200",
   "paras": [
    "In 1914, this area was Namdong-myeon of Bucheon-gun. It joined Incheon-bu on April 1, 1940, and in 1968 it became part of Nam-gu of Incheon. On January 1, 1988, it was created as Namdong-gu of Incheon, then a directly governed city. It became an autonomous gu on May 1 of that year. When the city was renamed Incheon Metropolitan City on January 1, 1995, it became Namdong-gu of Incheon Metropolitan City.",
-   "The district office website describes Namdong-gu as a place where city and countryside exist together and that has great potential to grow. Manwolsan Mountain, Cheolmasan Mountain, and Geomasan Mountain are in the north and east, next to Bupyeong-gu. In the west, the district meets the sea, where Sorae Port is. Institutions such as the City Hall and the Office of Education are in this district, and so is Namdong Industrial Complex, a large factory area."
+   "The district office website describes Namdong-gu as a place where city and countryside exist together and that has great potential to grow. Manwolsan Mountain, Cheolmasan Mountain, and Geomasan Mountain are in the north and east, next to Bupyeong-gu. Sorae Port is in the south. Institutions such as the City Hall and the Office of Education are in this district, and so is Namdong Industrial Complex, a large factory area."
   ],
   "sources": [
    {
@@ -1438,6 +1450,10 @@
    {
     "t": "Namdong-gu District Office, Natural environment",
     "url": "https://www.namdong.go.kr/main/introduction/present/nature.jsp"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Namdong-gu, Incheon",
+    "url": "https://encykorea.aks.ac.kr/Article/E0066974"
    }
   ]
  },
@@ -1462,7 +1478,7 @@
   "id": "kr:sgg:28245",
   "paras": [
    "Gyeyang-gu is in the northeast of Incheon. The district office website says that there are wide plains and streams around Gyeyangsan Mountain, so people seem to have lived here since prehistoric times. It also says that the area was the historic center of northeastern Incheon from the Three Kingdoms period to the Joseon period. Today the district has 12 dong (neighborhoods). It has a lot of green space, and the district office describes it as a place where city and countryside are mixed.",
-   "In 1215, Gyeyang became Gyeyang Dohobu (protectorate) of Goryeo, and in 1413 its name was changed to Bupyeong Dohobu of Joseon. It became part of Bunae-myeon of Bucheon-gun in 1914 and joined Incheon-bu in 1940. Buk-gu of Incheon was created on January 1, 1968. In 1989, Gyeyang-myeon of Gimpo-gun became Gyeyang-dong of Buk-gu, and Gyeyang-gu was established on March 1, 1995."
+   "In 1215, Gyeyang became Gyeyang Dohobu (protectorate) of Goryeo, and in 1310 its name was changed to Bupyeong. In 1413 it became Bupyeong Dohobu of Joseon. It became part of Bunae-myeon of Bucheon-gun in 1914 and joined Incheon-bu in 1940. Buk-gu of Incheon was created on January 1, 1968. In 1989, Gyeyang-myeon of Gimpo-gun became Gyeyang-dong of Buk-gu, and Gyeyang-gu was established on March 1, 1995."
   ],
   "sources": [
    {
@@ -1472,6 +1488,10 @@
    {
     "t": "Gyeyang-gu District Office, Administrative districts",
     "url": "https://www.gyeyang.go.kr/open_content/main/gyeyang/current/history_district.jsp"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Bupyeong",
+    "url": "https://encykorea.aks.ac.kr/Article/E0024597"
    }
   ]
  },
@@ -1509,7 +1529,7 @@
   "id": "kr:sgg:28710",
   "paras": [
    "Ganghwa is a county in Incheon Metropolitan City. The county office website says that Ganghwa was called Gapbigocha in the past and Hyeolgu-gun in the Goguryeo period. It was raised to Ganghwa-gun in 1232, in the Goryeo period. When the Mongols invaded, King Gojong moved the capital here, and the place was also called \"Gangdo\" (Capital Ganghwa).",
-   "In 1394, in the Joseon period, Ganghwa Dohobu (protectorate) was created, and in 1627 it was raised to Ganghwa Yusubu (a special regional government office). Gyodong-gun joined Ganghwa-gun in 1914. In 1995, Ganghwa moved from Gyeonggi Province to Incheon Metropolitan City, and today it has 1 eup (town) and 12 myeon (townships). At the top of Manisan Mountain, which is 472.1 m above sea level, there is Chamseongdan Altar. It is said that Dangun (the legendary founder of the first Korean state) held a ceremony to the sky there. A ritual to Heaven is held there every Gaecheonjeol (National Foundation Day, October 3)."
+   "In 1413, in the Joseon period, Ganghwa became Ganghwa Dohobu (protectorate), and in 1627 it was raised to Ganghwa Yusubu (a special regional government office). Gyodong-gun joined Ganghwa-gun in 1914. In 1995, Ganghwa moved from Gyeonggi Province to Incheon Metropolitan City, and today it has 1 eup (town) and 12 myeon (townships). At the top of Manisan Mountain, which is 472.1 m above sea level, there is Chamseongdan Altar. It is said that Dangun (the legendary founder of the first Korean state) held a ceremony to the sky there. A ritual to Heaven is held there every Gaecheonjeol (National Foundation Day, October 3)."
   ],
   "sources": [
    {
@@ -1519,13 +1539,17 @@
    {
     "t": "Ganghwa County Manisan Mountain website, History of Manisan Mountain",
     "url": "https://www.ganghwa.go.kr/manisan/introduce/history.jsp"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Ganghwa-gun",
+    "url": "https://encykorea.aks.ac.kr/Article/E0001503"
    }
   ]
  },
  {
   "id": "kr:sgg:28720",
   "paras": [
-   "Ongjin-gun is a county with many islands in the West Sea (Yellow Sea). It has 7 myeon (townships) and 81 ri (villages). The county office website says that there are 134 islands in all, with 24 islands where people live and 110 islands where no one lives. Ongjin-hyeon was set up in 1018, in the Goryeo period. In 1896, when the whole country adopted the 13-province system, it became Ongjin-gun of Hwanghae Province.",
+   "Ongjin-gun is a county with many islands in the West Sea (Yellow Sea). It has 7 myeon (townships) and 81 ri (villages). The county office website says that there are 134 islands in all, with 24 islands where people live and 110 islands where no one lives. The name Ongjin was given in 940, in the Goryeo period. In 1896, when the whole country adopted the 13-province system, it became Ongjin-gun of Hwanghae Province.",
    "On August 15, 1945, it joined Gyeonggi Province, and on July 1, 1973, six myeon (townships) of Bucheon-gun joined Ongjin-gun. After that, in 1989, Yeongjong-myeon and Yongyu-myeon moved to Incheon, a directly governed city, and in 1994 Daebu-myeon moved to Ansan-si in Gyeonggi Province. On March 1, 1995, Ongjin-gun was merged into Incheon Metropolitan City, and on July 20, 1999, Songnim-myeon was renamed Yeonpyeong-myeon."
   ],
   "sources": [
@@ -1536,6 +1560,10 @@
    {
     "t": "Ongjin County Office, Basic information (as of June 30, 2026)",
     "url": "https://www.ongjin.go.kr/open_content/main/introduction/present/basic.jsp"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Ongjin-gun",
+    "url": "https://encykorea.aks.ac.kr/Article/E0038908"
    }
   ]
  },

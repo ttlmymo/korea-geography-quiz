@@ -226,6 +226,17 @@ button, input, select, textarea { font-family: inherit; }
 .tbl .no { width: 3rem; min-width: 0; font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 @media (min-width: 600px) { .tbl thead th.no:first-child { width: 3.5rem; } .tbl thead th.no + th { width: 9rem; } }
 
+.d-sec h2.dl-h { margin-top: var(--sp-10); }
+.d-sec.gus .donglist { margin-top: var(--sp-5); }
+/* 동 지도의 번호와 같은 읍·면·동 목록(영어 구 쪽 · 서울 밖 시·군·구 쪽) */
+/* 동 이름: 둥근 알약 대신 표와 같은 선의 칸 목록(위 2px 먹 · 줄 사이 1px 약선 · 아래 1px 먹), 16px, 폭은 표와 같은 760px.
+   칸 사이 틈 없이(글 오른쪽 여백으로 띄워) 약선이 끊기지 않게 하고, 칸마다 아래 약선을 1px 겹쳐(-1px) 맨 아래 줄의 약선은
+   목록 테두리 밖으로 밀어 잘라 낸다(overflow) — 맨 아래는 먹 1px 하나만 남는다 */
+.d-sec .donglist { list-style: none; margin: 0; padding: 0; max-width: 760px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0; overflow: hidden; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); font-size: var(--fs-16); line-height: 1.5; }
+@media (min-width: 600px) { .d-sec .donglist { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
+.d-sec .donglist li { display: flex; gap: var(--sp-2); padding: 10px var(--sp-2) 10px 0; overflow-wrap: normal; margin-bottom: -1px; border-bottom: 1px solid var(--line); }
+.d-sec .donglist .no { flex: none; min-width: 1.6em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
 /* 표: 위 2px 먹 · 줄 사이 1px 약선 · 아래 1px 먹, 머리칸 14px 600, 본문 16px. 좁으면 표만 가로로 민다.
    표 폭은 가이드 글과 같은 760px 까지. 스크롤 상자에 4px 여유(안쪽 여백 + 같은 만큼 바깥 당김)를 두어 첫 칸 링크의 초점 고리가 잘리지 않게 한다 */
 .tbl { overflow-x: auto; padding: 4px; margin: -4px; }

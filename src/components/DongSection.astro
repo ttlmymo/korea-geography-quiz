@@ -1,0 +1,40 @@
+---
+// 서울 밖 시·군·구 쪽의 '지도로 보는 ○○' 한 묶음(2026-12-26, 인천·경기부터): 동 지도 | 지도 읽기 글 · 단추, 그 아래 번호 붙은 읍·면·동 목록.
+// 일반구가 있는 시는 일반구마다 이 묶음을 하나씩 쓴다. 지도 글은 data/map-notes.ts(글이 말한 지도 사실은 시험이 경계 자료로 확인).
+// 확대 지도(note.zooms): 작은 읍·면·동이 몰린 자리와 멀리 흩어진 섬. 큰 지도에는 점선 네모로 자리를 알린다
+import DongMap from './DongMap.astro';
+import { dongMapOf } from '../lib/geo';
+import { href } from '../lib/paths';
+import type { MapNote } from '../data/map-notes';
+interface Props {
+  id: string; en?: boolean; name: string; note: MapNote; study: string; print?: { href: string; text: string };
+  /** 번호 차례의 읍·면·동 */
+  list: { ko: string; en: string }[];
+}
+const { id, en = false, name, note, study, print, list } = Astro.props;
+const order = list.map((d) => d.ko);
+const zooms = note.zooms ?? [];
+const main = dongMapOf(id, order, en, { zooms: zooms.map((z) => z.of) });
+const parts = zooms.map((z) => ({ z, map: dongMapOf(id, order, en, { focus: z.of }) }));
+---
+<div class="dm-row" style={`--dmap-max:${main.maxW}px`}>
+  <div class="dm-map">
+    <DongMap map={main} label={en ? `Map of ${name} showing where each of its ${list.length} areas is` : `${name}의 읍·면·동 ${list.length}곳을 나눠 그린 지도`} kmText={en ? ' km' : 'km'} />
+    <p class="meta">{en
+      ? `Where only a number is shown, look up the same number in the list below.${zooms.length ? ' The area inside the dashed box is shown larger underneath.' : ''}`
+      : `번호만 보이는 칸은 아래 목록에서 같은 번호를 찾으면 이름이 나와요.${zooms.length ? ' 점선 네모 안은 바로 밑의 확대 지도에 있어요.' : ''}`}</p>
+    {parts.map(({ z, map }) => <>
+      <DongMap map={map} label={en ? `Larger map of ${z.en}` : `${z.ko} 확대 지도`} kmText={en ? ' km' : 'km'} />
+      <p class="meta">{en ? `Larger map: ${z.en}.` : `확대 지도: ${z.ko}.`}{map.cells.some((c) => c.tone) && (en ? ' Islands in the same color belong to the same township.' : ' 같은 색으로 칠한 섬은 같은 면이에요.')}</p>
+    </>)}
+  </div>
+  <div class="dm-text">
+    {(en ? note.en : note.ko).map((t) => <p>{t}</p>)}
+    <div class="dm-acts">
+      <a class="btn" href={href(study)}>{en ? 'Learn these names' : `${name} 이름 공부하기`} <span aria-hidden="true">→</span></a>
+      {print && <a href={href(print.href)}>{print.text}</a>}
+    </div>
+  </div>
+</div>
+<slot />
+<ol class="donglist">{list.map((d, i) => <li><span class="no">{i + 1}</span>{en ? d.en : d.ko}</li>)}</ol>
