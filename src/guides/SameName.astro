@@ -1,0 +1,85 @@
+---
+// G8 '전국에 중구는 몇 개일까: 이름이 같은 구와 군'. 곳 수·한 줄은 판의 지역 표(lib/same-name.ts), 중구에서 본 방향은 lib/map-facts.ts(시험이 경계 자료로 확인),
+// 구가 생긴 해는 각 구청 연혁(소개 글과 같은 자료), 인천의 이름 바꿈은 법률·인천시·행정안전부 자료
+import RegionMap from '../components/RegionMap.astro';
+import { href } from '../lib/paths';
+import { guideIf } from './registry';
+import { UNITS, emdUnitFile, region, TONE_FILL, type Tone } from '../lib/geo';
+import { SAME_NAMES, samePlaces, GU_START } from '../lib/same-name';
+
+const n = (ko: string) => samePlaces(ko).length;
+const five = ['중구', '동구', '서구', '남구', '북구'];
+const dirTotal = five.reduce((s, k) => s + n(k), 0);
+const places = SAME_NAMES.flatMap((k) => samePlaces(k));
+const toneOf = (key: string) => Object.fromEntries(region(key).items.filter((it) => five.includes(it.ko)).map((it) => [it.id, it.ko === '중구' ? 'c' : 'a'])) as Record<string, Tone>;
+// 지도는 다섯 구가 꽉 차게 키우고, 칸이 작아도 그 이름은 꼭 보인다
+const idsOf = (key: string) => region(key).items.filter((it) => five.includes(it.ko)).map((it) => it.id);
+// 읍·면·동 이름: 같은 이름이 몇 시·군·구에 있나
+const emd = new Map<string, number>(); let emdTotal = 0;
+for (const u of Object.values(UNITS.emdUnits ?? {}).flat()) for (const it of emdUnitFile(u.code).items) { emd.set(it.ko, (emd.get(it.ko) ?? 0) + 1); emdTotal++; }
+const top = [...emd].sort((a, b) => b[1] - a[1]).slice(0, 5);
+const only = [...emd.values()].filter((v) => v === 1).length;
+if (top[0][0] !== '중앙동') throw new Error('G8: 가장 흔한 동 이름이 글과 다름');
+const num = (v: number) => v.toLocaleString('ko-KR');
+const gu = guideIf('autonomous-vs-general-gu'), ic = guideIf('incheon-reform-2026');
+---
+<div class="summary">
+  <b>이 글의 핵심</b>
+  <span>1. 중구와 동구는 전국에 다섯 곳씩, 서구·남구·북구는 네 곳씩 있어요(2026년 10월 1일 기준).</span>
+  <span>2. 큰 도시에 처음 구를 둘 때 가운데와 방위로 이름을 붙인 곳이 많아서예요.</span>
+  <span>3. 시·도 이름을 함께 부르고, 중구를 먼저 찾은 뒤 둘레를 보면 헷갈리지 않아요.</span>
+</div>
+
+<h2>이름이 같은 구와 군은 일곱 가지예요</h2>
+<p>전국의 시·군·구 가운데 다른 곳과 이름이 똑같은 것은 일곱 가지예요. 다섯 가지는 중구·동구·서구·남구·북구이고, 나머지 둘은 강서구와 고성군이에요. 가운데나 방위를 이름으로 쓰는 다섯 가지만 더해도 {dirTotal}곳이에요.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">이름</th><th scope="col" class="num">곳 수</th><th scope="col">있는 곳</th></tr></thead>
+  <tbody>{SAME_NAMES.map((k) => <tr><td>{k}</td><td class="num">{n(k)}</td><td>{samePlaces(k).map((p) => p.region).join(' · ')}</td></tr>)}</tbody>
+</table></div>
+<p>여기서 센 구는 구청장을 주민이 뽑는 자치구예요. 경북 포항시에도 남구와 북구가 있지만, 시 안에 둔 일반구라서 따로 봤어요.{gu && <> 두 가지 구가 어떻게 다른지는 <a href={href(`/guide/${gu.slug}/`)}>자치구와 일반구 글</a>에 있어요.</>}</p>
+
+<h2>왜 이렇게 겹칠까요</h2>
+<p>여러 도시가 저마다 처음 구를 나누면서, 도심은 중구, 그 둘레는 방위로 불렀기 때문이에요. 대구가 좋은 보기예요. 1938년에 둔 동부·서부·북부 출장소가 1963년에 구 제도를 시작하면서 동구·서구·북구가 됐어요. 그 뒤 도시가 커져 구를 더 나눌 때도 방위 이름이 이어졌어요.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">도시</th><th scope="col">구를 처음 둔 해</th><th scope="col">그때 생긴 구</th><th scope="col">나중에 생긴 구</th></tr></thead>
+  <tbody>{GU_START.map((g) => <tr><td>{g.ko}</td><td>{g.year}년</td><td>{g.first.join(' · ')}</td><td>{g.later.length ? g.later.map(([k, y]) => `${k}(${y})`).join(' · ') : '없음'}</td></tr>)}</tbody>
+</table></div>
+<p class="meta">가운데와 방위를 이름으로 쓰는 구만 적었어요. 광주의 구는 지금 전남광주통합특별시에 속해요.</p>
+
+<h2>중구를 먼저 찾으면 둘레가 보여요</h2>
+<p>지도에서 외울 때는 중구를 먼저 찾으세요. 대구는 이름과 자리가 잘 맞아요. 중구의 서쪽에 서구, 남쪽에 남구, 북쪽에 북구가 있고, 동구는 동쪽에서 북쪽까지 넓게 걸쳐 있어요. 대전의 동구와 서구, 울산의 남구와 동구도 중구에서 보면 이름대로예요.</p>
+<RegionMap region="daegu" tone={toneOf('daegu')} fit={idsOf('daegu')} labels alwaysLabel={idsOf('daegu')} label="대구 지도: 중구와 그 둘레의 동구·서구·남구·북구를 칠함" />
+<p>부산은 조금 달라요. 서구와 북구는 이름대로지만, 동구는 중구의 북동쪽에 붙어 있고 남구는 남쪽이 아니라 동쪽에 있어요. 게다가 중구도 부산 전체로 보면 한가운데가 아니라 남쪽 바닷가예요. 부산은 1957년에 구를 처음 나눈 뒤에도 바깥으로 넓어졌어요. 지금의 강서구 땅도 1978년부터 부산에 들어왔어요.</p>
+<RegionMap region="busan" tone={toneOf('busan')} fit={idsOf('busan')} labels alwaysLabel={idsOf('busan')} label="부산 지도: 남쪽 바닷가에 모여 있는 중구·동구·서구·남구와 북쪽의 북구를 칠함" />
+<p class="d-key"><span><i class="sw" style={`background:${TONE_FILL.c}`} aria-hidden="true"></i>중구</span> <span><i class="sw" style={`background:${TONE_FILL.a}`} aria-hidden="true"></i>동구·서구·남구·북구</span> <span>두 지도 모두 이 다섯 구가 보이게 확대했어요.</span></p>
+
+<h2>한 줄로 구별하기</h2>
+<p>이름이 같은 {places.length}곳을 한 줄씩 적었어요. 이름을 누르면 그곳의 지도와 소개 글로 가요.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">곳</th><th scope="col">어디에 있나</th></tr></thead>
+  <tbody>{places.map((p) => <tr><td><a href={href(`/${p.key}/${p.slug}/`)}>{p.region} {p.ko}</a></td><td>{p.line}</td></tr>)}</tbody>
+</table></div>
+<p>강서구 두 곳은 닮은 점이 있어요. 서울 강서구와 부산 강서구 모두 도시의 서쪽 끝에 있고, 공항이 있어요. 서울 쪽은 김포국제공항, 부산 쪽은 김해국제공항이에요. 고성군은 반대로 멀리 떨어져 있어요. 강원 고성군은 동해안의 북쪽 끝, 경남 고성군은 남해안이에요.</p>
+
+<h2>방위 이름을 바꾼 인천</h2>
+<p>방위 이름은 줄어들기도 해요. 인천 남구는 2018년 7월 1일에 미추홀구가 됐어요. 인천시는 방위 이름을 주민 의견에 따라 바꾼 첫 사례라고 소개해요. 2026년 7월 1일에는 중구와 동구가 제물포구와 영종구로 바뀌고, 서구는 서해구가 됐어요. 바뀌기 전에는 중구와 동구가 전국에 여섯 곳, 서구가 다섯 곳이었어요.{ic && <> 자세한 내용은 <a href={href(`/guide/${ic.slug}/`)}>인천 개편 글</a>에 있어요.</>}</p>
+<p>인천에 남은 남동구도 방위 이름처럼 보이지만 그렇지 않아요. 인천시는 남동의 '동'이 동녘 동이 아니라 고을 동이라고 설명해요.</p>
+
+<h2>동 이름은 훨씬 많이 겹쳐요</h2>
+<p>읍·면·동까지 내려가면 같은 이름이 더 많아요. 전국 {num(emdTotal)}곳의 이름은 {num(emd.size)}가지이고, 그 가운데 {num(only)}가지만 전국에 하나뿐이에요. 가장 흔한 이름은 중앙동으로 {top[0][1]}곳에 있어요. 그다음은 {top.slice(1).map(([k, v]) => `${k} ${v}곳`).join(', ')}이에요.</p>
+
+<h2>헷갈리지 않으려면</h2>
+<ul>
+  <li><b>시·도까지 함께 부르기</b>: '중구'가 아니라 '대전 중구'처럼 묶어서 외우세요. 주소를 적거나 길을 찾을 때도 시·도가 빠지면 다른 도시가 나올 수 있어요.</li>
+  <li><b>이웃과 묶기</b>: 울산 남구는 태화강 건너편의 중구와, 부산 남구는 수영구와 묶어 두면 자리가 떠올라요.</li>
+  <li><b>한 도시씩 끝내기</b>: 대구와 부산을 같은 날 섞어 외우기보다, 한 도시를 다 익힌 다음 다른 도시로 넘어가세요.</li>
+</ul>
+<div class="cta"><b>지도에서 바로 해 보기</b><a class="btn" href={href('/#/kr/daegu/sgg/p1')}>대구 1과 시작하기</a></div>
+
+<h2>출처</h2>
+<ul class="src">
+  <li>구가 생긴 해: <a href="https://www.junggu.seoul.kr/content.do?cmsid=14345">서울 중구청</a>, 한국민족문화대백과사전 <a href="https://encykorea.aks.ac.kr/Article/E0067020">중구(부산광역시)</a>, <a href="https://www.bsnamgu.go.kr/index.namgu?menuCd=DOM_000000101002001000">부산 남구청</a>, <a href="https://www.bsbukgu.go.kr/index.bsbukgu?menuCd=DOM_000000106002001000">부산 북구청</a>, <a href="https://www.dgs.go.kr/portal/contents.do?mid=0101010000">대구 서구청</a>, <a href="https://www.seogu.gwangju.kr/menu.es?mid=a10101010000">광주 서구청</a>, <a href="https://www.djjunggu.go.kr/kr/sub05_02_01.do">대전 중구청</a>, <a href="https://www.junggu.ulsan.kr/index.ulsan?menuCd=DOM_000000103003001000">울산 중구청</a>, <a href="https://www.donggu.ulsan.kr/donggu/contents/contents.do?mId=5020101">울산 동구청</a>의 연혁</li>
+  <li>부산 강서구 땅: 강서구청, <a href="https://www.bsgangseo.go.kr/portal/contents.do?mid=0601010000">연혁</a></li>
+  <li>인천: <a href="https://ko.wikisource.org/wiki/인천광역시_남구_명칭_변경에_관한_법률">「인천광역시 남구 명칭 변경에 관한 법률」</a>(2018. 7. 1. 시행), 인천광역시 <a href="https://www.incheon.go.kr/IC01070105/3012602">방위식 지명 보도자료</a>(2024. 4. 24.), 행정안전부 <a href="https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=125833">서해구 보도자료</a>(2026. 5. 7.)</li>
+  <li>곳 수와 자리: 2026년 10월 1일 기준 행정동 경계로 셌어요.</li>
+</ul>

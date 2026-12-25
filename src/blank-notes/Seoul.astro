@@ -1,0 +1,37 @@
+---
+// 서울 백지도 쪽의 설명 글(2026-12-26). 해요체. 영어는 SeoulEn.astro(같은 뜻). 사실: lib/map-facts.ts(시험이 경계 자료로 확인)
+import { href } from '../lib/paths';
+import { region, svgOf } from '../lib/geo';
+import { SEOUL_FACTS as F } from '../lib/map-facts';
+import { guideIf } from '../guides/registry';
+
+const r = region('seoul');
+const count = (ko: string) => svgOf('seoul').items.find((it) => it.id === r.items.find((x) => x.ko === ko)!.id)!.dongs.length;
+const river = F.riverNorth.length + F.riverSouth.length;
+const g = guideIf('seoul-25-gu');
+---
+<section class="d-sec pextra">
+  <h2>스물다섯 칸, 이 차례로 채워 보세요</h2>
+  <ol>
+    <li><b>한강 가의 {river}칸</b>: 지도를 가로지르는 한강부터 보세요. 강 위쪽에 서쪽부터 {F.riverNorth.join(', ')}가 있고, 강 아래쪽에 {F.riverSouth.join(', ')}가 있어요. 이 줄이 서면 전체의 절반 가까이가 채워져요.</li>
+    <li><b>네 귀퉁이</b>: 맨 위는 {F.ends.n}, 맨 왼쪽은 {F.ends.w}, 맨 오른쪽은 {F.ends.e}, 맨 아래는 {F.ends.s}예요. 강서와 강동은 이름이 곧 자리라서 외우기 쉬워요.</li>
+    <li><b>도심의 두 칸</b>: 종로구와 중구가 위아래로 붙어 있어요. {F.smallest}는 스물다섯 구 가운데 가장 작으니, 번호가 작게 적힌 칸을 찾으면 돼요.</li>
+    <li><b>남은 칸은 이웃으로</b>: 북쪽은 도봉구 옆의 노원구와 강북구, 그 아래 성북구로 내려와요. 북서쪽에는 은평구와 서대문구, 북동쪽에는 중랑구와 동대문구가 있고, 남서쪽은 양천구·구로구·금천구·관악구로 이어져요.</li>
+  </ol>
+</section>
+
+<section class="d-sec pextra">
+  <h2>자주 바꿔 적는 구</h2>
+  <ul>
+    <li><b>강북구와 성북구</b>: 둘 다 '북'이 들어가지만 강북구가 더 북쪽이에요. 성북구는 종로구와 맞닿아 있어요.</li>
+    <li><b>강서구와 양천구</b>: 강서구만 한강에 닿아요. 양천구는 강서구의 남쪽에 있고 한강에 닿지 않아요.</li>
+    <li><b>광진구와 성동구</b>: 한강 북쪽에 나란히 있어요. 서쪽이 성동구, 동쪽이 광진구예요.</li>
+    <li><b>서대문구와 동대문구</b>: 종로구를 사이에 두고 서쪽과 동쪽에 있어요. 두 구는 서로 맞닿지 않아요.</li>
+  </ul>
+</section>
+
+<section class="d-sec pextra">
+  <h2>한 장을 더 쓰는 방법</h2>
+  <p>번호를 뺀 지도를 인쇄해서 한강 북쪽 14곳과 남쪽 11곳을 다른 색으로 칠해 보세요. 다 칠한 다음에는 구마다 동 수를 적어 봐도 재미있어요. 가장 많은 송파구는 행정동이 {count('송파구')}개, 가장 적은 금천구는 {count('금천구')}개예요.</p>
+  {g && <p>권역으로 묶어 외우는 방법은 <a href={href(`/guide/${g.slug}/`)}>서울 25개 구 쉽게 외우기</a>에 지도와 함께 정리했어요.</p>}
+</section>

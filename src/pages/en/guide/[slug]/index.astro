@@ -10,8 +10,9 @@ import KrDivisions from '../../../../guides-en/KrDivisions.astro';
 import IncheonReform from '../../../../guides-en/IncheonReform.astro';
 import GuTypes from '../../../../guides-en/GuTypes.astro';
 import LegalDong from '../../../../guides-en/LegalDong.astro';
+import SameName from '../../../../guides-en/SameName.astro';
 
-const BODY: Record<string, unknown> = { 'seoul-25-gu': SeoulGu, 'recall-practice': Recall, 'korea-divisions-2026': KrDivisions, 'incheon-reform-2026': IncheonReform, 'autonomous-vs-general-gu': GuTypes, 'legal-vs-administrative-dong': LegalDong };
+const BODY: Record<string, unknown> = { 'seoul-25-gu': SeoulGu, 'recall-practice': Recall, 'korea-divisions-2026': KrDivisions, 'incheon-reform-2026': IncheonReform, 'autonomous-vs-general-gu': GuTypes, 'legal-vs-administrative-dong': LegalDong, 'same-name-districts': SameName };
 
 export function getStaticPaths() {
   return visibleGuidesEn().map((g) => ({ params: { slug: g.slug }, props: { g } }));

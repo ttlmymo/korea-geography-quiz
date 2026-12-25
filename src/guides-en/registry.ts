@@ -33,6 +33,10 @@ const TEXT: Record<string, { title: string; description: string }> = {
     title: "How to Memorize Seoul's 25 Districts: North and South of the Hangang River, and Five Regions",
     description: "Split Seoul's 25 districts first into 14 north and 11 south of the Hangang River, then group them by the city's five regional living areas and Fill the Map's five lessons. This guide shows the method with maps and tables.",
   },
+  'same-name-districts': {
+    title: 'How Many Jung-gu Are There in Korea? Districts and Counties That Share a Name',
+    description: 'Korea has five Jung-gu and five Dong-gu, and four each of Seo-gu, Nam-gu and Buk-gu. This guide explains why the names repeat and how to tell the places apart on the map.',
+  },
   'recall-practice': {
     title: 'Memorizing Administrative Areas with Map Quizzes: Recall Beats Rereading',
     description: 'Research suggests that trying to recall a hidden name sticks longer than reading it again. This guide covers that research, what is still unsettled about review spacing, and how Fill the Map uses it to order your study.',

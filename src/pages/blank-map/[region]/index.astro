@@ -8,13 +8,14 @@ import { region } from '../../../lib/geo';
 import { sidoOf } from '../../../app/sidos';
 import { BLANK_INDEXED, KOREA_KEY, printKeys, printLessons, printMapOf } from '../../../lib/print';
 import KoreaNote from '../../../blank-notes/Korea.astro';
+import SeoulNote from '../../../blank-notes/Seoul.astro';
 
 export function getStaticPaths() {
   return printKeys().map((key) => ({ params: { region: key }, props: { key } }));
 }
 const { key } = Astro.props as { key: string };
 // 설명 글이 있는 쪽만 검색에 연다
-const NOTES: Record<string, typeof KoreaNote> = { [KOREA_KEY]: KoreaNote };
+const NOTES: Record<string, typeof KoreaNote> = { [KOREA_KEY]: KoreaNote, seoul: SeoulNote };
 const Note = NOTES[key];
 const open = BLANK_INDEXED.includes(key);
 if (open !== !!Note) throw new Error(`백지도 ${key}: 설명 글과 BLANK_INDEXED 가 어긋남`);

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { feature } from 'topojson-client';
 import { DATA_VER } from '../../src/consts.ts';
-import { SEOUL_FACTS as S, SIDO_FACTS as K } from '../../src/lib/map-facts.ts';
+import { SEOUL_FACTS as S, SIDO_FACTS as K, FROM_JUNG } from '../../src/lib/map-facts.ts';
 
 const GEO = path.join(import.meta.dirname, '../../public/data/geo', DATA_VER);
 const J = (f: string) => JSON.parse(fs.readFileSync(path.join(GEO, f), 'utf8'));
@@ -57,4 +57,18 @@ test('시·도: 바다에 닿지 않는 곳 · 충북의 이웃 · 넓은/작은
   for (const c of sets.keys()) if (c !== '43') assert.ok(near(c).length < K.chungbukNeighbors.length, `${c} 의 이웃 수`);
   const m = measured(t as never, t.objects.sido).sort((a, b) => b.area - a.area);
   assert.equal(m[0].p.sido, K.widest); assert.equal(m.at(-1)!.p.sido, K.smallest);
+});
+
+test('이름이 같은 구: 중구에서 본 방향 · 부산 중구는 남쪽', () => {
+  const cen = (g: { type: string; coordinates: unknown }) => { let A = 0, X = 0, Y = 0; for (const [q] of (g.type === 'Polygon' ? [g.coordinates] : g.coordinates) as Ring[][]) for (let i = 0, j = q.length - 1; i < q.length; j = i++) { const c = q[j][0] * q[i][1] - q[i][0] * q[j][1]; A += c; X += (q[j][0] + q[i][0]) * c; Y += (q[j][1] + q[i][1]) * c; } return [X / 3 / A, Y / 3 / A]; };
+  for (const [key, dirs] of Object.entries(FROM_JUNG)) {
+    const t = J(`${key}-sgg.topo.json`);
+    const own = (feature(t, t.objects.sgg) as unknown as { features: { properties: Record<string, string>; geometry: { type: string; coordinates: unknown } }[] }).features.filter((f) => f.properties.region === key);
+    const at = new Map(own.map((f) => [f.properties.sggName, cen(f.geometry)])), o = at.get('중구')!;
+    for (const [gu, want] of Object.entries(dirs)) {
+      const p = at.get(gu)!, a = Math.atan2(p[1] - o[1], (p[0] - o[0]) * Math.cos(o[1] * RAD)) / RAD;
+      assert.equal(['동', '북동', '북', '북서', '서', '남서', '남', '남동'][Math.round(((a + 360) % 360) / 45) % 8], want, `${key} ${gu}`);
+    }
+    if (key === 'busan') { const ys = [...at.values()].map((v) => v[1]).sort((a, b) => a - b); assert.ok(ys.indexOf(o[1]) < ys.length / 3, '부산 중구는 남쪽'); }
+  }
 });

@@ -1,0 +1,39 @@
+---
+// Text for the English blank map of Seoul (pair of Seoul.astro, same meaning). Facts: lib/map-facts.ts (checked by a unit test)
+import { href } from '../lib/paths';
+import { region, svgOf, enNameOf, listEn } from '../lib/geo';
+import { SEOUL_FACTS as F } from '../lib/map-facts';
+import { guideIf } from '../guides/registry';
+
+const r = region('seoul');
+const idOf = (ko: string) => r.items.find((x) => x.ko === ko)!.id;
+const en = (ko: string) => enNameOf(idOf(ko));
+const count = (ko: string) => svgOf('seoul').items.find((it) => it.id === idOf(ko))!.dongs.length;
+const river = F.riverNorth.length + F.riverSouth.length;
+const g = guideIf('seoul-25-gu');
+---
+<section class="d-sec pextra">
+  <h2>Fill in the 25 districts in this order</h2>
+  <ol>
+    <li><b>The {river} districts on the Hangang River</b>: Start with the river that crosses the map. Above it, from the west, are {listEn(F.riverNorth.map(en))}. Below it are {listEn(F.riverSouth.map(en))}. Once this line is in place, almost half of the map is done.</li>
+    <li><b>The four ends</b>: {en(F.ends.n)} is at the top, {en(F.ends.w)} at the far left, {en(F.ends.e)} at the far right and {en(F.ends.s)} at the bottom. "Seo" means west and "dong" means east, so the names of {en('강서구')} and {en('강동구')} tell you where they are.</li>
+    <li><b>The two downtown districts</b>: {en('종로구')} and {en('중구')} sit one above the other. {en(F.smallest)} is the smallest of the 25, so look for the cell with a small number.</li>
+    <li><b>The rest by their neighbors</b>: In the north, go from {en('노원구')} and {en('강북구')}, next to {en('도봉구')}, down to {en('성북구')}. {en('은평구')} and {en('서대문구')} are in the northwest, and {en('중랑구')} and {en('동대문구')} are in the northeast. In the southwest, follow {listEn(['양천구', '구로구', '금천구', '관악구'].map(en))}.</li>
+  </ol>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Districts that are often swapped</h2>
+  <ul>
+    <li><b>{en('강북구')} and {en('성북구')}</b>: Both names contain "buk" (north), but {en('강북구')} is farther north. {en('성북구')} touches {en('종로구')}.</li>
+    <li><b>{en('강서구')} and {en('양천구')}</b>: Only {en('강서구')} touches the Hangang River. {en('양천구')} lies south of it and does not reach the river.</li>
+    <li><b>{en('광진구')} and {en('성동구')}</b>: They are side by side north of the river. {en('성동구')} is on the west and {en('광진구')} is on the east.</li>
+    <li><b>{en('서대문구')} and {en('동대문구')}</b>: They are on the west and east sides of {en('종로구')} and do not touch each other.</li>
+  </ul>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Use one more sheet</h2>
+  <p>Print the map without numbers and color the 14 districts north of the river and the 11 south of it in different colors. Then try writing the number of administrative neighborhoods in each district. {en('송파구')} has the most with {count('송파구')}, and {en('금천구')} has the fewest with {count('금천구')}.</p>
+  {g && <p>For a way to remember the districts by region, with maps, see <a href={href(`/en/guide/${g.slug}/`)}>how to memorize Seoul's 25 districts</a>.</p>}
+</section>

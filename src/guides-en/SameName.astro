@@ -1,0 +1,91 @@
+---
+// G8 English pair of guides/SameName.astro (same meaning). Counts and one-line descriptions come from the region table (lib/same-name.ts);
+// directions seen from Jung-gu are checked by a unit test (lib/map-facts.ts). No Korean text on English pages.
+import RegionMap from '../components/RegionMap.astro';
+import LINES_EN from '../data/place-lines-en.json';
+import { href } from '../lib/paths';
+import { guideIfEn } from './registry';
+import { UNITS, emdUnitFile, enNameOf, listEn, region, TONE_FILL, type Tone } from '../lib/geo';
+import { sidoOf } from '../app/sidos';
+import { SAME_NAMES, samePlaces, GU_START } from '../lib/same-name';
+
+const EN: Record<string, string> = { 중구: 'Jung-gu', 동구: 'Dong-gu', 서구: 'Seo-gu', 남구: 'Nam-gu', 북구: 'Buk-gu', 강서구: 'Gangseo-gu', 고성군: 'Goseong-gun' };
+const CITY: Record<string, string> = { 서울: 'Seoul', 부산: 'Busan', 대구: 'Daegu', 광주: 'Gwangju', 대전: 'Daejeon', 울산: 'Ulsan' };
+const MEAN: Record<string, string> = { 중구: 'central district', 동구: 'east district', 서구: 'west district', 남구: 'south district', 북구: 'north district', 강서구: 'district west of the river', 고성군: 'a county name' };
+const n = (ko: string) => samePlaces(ko).length;
+const five = ['중구', '동구', '서구', '남구', '북구'];
+const dirTotal = five.reduce((s, k) => s + n(k), 0);
+const regionEn = (key: string) => sidoOf(key)!.en;
+const places = SAME_NAMES.flatMap((k) => samePlaces(k));
+const lineOf = (id: string) => { const l = (LINES_EN as Record<string, string>)[id]; if (!l) throw new Error(`G8 en: no line for ${id}`); return l; };
+const toneOf = (key: string) => Object.fromEntries(region(key).items.filter((it) => five.includes(it.ko)).map((it) => [it.id, it.ko === '중구' ? 'c' : 'a'])) as Record<string, Tone>;
+// Zoom the maps to the five districts and always show their names
+const idsOf = (key: string) => region(key).items.filter((it) => five.includes(it.ko)).map((it) => it.id);
+const emd = new Map<string, number>(); let emdTotal = 0;
+for (const u of Object.values(UNITS.emdUnits ?? {}).flat()) for (const it of emdUnitFile(u.code).items) { emd.set(it.ko, (emd.get(it.ko) ?? 0) + 1); emdTotal++; }
+const enOf = new Map(Object.values(UNITS.emdUnits ?? {}).flat().flatMap((u) => emdUnitFile(u.code).items.map((it) => [it.ko, it.en ?? it.ko] as const)));
+const top = [...emd].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => [enOf.get(k)!, v] as const);
+const only = [...emd.values()].filter((v) => v === 1).length;
+const num = (v: number) => v.toLocaleString('en-US');
+const gu = guideIfEn('autonomous-vs-general-gu'), ic = guideIfEn('incheon-reform-2026');
+---
+<div class="summary">
+  <b>Key points</b>
+  <span>1. There are five places each named Jung-gu and Dong-gu in Korea, and four each named Seo-gu, Nam-gu and Buk-gu (as of October 1, 2026).</span>
+  <span>2. The reason is that many big cities named their first districts after the center and the compass directions.</span>
+  <span>3. Say the name of the city with the district, find Jung-gu first and then look around it, and you will not mix them up.</span>
+</div>
+
+<h2>Seven names are shared by more than one place</h2>
+<p>Among Korea's cities, counties and districts, seven names are used by more than one place. Five of them are Jung-gu, Dong-gu, Seo-gu, Nam-gu and Buk-gu, which mean the central, east, west, south and north district. The other two are Gangseo-gu and Goseong-gun. The five names for the center and the directions alone make up {dirTotal} places.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">Name</th><th scope="col">Meaning</th><th scope="col" class="num">Places</th><th scope="col">Where</th></tr></thead>
+  <tbody>{SAME_NAMES.map((k) => <tr><td>{EN[k]}</td><td>{MEAN[k]}</td><td class="num">{n(k)}</td><td>{samePlaces(k).map((p) => regionEn(p.key)).join(' · ')}</td></tr>)}</tbody>
+</table></div>
+<p>The districts counted here are autonomous districts, whose residents elect the head of the district. Pohang in Gyeongbuk also has a Nam-gu and a Buk-gu, but they are general districts inside a city, so they are not counted.{gu && <> For how the two kinds differ, see <a href={href(`/en/guide/${gu.slug}/`)}>the guide to autonomous and general gu</a>.</>}</p>
+
+<h2>Why do so many names repeat?</h2>
+<p>Each city divided itself into districts on its own, and called downtown the central district and the areas around it by their direction. Daegu is a good example. The eastern, western and northern branch offices that opened in 1938 became Dong-gu, Seo-gu and Buk-gu when the district system began in 1963. When the cities grew and were divided further, the same kind of names continued.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">City</th><th scope="col">First districts</th><th scope="col">Created then</th><th scope="col">Created later</th></tr></thead>
+  <tbody>{GU_START.map((g) => <tr><td>{CITY[g.ko]}</td><td>{g.year}</td><td>{g.first.map((k) => EN[k]).join(' · ')}</td><td>{g.later.length ? g.later.map(([k, y]) => `${EN[k]} (${y})`).join(' · ') : 'none'}</td></tr>)}</tbody>
+</table></div>
+<p class="meta">Only districts named after the center or a direction are listed. The districts of Gwangju now belong to Jeonnam-Gwangju.</p>
+
+<h2>Find Jung-gu first, then look around it</h2>
+<p>When you learn these places on a map, look for Jung-gu first. In Daegu the names and the positions match well. Seo-gu is west of Jung-gu, Nam-gu is south of it and Buk-gu is north of it, while Dong-gu spreads widely from the east to the north. Dong-gu and Seo-gu in Daejeon, and Nam-gu and Dong-gu in Ulsan, also lie where their names say when you look from Jung-gu.</p>
+<RegionMap en region="daegu" tone={toneOf('daegu')} fit={idsOf('daegu')} labels alwaysLabel={idsOf('daegu')} label="Map of Daegu: Jung-gu and the districts around it, Dong-gu, Seo-gu, Nam-gu and Buk-gu, are colored" />
+<p>Busan is a little different. Seo-gu and Buk-gu match their names, but Dong-gu sits just northeast of Jung-gu, and Nam-gu is to the east, not the south. Jung-gu itself is on the southern coast, not in the middle of Busan. Busan kept growing outward after it was first divided into districts in 1957. The land that is now Gangseo-gu, for example, started to become part of Busan in 1978.</p>
+<RegionMap en region="busan" tone={toneOf('busan')} fit={idsOf('busan')} labels alwaysLabel={idsOf('busan')} label="Map of Busan: Jung-gu, Dong-gu, Seo-gu and Nam-gu near the southern coast and Buk-gu in the north are colored" />
+<p class="d-key"><span><i class="sw" style={`background:${TONE_FILL.c}`} aria-hidden="true"></i>Jung-gu</span> <span><i class="sw" style={`background:${TONE_FILL.a}`} aria-hidden="true"></i>Dong-gu, Seo-gu, Nam-gu, Buk-gu</span> <span>Both maps are zoomed in on these five districts.</span></p>
+
+<h2>Tell them apart in one line</h2>
+<p>Here is one line for each of the {places.length} places. Choose a name to open its map and introduction.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">Place</th><th scope="col">Where it is</th></tr></thead>
+  <tbody>{places.map((p) => <tr><td><a href={href(`/en/${p.key}/${p.slug}/`)}>{enNameOf(p.id)}, {regionEn(p.key)}</a></td><td>{lineOf(p.id)}</td></tr>)}</tbody>
+</table></div>
+<p>The two Gangseo-gu have something in common. Both are at the western end of their city, and both have an airport: Gimpo International Airport in Seoul and Gimhae International Airport in Busan. The two Goseong-gun, on the other hand, are far apart. One is at the northern end of the east coast in Gangwon, and the other is on the south coast in Gyeongnam.</p>
+
+<h2>Incheon gave up its direction names</h2>
+<p>Direction names can also disappear. Nam-gu in Incheon became Michuhol-gu on July 1, 2018. The city of Incheon describes it as the first case in which a direction name was changed to follow residents' opinions. On July 1, 2026, Jung-gu and Dong-gu were replaced by Jemulpo-gu and Yeongjong-gu, and Seo-gu became Seohae-gu. Before that, there were six places each named Jung-gu and Dong-gu, and five named Seo-gu.{ic && <> See <a href={href(`/en/guide/${ic.slug}/`)}>the guide to the Incheon reorganization</a> for details.</>}</p>
+<p>Namdong-gu, which is still in Incheon, looks like a direction name but is not one. According to the city, the "dong" here is the character for a village, not the one for east.</p>
+
+<h2>Neighborhood names repeat even more</h2>
+<p>Names repeat far more often at the level of eup, myeon and dong. The {num(emdTotal)} neighborhoods of Korea have {num(emd.size)} different names, and only {num(only)} of those names are used just once. The most common name is {top[0][0]}, found in {top[0][1]} places. Next come {listEn(top.slice(1).map(([k, v]) => `${k} (${v})`))}.</p>
+
+<h2>How to avoid mixing them up</h2>
+<ul>
+  <li><b>Say the city too</b>: Learn "Jung-gu in Daejeon" as one piece, not just "Jung-gu". When you write an address or look up a route, leaving out the city can take you to a different one.</li>
+  <li><b>Tie it to a neighbor</b>: Remember Nam-gu in Ulsan together with Jung-gu across the Taehwagang River, and Nam-gu in Busan together with Suyeong-gu.</li>
+  <li><b>Finish one city at a time</b>: Do not mix Daegu and Busan on the same day. Learn one city completely, then go on to the next.</li>
+</ul>
+<div class="cta"><b>Try it on the map</b><a class="btn" href={href('/en/#/kr/daegu/sgg/p1')}>Start Daegu lesson 1</a></div>
+
+<h2>Sources</h2>
+<ul class="src">
+  <li>Years the districts were created: histories published by <a href="https://www.junggu.seoul.kr/content.do?cmsid=14345">Jung-gu (Seoul)</a>, <a href="https://www.bsnamgu.go.kr/index.namgu?menuCd=DOM_000000101002001000">Nam-gu (Busan)</a>, <a href="https://www.bsbukgu.go.kr/index.bsbukgu?menuCd=DOM_000000106002001000">Buk-gu (Busan)</a>, <a href="https://www.dgs.go.kr/portal/contents.do?mid=0101010000">Seo-gu (Daegu)</a>, <a href="https://www.seogu.gwangju.kr/menu.es?mid=a10101010000">Seo-gu (Gwangju)</a>, <a href="https://www.djjunggu.go.kr/kr/sub05_02_01.do">Jung-gu (Daejeon)</a>, <a href="https://www.junggu.ulsan.kr/index.ulsan?menuCd=DOM_000000103003001000">Jung-gu (Ulsan)</a> and <a href="https://www.donggu.ulsan.kr/donggu/contents/contents.do?mId=5020101">Dong-gu (Ulsan)</a>, and the Encyclopedia of Korean Culture entry on <a href="https://encykorea.aks.ac.kr/Article/E0067020">Jung-gu (Busan)</a> (all in Korean)</li>
+  <li>Land of Gangseo-gu (Busan): <a href="https://www.bsgangseo.go.kr/portal/contents.do?mid=0601010000">history of Gangseo-gu</a> (in Korean)</li>
+  <li>Incheon: <a href="https://ko.wikisource.org/wiki/인천광역시_남구_명칭_변경에_관한_법률">the act that renamed Nam-gu</a> (in force July 1, 2018), <a href="https://www.incheon.go.kr/IC01070105/3012602">an Incheon city press release on direction names</a> (April 24, 2024) and <a href="https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=125833">a Ministry of the Interior and Safety press release on Seohae-gu</a> (May 7, 2026) (all in Korean)</li>
+  <li>Counts and positions: counted from the administrative boundaries as of October 1, 2026.</li>
+</ul>
