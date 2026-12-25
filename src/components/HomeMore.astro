@@ -1,0 +1,78 @@
+---
+// 홈 아래 정적 구역(2026-12-26 사용자 지시 '홈에 지역·가이드 링크 넣는 것도 진행해줘' — docs/ADSENSE_PLAN_2026-11-02.md 의 '정적 설명글과 지역·가이드 링크 블록').
+// 공부 화면(#app)은 자바스크립트가 그리므로, 무엇을 하는 곳인지와 지역 지도·가이드로 가는 길은 여기에 정적 글로 둔다.
+// 홈에서만 보인다: 같은 문서의 다른 공부 화면(#/kr/… 등)에서는 html.app-sub 로 숨긴다(app/main.ts render · 첫 그림 전에는 index.astro 의 한 줄 스크립트).
+// 지역은 지역 표의 허브(머리글 '지역 지도'와 같은 이름·차례), 가이드는 이 빌드에 있는 글만
+import { href } from '../lib/paths';
+import { HUBS, scopeEn, studyKo } from '../lib/regions';
+import { UNITS } from '../lib/geo';
+import { SITE_NAME, SITE_NAME_EN } from '../consts';
+import { visibleGuides } from '../guides/registry';
+import { visibleGuidesEn } from '../guides-en/registry';
+
+interface Props { lang?: 'ko' | 'en' }
+const { lang = 'ko' } = Astro.props;
+const en = lang === 'en';
+const hubs = HUBS.filter((s) => !en || s.hub!.en).map((s) => ({ t: (en ? s.hub!.en! : s.hub!.ko)[0], h: href(`${en ? '/en' : ''}/${s.key}/`) }));
+const guides = (en ? visibleGuidesEn() : visibleGuides()).map((g) => ({ t: g.title, h: href(`${en ? '/en' : ''}/guide/${g.slug}/`) }));
+const type = href(en ? '/en/#/type' : '/#/type'), blank = href(en ? '/en/blank-map/' : '/blank-map/'), all = href(en ? '/en/guide/' : '/guide/');
+---
+<div class="wrap home-more">
+  <section class="hm-about" aria-labelledby="hm-about">
+    <h2 id="hm-about">{en ? `How ${SITE_NAME_EN} works` : `${SITE_NAME}로 공부하는 방법`}</h2>
+    {en ? (
+      <div class="hm-text">
+        <p>{SITE_NAME_EN} is a free quiz for learning Korea's administrative areas by finding them on a blank map. It covers {scopeEn()}, the cities, counties and districts in them, and the towns and neighborhoods inside those. You don't need to sign in.</p>
+        <p>Each lesson is a small group of nearby places. You meet them with the names showing, then find them with the names hidden. If you miss one, the quiz tells you which way the right place is and asks again a few questions later. Places you have learned come back for review from the next day, at longer and longer intervals.</p>
+        <p>To practice writing the names, try <a href={type}>typing practice</a>. To work on paper, print a <a href={blank}>blank map</a> with numbered areas and an answer key.</p>
+      </div>
+    ) : (
+      <div class="hm-text">
+        <p>{SITE_NAME}는 이름을 가린 백지도에서 자리를 직접 찾으며 행정구역을 익히는 무료 퀴즈예요. <span class="hm-nb">{studyKo(!!UNITS.korea)}</span>, 그 안의 <span class="hm-nb">읍·면·동</span>까지 로그인 없이 공부할 수 있어요.</p>
+        <p>가까운 곳끼리 몇 곳씩 한 과로 묶었어요. 이름표를 보며 한 곳씩 만난 뒤, 이름을 가리고 찾아요. 틀리면 정답이 어느 방향에 있는지 알려 주고 몇 문제 뒤에 다시 물어봐요. 익힌 곳은 다음 날부터 간격을 점점 늘려 가며 복습에 나와요.</p>
+        <p>이름을 직접 써 보고 싶으면 <a href={type}>쓰기 연습</a>을, 종이에 풀고 싶으면 번호 문제지와 정답표가 있는 <a href={blank}>백지도</a>를 인쇄해 보세요.</p>
+      </div>
+    )}
+  </section>
+  <nav class="hm-maps" aria-labelledby="hm-maps">
+    <h2 id="hm-maps">{en ? 'Maps by region' : '지역별 지도'}</h2>
+    <p class="hm-sub">{en ? 'See a map with the names on it, and where each place is.' : '이름이 적힌 지도와 곳마다의 위치를 볼 수 있어요.'}</p>
+    <ul class="hm-list">{hubs.map((x) => <li><a href={x.h}>{x.t}</a></li>)}</ul>
+  </nav>
+  {guides.length > 0 && (
+    <nav class="hm-guides" aria-labelledby="hm-guides">
+      <h2 id="hm-guides">{en ? 'Study guides' : '학습 가이드'}</h2>
+      <p class="hm-sub">{en ? 'How to memorize the areas, and what changed in 2026.' : '행정구역을 외우는 방법과 2026년에 바뀐 내용을 정리했어요.'}</p>
+      <ul class="hm-list one">{guides.map((x) => <li><a href={x.h}>{x.t}</a></li>)}<li><a class="hm-all" href={all}>{en ? 'All guides' : '가이드 모두 보기'} <span aria-hidden="true">→</span></a></li></ul>
+    </nav>
+  )}
+</div>
+
+<style is:global>
+  /* 공부 화면이 뜨기 전 대체 글 동안 화면 한 장 높이를 잡아 둔다(이 구역이 먼저 보였다가 아래로 밀리지 않게) */
+  html.kgq-js #app:has(> .app-fallback) { min-height: 100vh; min-height: 100svh; }
+  html.app-sub .home-more { display: none; }
+</style>
+<style>
+  /* 홈의 '아래 구역'(app.css .h-more)과 같은 말: 위 2px 먹 선 · 제목 · 글 16. 폭도 앱 홈과 같게(600~1023 은 가운데 760) */
+  .home-more { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding-bottom: 40px; }
+  .home-more > * { display: flex; flex-direction: column; gap: 12px; min-width: 0; border-top: 2px solid var(--ink); padding-top: 14px; }
+  .home-more h2 { font-size: var(--fs-18); line-height: 1.45; }
+  .hm-text { display: flex; flex-direction: column; gap: 10px; max-width: 46em; font-size: 16px; line-height: 1.7; color: var(--ink-2); }
+  .hm-text a { font-weight: 600; }
+  .hm-nb { white-space: nowrap; }
+  .hm-sub { margin-top: -8px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+  .hm-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; border-top: 1px solid var(--line); }
+  .hm-list.one { grid-template-columns: minmax(0, 1fr); }
+  .hm-list li { border-bottom: 1px solid var(--line); }
+  .hm-list a { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 10px 0; font-size: 16px; line-height: 1.45; text-decoration: none; }
+  .hm-list a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .hm-list .hm-all { font-weight: 600; }
+  html[lang='en'] .hm-maps .hm-list { grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 600px) { html[lang='en'] .hm-maps .hm-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 600px) and (max-width: 1023px) { .home-more { max-width: calc(760px + 2 * var(--gutter)); } }
+  @media (min-width: 1024px) {
+    .home-more { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 52px; }
+    .hm-about { grid-column: 1 / -1; }
+  }
+</style>

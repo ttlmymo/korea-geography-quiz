@@ -355,6 +355,8 @@ async function boot() {
     current?.destroy?.();
     current = null;
     gen++;
+    // 홈 아래 정적 구역(components/HomeMore.astro)은 홈에서만 보인다
+    document.documentElement.classList.toggle('app-sub', route.name !== 'home');
     if (moved) {
       window.scrollTo(0, 0);
       // 화면 이동(설계서 9 route_open): 경로 틀 + 화면 상태(문제·요약·결과). 동 단원(N34): 구 고르기 emd_pick, 단원 쪽 emd_unit,
