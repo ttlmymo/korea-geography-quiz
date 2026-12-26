@@ -1,0 +1,43 @@
+---
+// Text for the English blank map of Gyeongnam (pair of Gyeongnam.astro, same meaning). Facts: lib/map-facts.ts REGION_FACTS (checked by a unit test); years and names are from the same sources as the place texts
+import { href } from '../lib/paths';
+import { listEn } from '../lib/geo';
+import { REGION_FACTS } from '../lib/map-facts';
+import { guideIfEn } from '../guides-en/registry';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.gyeongnam, { n, en, at, sheet } = noteKit('gyeongnam', 'en');
+const loop = F.chains[0].slice(0, -1);
+const g = guideIfEn('autonomous-vs-general-gu');
+---
+<section class="d-sec pextra">
+  <h2>Once around the rim, eleven areas</h2>
+  <p>The outer areas of Gyeongnam are linked like a ring. Leave {en('하동군')} in the southwest, head east along the coast and keep going counterclockwise: {loop.map(en).join(' → ')}. After these {loop.length} areas you are back at {en('하동군')}. The first four are on the south coast. The other seven border another province or metropolitan city.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Four inside the ring, three out at sea</h2>
+  <p>Inside the ring, from west to east, are {F.groups.inner.map(en).join(' → ')}. None of the four touches the sea or anything outside Gyeongnam. <a href={at('진주시')}>{en('진주시')}</a> has seven neighbors, the most in the province, so use it like a pin in the middle of the map.</p>
+  <p>Three are left on the sea side. From the west they are {listEn(F.groups.isles.map(en))}. {en('통영시')} is a piece of land joined to {en('고성군')} plus many islands. {listEn(['남해군', '거제시'].map(en))} are islands reached by bridge, so they have no land neighbors. 11 + 4 + 3 makes all {n}.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Telling similar names apart</h2>
+  <ul>
+    <li><b>{en('함안군')} and {en('함양군')}</b>: {en('함양군')} is in the western mountains next to Jeonbuk, and {en('함안군')} is an inner area beside {en('창원시')}. {en('합천군')}, northwest of {en('함안군')}, is the largest area in Gyeongnam.</li>
+    <li><b>{en('거제시')} and {en('거창군')}</b>: {en('거제시')} is an island in the southeast, and {en('거창군')} is in the mountains at the northern end. In 1414, in the Joseon period, the two were joined as Jechang-hyeon, and they were separated again the next year.</li>
+    <li><b>{en('창원시')} and {en('창녕군')}</b>: They sit one above the other. The lower one, on the sea, is {en('창원시')}. The upper one, next to Daegu, is {en('창녕군')}.</li>
+    <li><b>{en('고성군')}</b>: Gangwon has a {en('고성군')} too. The one in Gyeongnam is on the coast between {en('사천시')} and {en('창원시')}.</li>
+  </ul>
+</section>
+
+<section class="d-sec pextra">
+  <h2>What the name Tongyeong tells you</h2>
+  <p>Tongyeong is short for Samdo Sugun Tongjeyeong, the naval headquarters of the Joseon period. The headquarters moved here in 1604 and the name came with it, so the name itself reminds you that this area is by the sea. {en('통영시')} is the smallest area in Gyeongnam and also its southern end. From 1955 to 1995 the town itself was a separate city called Chungmu, after a title of Admiral Yi Sun-sin.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Older maps had twenty areas</h2>
+  <p>On July 1, 2010, the cities of Changwon, Masan and Jinhae merged into today's {en('창원시')}, so earlier maps of Gyeongnam have two more areas. The merged city has five districts inside it, but it is one area on this blank map.{g && <> <a href={href(`/en/guide/${g.slug}/`)}>{g.title}</a> tells you why districts inside a city are not counted separately.</>}</p>
+  <p>In the east, {listEn(['양산시', '김해시', '창원시'].map(en))} border Busan, and {listEn(['밀양시', '양산시'].map(en))} border Ulsan. Ulsan left Gyeongsangnam-do in 1997 to become a metropolitan city. The islands and the coast have complicated shapes, so go over them once more with the <a href={sheet(1).url}>{sheet(1).name}</a> sheet.</p>
+</section>

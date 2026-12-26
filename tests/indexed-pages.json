@@ -1,6 +1,6 @@
 {
  "_note": "운영 기준 목록(계획서 E9): 지금 운영에 나간 색인 쪽과 그 lastmod·내용 지문(tools/site-rules.mjs contentHash — 제목·설명·본문 글, 데이터 판 이름 뺌). 방침 두 쪽의 lastmod 는 본문 시행일이다. tools/check.mjs 7 이 이것과 견줘 새 색인 쪽 상한(한 배포 5개)·빠진 쪽·lastmod 내용 기준을 본다. 운영에 배포한 뒤 그 빌드로 node tools/check.mjs --write-baseline --from \"<배포 설명>\" 을 돌려 다시 쓴다",
- "from": "2026-12-26 전남광주·경북 백지도 공개",
+ "from": "2026-12-26 경남 백지도 공개",
  "pages": [
   {"path":"/","lastmod":"2026-12-26","hash":"7a10bd6b390d3f89"},
   {"path":"/en/","lastmod":"2026-12-26","hash":"875b55aad16b0d95"},
@@ -542,6 +542,8 @@
   {"path":"/en/blank-map/jeonnam-gwangju/","lastmod":"2026-12-26","hash":"b26ef6a848335100"},
   {"path":"/blank-map/gyeongbuk/","lastmod":"2026-12-26","hash":"3702de4d6e405140"},
   {"path":"/en/blank-map/gyeongbuk/","lastmod":"2026-12-26","hash":"0c192e50f6a5327c"},
+  {"path":"/blank-map/gyeongnam/","lastmod":"2026-12-26","hash":"5d510393bb55a009"},
+  {"path":"/en/blank-map/gyeongnam/","lastmod":"2026-12-26","hash":"23c0d589945beb6c"},
   {"path":"/about/","lastmod":"2026-12-26","hash":"b6b6b899db4c22b9"},
   {"path":"/en/about/","lastmod":"2026-12-26","hash":"93b3283099717511"},
   {"path":"/contact/","lastmod":"2026-11-06","hash":"7b2d23c803009368"},
