@@ -1,0 +1,49 @@
+---
+// Text for the English blank map of Chungnam (pair of Chungnam.astro, same meaning). Facts: lib/map-facts.ts REGION_FACTS (checked by a unit test); years are from the same sources as the place texts
+import { listEn } from '../lib/geo';
+import { REGION_FACTS } from '../lib/map-facts';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.chungnam, { n, en, at, sheet } = noteKit('chungnam', 'en');
+---
+<section class="d-sec pextra">
+  <h2>{en('공주시')} and the seven areas around it</h2>
+  <p>Start the blank map of Chungnam with {en('공주시')}, right in the middle. It has {F.hubNeighbors} neighbors, the most in Chungnam, and it is also the largest area. Going counterclockwise from {en('천안시')} in the north, they are {F.groups.around.map(en).join(' → ')}. With {en('공주시')} itself, that is already eight of the {n} areas.</p>
+  <p>There seems to be a hole between {en('계룡시')} and {en('천안시')}. That land is not part of Chungnam. It is Daejeon and Sejong.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Six areas on the Yellow Sea side</h2>
+  <p>Next comes the coast. From {en('당진시')} in the north, go down through {listEn(['서산시', '홍성군', '보령시'].map(en))} to {en('서천군')}. That makes five. The peninsula hanging off the left side of {en('서산시')} is the sixth, {en('태안군')}. It is the western end of Chungnam, and {en('서산시')} is its only land neighbor. The Gyeongnyeolbiyeoldo islands, far out at sea from {en('태안군')}, are off the sheet and are not drawn.</p>
+  <p>{en('아산시')} also touches the sea a little in the north, but you have already filled it in. After the ring and the coast, one area is still empty: {en('금산군')}.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>{en('금산군')}, off on its own</h2>
+  <p>{en('금산군')} is both the eastern end and the southern end of Chungnam. It lies below Daejeon, and {en('논산시')} is its only neighbor inside the province. It belonged to Jeollabuk-do from 1896 and joined Chungcheongnam-do in 1963. It still shares borders with Wanju-gun, Jinan-gun and Muju-gun in Jeonbuk.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Five names that end in "san"</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">Name</th><th scope="col">Where it is</th></tr></thead>
+    <tbody>
+      <tr><td>{en('서산시')}</td><td>Northwest coast, next to {en('태안군')}</td></tr>
+      <tr><td>{en('아산시')}</td><td>North, between {en('천안시')} and {en('당진시')}</td></tr>
+      <tr><td>{en('예산군')}</td><td>Inland, southwest of {en('아산시')}. It touches neither the sea nor another province</td></tr>
+      <tr><td>{en('논산시')}</td><td>South of {en('공주시')}, on the border with Jeonbuk</td></tr>
+      <tr><td>{en('금산군')}</td><td>Southeastern end, below Daejeon</td></tr>
+    </tbody>
+  </table></div>
+  <p>{en('서산시')} and {en('서천군')} are also easy to switch because both start with "Seo". On the coast, {en('서산시')} is near the top and {en('서천군')} is at the bottom.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Years when the borders changed</h2>
+  <ul>
+    <li><b>1989</b>: {en('태안군')} was separated from Seosan-gun, which it had been merged into in 1914.</li>
+    <li><b>2003</b>: Duma-myeon in {en('논산시')} became <a href={at('계룡시')}>{en('계룡시')}</a>. A single township turned into a city, so it is the smallest area in Chungnam. {en('공주시')} is more than 14 times its size.</li>
+    <li><b>2012</b>: Yeongi-gun and part of {en('공주시')} left the province to form Sejong. If you see Yeongi-gun, your map was made before that.</li>
+  </ul>
+  <p>For small areas like {en('계룡시')}, the <a href={sheet(4).url}>{sheet(4).name}</a> sheet gives you plenty of room to write.</p>
+</section>

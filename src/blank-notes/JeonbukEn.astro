@@ -1,0 +1,49 @@
+---
+// Text for the English blank map of Jeonbuk (pair of Jeonbuk.astro, same meaning). Facts: lib/map-facts.ts REGION_FACTS (checked by a unit test); names and years are from the same sources as the place texts
+import { listEn } from '../lib/geo';
+import { REGION_FACTS } from '../lib/map-facts';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.jeonbuk, { n, en, at, sheet } = noteKit('jeonbuk', 'en');
+---
+<section class="d-sec pextra">
+  <h2>{n} areas in four groups</h2>
+  <p>Jeonbuk is quick to learn if you take the first syllable of each name and say them together. Divide the map into these four groups and write in one group at a time.</p>
+  <ul>
+    <li><b>Mu-Jin-Jang</b>: {listEn(F.groups.mujinjang.map(en))}, in the mountains of the east. Any two of them share a border.</li>
+    <li><b>Im-Sun-Nam</b>: {listEn(F.groups.imsunnam.map(en))} in the south. These three also fit together in a triangle.</li>
+    <li><b>Four on the Yellow Sea</b>: {F.groups.sea.map(en).join(' → ')}, starting from the north.</li>
+    <li><b>The other four</b>: {listEn(F.groups.rest.map(en))}. They fill the space between the coast and the mountains.</li>
+  </ul>
+</section>
+
+<section class="d-sec pextra">
+  <h2>The smallest area sits inside the largest</h2>
+  <p>{en('전주시')} is the smallest area in Jeonbuk, and {en('완주군')}, which wraps around it, is the largest. {en('전주시')} has only three neighbors: {listEn(['완주군', '익산시', '김제시'].map(en))}.</p>
+  <p>The two were once a single county. In 1935 the town of Jeonju was raised in rank and left the county, and the rest of the old Jeonju-gun took the new name {en('완주군')}. The "jeon" of Jeonju and the "wan" of Wanju both mean "whole", so the names still show that they belonged together.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>{en('무주군')} meets four other provinces</h2>
+  <p>At the eastern end, {en('무주군')} touches Chungnam, Chungbuk, Gyeongbuk and Gyeongnam. No other area in Jeonbuk touches more than two, so this is the busiest corner of the map. The name Muju was also made by joining two places: Mupung, which was on Silla land, and Jugye, which was on Baekje land.</p>
+  <p>{listEn(F.inner.map(en))} are the opposite. They touch nothing outside Jeonbuk. {en('임실군')} has six neighbors, so use it as your reference point when the southern areas get confusing.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Names that disappeared in 1995</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">Name on an old map</th><th scope="col">Look for this area now</th></tr></thead>
+    <tbody>
+      <tr><td>Iri-si</td><td>{en('익산시')}</td></tr>
+      <tr><td>Okgu-gun</td><td>{en('군산시')}</td></tr>
+      <tr><td>Jeongju-si</td><td>{en('정읍시')}</td></tr>
+      <tr><td>Namwon-gun, Gimje-gun</td><td>{en('남원시')}, {en('김제시')}</td></tr>
+    </tbody>
+  </table></div>
+  <p>All of these went away when cities and counties merged in 1995. The province itself changed its name on January 18, 2024, from Jeollabuk-do to Jeonbuk Special Self-Governing Province. The first part of Jeolla comes from Jeonju. The second part comes from Naju, which you will find on the blank map of Jeonnam-Gwangju.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>One more look</h2>
+  <p>{en('정읍시')}, <a href={at('임실군')}>{en('임실군')}</a> and {en('순창군')} have no corner that stands out, so they tend to be the last ones people remember. The <a href={sheet(4).url}>{sheet(4).name}</a> sheet shows these three together with {en('남원시')}. One extra round with it helps a lot. Eocheongdo, an island far out at sea from {en('군산시')}, is off the sheet.</p>
+</section>
