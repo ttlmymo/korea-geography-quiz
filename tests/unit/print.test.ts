@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildPrintMap, clipToData, farMakerOf, koreaSvg, mmPerUnit, numberPt, MAP_H_MM, MAP_W_MM, NUM_MIN_PT, NUM_PT, type SidoTopo } from '../../src/lib/print-core.ts';
+import { buildPrintMap, clipToData, farMakerOf, keepInFrame, koreaSvg, mmPerUnit, numberPt, MAP_H_MM, MAP_W_MM, NUM_MIN_PT, NUM_PT, type SidoTopo } from '../../src/lib/print-core.ts';
 import { farPolys } from '../../src/lib/far-isles.ts';
 
 const root = path.join(import.meta.dirname, '../..');
@@ -35,6 +35,22 @@ test('번호 글자: 넉넉하면 8pt, 좁으면 줄이고, 너무 좁으면 nul
 test('경계 밖 조각 빼기: 데이터 범위 밖 시작점의 조각은 버린다', () => {
   assert.equal(clipToData('M10 10L20 20ZM2000 5L2010 5Z', 1000, 1000), 'M10 10L20 20Z');
   assert.equal(clipToData('', 1000, 1000), '');
+});
+
+test('이웃 땅: 틀에 걸치는 조각은 첫 점이 밖이어도 남기고, 아주 밖인 조각만 뺀다', () => {
+  assert.equal(keepInFrame('M-50 10L20 10L20 40ZM2000 5L2010 5L2010 9Z', 1000, 1000), 'M-50 10L20 10L20 40Z');
+  assert.equal(keepInFrame('', 1000, 1000), '');
+  // 진짜 자료: 지도 안에 점이 하나라도 있는 이웃 땅·강 조각은 모두 백지도에 나온다(부산의 경남 땅이 빠졌던 것)
+  let kept = 0;
+  for (const k of svgKeys) {
+    const svg = read(`src/data/svg/${k}.json`), r = units.regions.find((x) => x.key === k)!;
+    const m = buildPrintMap(k, svg, svg.items, r.items.map((it) => ({ id: it.id, ko: it.ko, en: it.id })), svg.out, svg.water, { far: farOf(k) });
+    for (const [src, got] of [[svg.out, m.out], [svg.water, m.water]] as [string, string][]) for (const part of src.split('M').filter(Boolean)) {
+      if (![...part.matchAll(/(-?\d+) (-?\d+)/g)].some((p) => +p[1] > 0 && +p[1] < svg.w && +p[2] > 0 && +p[2] < svg.h)) continue;
+      assert.ok(got.includes(`M${part}`), `${k}: 이웃 땅 조각이 빠짐 M${part.slice(0, 20)}`); kept++;
+    }
+  }
+  assert.ok(kept > 100, String(kept));
 });
 
 const grid = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `kr:t:${i}`, d: `M${i} 0L${i + 1} 0L${i} 1Z`, lx: 10 + i, ly: 10, ir: 20 }));

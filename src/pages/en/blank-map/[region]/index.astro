@@ -8,12 +8,14 @@ import { sidoOf } from '../../../../app/sidos';
 import { BLANK_INDEXED, KOREA_KEY, printKeys, printLessons, printMapOf } from '../../../../lib/print';
 import KoreaNote from '../../../../blank-notes/KoreaEn.astro';
 import SeoulNote from '../../../../blank-notes/SeoulEn.astro';
+import BusanNote from '../../../../blank-notes/BusanEn.astro';
+import GyeonggiNote from '../../../../blank-notes/GyeonggiEn.astro';
 
 export function getStaticPaths() {
   return printKeys().map((key) => ({ params: { region: key }, props: { key } }));
 }
 const { key } = Astro.props as { key: string };
-const NOTES: Record<string, typeof KoreaNote> = { [KOREA_KEY]: KoreaNote, seoul: SeoulNote };
+const NOTES: Record<string, typeof KoreaNote> = { [KOREA_KEY]: KoreaNote, seoul: SeoulNote, busan: BusanNote, gyeonggi: GyeonggiNote };
 const Note = NOTES[key];
 const open = BLANK_INDEXED.includes(key);
 if (open !== !!Note) throw new Error(`blank map ${key}: the text and BLANK_INDEXED do not match`);

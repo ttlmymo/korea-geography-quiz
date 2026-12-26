@@ -11,7 +11,7 @@ import { buildPrintMap, farMakerOf, koreaSvg, MAP_H_LESSON_MM, type PrintMap, ty
 export const PRINT_MIN_ITEMS = 3;
 export const KOREA_KEY = 'korea';
 /** 설명 글(src/blank-notes/)을 붙여 검색에 연 백지도 쪽. 목록 쪽(/blank-map/)은 늘 연다. 나머지 지역과 과별 백지도는 noindex(글이 붙는 대로 한 배포 5쪽 안에서 하나씩 더한다) */
-export const BLANK_INDEXED: readonly string[] = [KOREA_KEY, 'seoul'];
+export const BLANK_INDEXED: readonly string[] = [KOREA_KEY, 'seoul', 'busan', 'gyeonggi'];
 
 /** 백지도 쪽이 있는 키: 전국 + 지역(공개 차례) */
 export function printKeys(): string[] {

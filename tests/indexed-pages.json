@@ -1,6 +1,6 @@
 {
  "_note": "운영 기준 목록(계획서 E9): 지금 운영에 나간 색인 쪽과 그 lastmod·내용 지문(tools/site-rules.mjs contentHash — 제목·설명·본문 글, 데이터 판 이름 뺌). 방침 두 쪽의 lastmod 는 본문 시행일이다. tools/check.mjs 7 이 이것과 견줘 새 색인 쪽 상한(한 배포 5개)·빠진 쪽·lastmod 내용 기준을 본다. 운영에 배포한 뒤 그 빌드로 node tools/check.mjs --write-baseline --from \"<배포 설명>\" 을 돌려 다시 쓴다",
- "from": "2026-12-26 서울 백지도 공개·가이드 G8",
+ "from": "날짜 2026-12-26 부산·경기 백지도 공개",
  "pages": [
   {"path":"/","lastmod":"2026-12-26","hash":"7a10bd6b390d3f89"},
   {"path":"/en/","lastmod":"2026-12-26","hash":"875b55aad16b0d95"},
@@ -518,6 +518,10 @@
   {"path":"/en/blank-map/korea/","lastmod":"2026-12-26","hash":"061ee7b3814a600d"},
   {"path":"/blank-map/seoul/","lastmod":"2026-12-26","hash":"46c5dcbcdb9801ee"},
   {"path":"/en/blank-map/seoul/","lastmod":"2026-12-26","hash":"34933197788dcbd5"},
+  {"path":"/blank-map/busan/","lastmod":"2026-12-26","hash":"3094811367de1362"},
+  {"path":"/en/blank-map/busan/","lastmod":"2026-12-26","hash":"7be242757887264d"},
+  {"path":"/blank-map/gyeonggi/","lastmod":"2026-12-26","hash":"17325548690b5836"},
+  {"path":"/en/blank-map/gyeonggi/","lastmod":"2026-12-26","hash":"5ed5f6c53076c1af"},
   {"path":"/about/","lastmod":"2026-12-26","hash":"b6b6b899db4c22b9"},
   {"path":"/en/about/","lastmod":"2026-12-26","hash":"93b3283099717511"},
   {"path":"/contact/","lastmod":"2026-11-06","hash":"7b2d23c803009368"},

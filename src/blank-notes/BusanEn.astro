@@ -1,0 +1,47 @@
+---
+// Text for the English blank map of Busan (pair of Busan.astro, same meaning). Facts: lib/map-facts.ts (checked by a unit test); the 1995 changes and the meaning of Sasang and Saha are from the same sources as the place texts
+import { href } from '../lib/paths';
+import { region, enNameOf, listEn } from '../lib/geo';
+import { BUSAN_FACTS as F } from '../lib/map-facts';
+import { guideIfEn } from '../guides-en/registry';
+
+const r = region('busan');
+const en = (ko: string) => enNameOf(r.items.find((x) => x.ko === ko)!.id);
+const l1 = r.lessons.find((l) => l.no === 1)!;
+const g = guideIfEn('same-name-districts');
+---
+<section class="d-sec pextra">
+  <h2>Ten areas along the coast</h2>
+  <p>Of the {r.items.length} areas in Busan, {F.coast.length + 1} touch the sea. Start with {en(F.coast[0])} at the eastern end and follow the coast west: {F.coast.map(en).join(' → ')}. These nine sit side by side, and the island in the sea in front of {en('중구')} is {en(F.island)}.</p>
+  <p>The last one, {en(F.coast.at(-1)!)}, is across the Nakdonggang River. This blank map does not draw the river, but the border between {en('강서구')} and its neighbors {listEn(F.river.map(en))} mostly follows it.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>The six areas left inland</h2>
+  <ul>
+    <li><b>Three from top to bottom</b>: {listEn(['금정구', '동래구', '연제구'].map(en))}, in that order.</li>
+    <li><b>One in the middle</b>: West of {en('연제구')} is {en(F.hub)}. It has {F.hubNeighbors} neighbors, more than any other district in Busan, so it is a good one for checking the areas around it.</li>
+    <li><b>Two on the Nakdonggang River side</b>: {en('북구')} is above and {en('사상구')} is below. Under {en('사상구')} comes {en('사하구')} on the coast. In the Joseon period, Sacheon-myeon was divided into an upper part, Sasang, and a lower part, Saha. "Sang" means upper and "ha" means lower, so the names tell you which one is on top.</li>
+  </ul>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Names that can mislead you</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">Name</th><th scope="col">On the map</th></tr></thead>
+    <tbody>
+      <tr><td>{en('동구')} ("east")</td><td>It is right next to {en('중구')}, not at the eastern end of Busan. The eastern end is {en(F.ends.e)}.</td></tr>
+      <tr><td>{en('남구')} ("south")</td><td>The area that reaches farthest south is {en(F.ends.s)}, not {en('남구')}.</td></tr>
+      <tr><td>{en('북구')} ("north")</td><td>{en('금정구')} reaches farther north than {en('북구')}, and {en(F.ends.n)} is at the very top.</td></tr>
+      <tr><td>{en('서구')} ("west")</td><td>It is a small area on the west side of {en('중구')}. The large one at the left end of the map is {en('강서구')}.</td></tr>
+      <tr><td>{en('부산진구')}</td><td>It is an inland area that does not touch the sea. The train station with a similar name, Busanjin Station, is in {en('동구')}.</td></tr>
+    </tbody>
+  </table></div>
+  {g && <p>To see why names based on directions seem out of place today, read <a href={href(`/en/guide/${g.slug}/`)}>{g.title}</a>.</p>}
+</section>
+
+<section class="d-sec pextra">
+  <h2>Large areas, small areas and old maps</h2>
+  <p>Together, {listEn(F.two.map(en))} make up a little more than half of Busan. The smallest, {en(F.smallest)}, is less than one seventieth the size of {en('기장군')}. Small areas like {en('중구')} are hard to write in, so print <a href={href('/en/blank-map/busan/1/')}>Lesson 1: {l1.en}</a> as a separate, larger map.</p>
+  <p>An old map at home may show a different number of areas. In 1995, {en('연제구')} was split off from {en('동래구')}, {en('사상구')} from {en('북구')} and {en('수영구')} from {en('남구')}, and {en('기장군')} joined Busan. Just before 1995, Busan had 12 areas.</p>
+</section>

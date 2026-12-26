@@ -75,6 +75,19 @@ export function clipToData(d: string, w: number, h: number): string {
 }
 
 const pointsOf = (d: string): [number, number][] => [...d.matchAll(/(-?\d+) (-?\d+)/g)].map((m) => [+m[1], +m[2]]);
+
+/**
+ * 이웃 땅·강 경로에서 데이터 범위(0~w, 0~h)에 조금이라도 걸치는 조각만 남긴다. 넘치는 부분은 SVG viewBox 가 자른다.
+ * 첫 점만 보는 clipToData 를 이웃 땅에 쓰면 틀 밖에서 시작하는 큰 땅(부산의 경남, 경기의 북한·충청)이 통째로 빠져 바다처럼 하얗게 나왔다(2026-12-26 고침)
+ */
+export function keepInFrame(d: string, w: number, h: number): string {
+  return d.split('M').filter((part) => {
+    const P = pointsOf(part);
+    if (!P.length) return false;
+    const xs = P.map((q) => q[0]), ys = P.map((q) => q[1]);
+    return Math.min(...xs) < w && Math.max(...xs) > 0 && Math.min(...ys) < h && Math.max(...ys) > 0;
+  }).map((part) => `M${part}`).join('');
+}
 const inRange = (x: number, y: number, w: number, h: number) => x >= 0 && x <= w && y >= 0 && y <= h;
 
 /** buildPrintMap 선택: clip = 데이터 범위 밖 섬 조각 빼기(지역 전체), focus = 번호를 붙일 곳(과 백지도 — 나머지는 회색 맥락), maxH = 지도 높이 상한(mm), far = 먼 섬 상자(farBoxesOf) */
@@ -140,6 +153,7 @@ export function buildPrintMap(key: string, size: { w: number; h: number }, items
   }
   const mm = mmPerUnit(vw, vh, o.maxH);
   const clipD = (d: string) => (clip ? clipToData(d, size.w, size.h) : d);
+  const keepD = (d: string) => (clip ? keepInFrame(d, size.w, size.h) : d);
   const cells: PrintCell[] = sorted.map((n, i) => {
     const it = byId.get(n.id)!;
     const no = i + 1;
@@ -155,7 +169,7 @@ export function buildPrintMap(key: string, size: { w: number; h: number }, items
   const ctx = focus ? items.filter((it) => !focus.has(it.id) && pointsOf(it.d).some(([x, y]) => inView(x, y))).map((it) => ({ id: it.id, d: it.d })) : [];
   return {
     key, w: vw, h: vh, vb, ctx, mm, cells, insets,
-    out: clipD(out), water: clipD(water),
+    out: keepD(out), water: keepD(water),
     tight: cells.filter((c) => c.pt === null).map((c) => c.id),
   };
 }

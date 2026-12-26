@@ -1,0 +1,51 @@
+---
+// 경기 백지도 쪽의 설명 글(2026-12-26). 해요체. 영어는 GyeonggiEn.astro(같은 뜻)
+// 사실: 두 바퀴·이웃·넓이는 lib/map-facts.ts(시험이 경계 자료로 확인), 서울의 구 이름은 판의 이웃 자료, 남양주가 나뉜 해는 소개 글(data/intro-kr.json)과 같은 자료
+import { href } from '../lib/paths';
+import { region, neighborsOf } from '../lib/geo';
+import { GYEONGGI_FACTS as F } from '../lib/map-facts';
+import { guideIf } from '../guides/registry';
+
+const r = region('gyeonggi');
+const item = (ko: string) => r.items.find((x) => x.ko === ko)!;
+const place = (ko: string) => href(`/gyeonggi/${item(ko).slug}/`);
+const rows = F.ring.map((ko) => ({ ko, gu: neighborsOf(r, item(ko).id).filter((n) => n.name.startsWith('서울 ')).map((n) => n.name.slice(3)) }));
+const most = [...rows].sort((a, b) => b.gu.length - a.gu.length)[0];
+const l = (no: number) => r.lessons.find((x) => x.no === no)!;
+const g = guideIf('autonomous-vs-general-gu');
+---
+<section class="d-sec pextra">
+  <h2>두 바퀴 돌고 일곱 칸</h2>
+  <p>경기도는 {r.items.length}칸이라 번호대로 외우면 금방 섞여요. 지도 가운데의 회색 땅인 서울을 기준으로 안쪽을 한 바퀴, 가장자리를 한 바퀴 돈 다음 사이에 남은 칸을 채우면 한 곳도 빠지지 않아요.</p>
+  <ol>
+    <li><b>안쪽 바퀴, 서울과 맞닿은 {F.ring.length}곳</b>: 서쪽의 김포시에서 시작해 시계 방향으로 돌아요. {F.ring.join(' → ')} 차례예요. 마지막 부천시와 처음의 김포시 사이에는 인천이 끼어 있어요.</li>
+    <li><b>바깥 바퀴, 가장자리 {F.edge.length}곳</b>: 서해 쪽 시흥시에서 시작해 이번에는 시계 반대 방향으로 돌아요. {F.edge.join(' → ')} 차례예요. 남쪽 끝은 {F.ends.s}, 동쪽 끝은 {F.ends.e}, 북쪽 끝은 {F.ends.n}이에요.</li>
+    <li><b>남은 {F.rest.length}곳</b>: {F.rest.join('·')}예요. 서울에도, 바다에도, 다른 시·도에도 닿지 않아요. 동두천시만 북쪽에 있고 나머지는 서울보다 남쪽에 있어요.</li>
+  </ol>
+</section>
+
+<section class="d-sec pextra">
+  <h2>서울의 어느 구와 붙어 있을까</h2>
+  <p>서울의 구를 먼저 익혔다면 안쪽 바퀴는 이 표로 자리를 맞춰 볼 수 있어요. 가장 많은 구와 맞닿은 곳은 {most.ko}로, {most.gu.length}곳이에요.</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">시</th><th scope="col">맞닿은 서울의 구</th></tr></thead>
+    <tbody>{rows.map((x) => <tr><td>{x.ko}</td><td>{x.gu.join(' · ')}</td></tr>)}</tbody>
+  </table></div>
+</section>
+
+<section class="d-sec pextra">
+  <h2>이름이 닮은 시·군</h2>
+  <ul>
+    <li><b>양주시와 남양주시</b>: 이름은 닮았지만 서로 맞닿지 않아요. 두 시 사이에 의정부시와 포천시가 있어요. <a href={place('남양주시')}>남양주시</a>는 1980년에 양주에서 갈라져 나온 곳이에요.</li>
+    <li><b>안양시·안산시·안성시</b>: 안양시는 서울 남쪽에 붙어 있고, 안산시는 서해 바닷가, 안성시는 경기도의 남쪽 끝이에요.</li>
+    <li><b>이천시와 여주시</b>: 나란히 붙어 있는데 서쪽이 이천시, 동쪽이 여주시예요.</li>
+    <li><b>연천군·포천시·동두천시</b>: 연천군이 맨 북쪽, 포천시가 그 동쪽 아래예요. 동두천시는 연천군·포천시·양주시, 세 곳에 둘러싸인 작은 칸이에요.</li>
+    <li><b>광주시</b>: 전남광주통합특별시와는 다른 곳이에요. <a href={place('광주시')}>경기도 광주시</a>는 성남시의 동쪽에 있어요.</li>
+  </ul>
+</section>
+
+<section class="d-sec pextra">
+  <h2>칸이 작은 곳은 나눠서 뽑기</h2>
+  <p>{F.widest.join('·')} 세 곳이 경기도 땅의 4분의 1쯤을 차지해요. 가장 넓은 {F.widest[0]}은 가장 작은 {F.smallest}의 스무 배가 넘어요. 서울 둘레의 작은 칸에 이름을 쓰기 어려우면 <a href={href('/blank-map/gyeonggi/1/')}>1과 {l(1).title}</a>, <a href={href('/blank-map/gyeonggi/2/')}>2과 {l(2).title}</a> 백지도를 따로 뽑아 보세요.</p>
+  <p>수원시나 성남시처럼 안에 구가 있는 시도 이 백지도에서는 한 칸이에요.{g && <> 시 안의 구가 서울의 구와 어떻게 다른지는 <a href={href(`/guide/${g.slug}/`)}>{g.title}</a>에 정리했어요.</>}</p>
+</section>

@@ -1,0 +1,47 @@
+---
+// 부산 백지도 쪽의 설명 글(2026-12-26). 해요체. 영어는 BusanEn.astro(같은 뜻)
+// 사실: 자리·이웃·넓이는 lib/map-facts.ts(시험이 경계 자료로 확인), 1995년에 나뉜 구와 사상·사하의 뜻은 구·군 소개 글(data/intro-kr.json)과 같은 자료
+import { href } from '../lib/paths';
+import { region } from '../lib/geo';
+import { BUSAN_FACTS as F } from '../lib/map-facts';
+import { guideIf } from '../guides/registry';
+
+const r = region('busan');
+const l1 = r.lessons.find((l) => l.no === 1)!;
+const g = guideIf('same-name-districts');
+---
+<section class="d-sec pextra">
+  <h2>바닷가를 따라가며 열 칸</h2>
+  <p>부산의 {r.items.length}칸 가운데 {F.coast.length + 1}칸이 바다에 닿아요. 동쪽 끝의 {F.coast[0]}에서 시작해 바닷가를 따라 서쪽으로 가 보세요. {F.coast.join(' → ')} 차례로 아홉 칸이 옆으로 이어지고, 중구 앞바다의 섬이 {F.island}예요.</p>
+  <p>맨 끝의 {F.coast.at(-1)}는 낙동강 건너편이에요. 이 백지도에는 강을 따로 그리지 않았지만, 강서구와 맞닿은 {F.river.join('·')} 쪽 경계가 대체로 낙동강을 따라가요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>안쪽에 남는 여섯 칸</h2>
+  <ul>
+    <li><b>위에서 아래로 세 칸</b>: 금정구, 동래구, 연제구가 차례로 놓여 있어요.</li>
+    <li><b>가운데 한 칸</b>: 연제구의 서쪽이 {F.hub}예요. 이웃한 구가 {F.hubNeighbors}곳으로 부산에서 가장 많아서, 이 칸을 맞히면 둘레를 확인하기 좋아요.</li>
+    <li><b>낙동강 쪽 두 칸</b>: 북구가 위, 사상구가 아래예요. 사상구 밑으로는 바닷가의 사하구가 이어져요. 사상과 사하는 조선 때 사천면을 위쪽과 아래쪽으로 나눈 이름이라, 글자 뜻대로 위아래를 외우면 돼요.</li>
+  </ul>
+</section>
+
+<section class="d-sec pextra">
+  <h2>이름만 믿으면 틀리는 칸</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">이름</th><th scope="col">지도에서 보면</th></tr></thead>
+    <tbody>
+      <tr><td>동구</td><td>부산의 동쪽 끝이 아니라 중구 바로 옆이에요. 동쪽 끝은 {F.ends.e}이에요.</td></tr>
+      <tr><td>남구</td><td>부산에서 가장 남쪽까지 내려가는 곳은 남구가 아니라 {F.ends.s}예요.</td></tr>
+      <tr><td>북구</td><td>금정구가 북구보다 더 북쪽까지 올라가고, 맨 위는 {F.ends.n}이에요.</td></tr>
+      <tr><td>서구</td><td>중구의 서쪽에 붙은 작은 칸이에요. 지도 왼쪽 끝의 큰 칸은 강서구예요.</td></tr>
+      <tr><td>부산진구</td><td>바다에 닿지 않는 안쪽 칸이에요. 이름이 비슷한 기차역인 부산진역은 동구에 있어요.</td></tr>
+    </tbody>
+  </table></div>
+  {g && <p>방위 이름이 왜 지금 자리와 어긋나 보이는지는 <a href={href(`/guide/${g.slug}/`)}>{g.title}</a>에서 다뤘어요.</p>}
+</section>
+
+<section class="d-sec pextra">
+  <h2>큰 칸과 작은 칸, 그리고 옛 지도</h2>
+  <p>{F.two.join('과 ')} 두 곳을 더하면 부산 땅의 절반이 조금 넘어요. 반대로 가장 작은 {F.smallest}는 기장군의 70분의 1도 되지 않아요. 중구처럼 작은 칸은 글씨를 쓰기 어려우니, <a href={href('/blank-map/busan/1/')}>1과 {l1.title}</a> 백지도로 따로 크게 뽑아 보세요.</p>
+  <p>집에 있는 오래된 지도와 칸 수가 다를 수도 있어요. 1995년에 연제구는 동래구에서, 사상구는 북구에서, 수영구는 남구에서 나뉘었고 기장군이 부산에 들어왔어요. 1995년 바로 전의 부산은 열두 칸이었어요.</p>
+</section>

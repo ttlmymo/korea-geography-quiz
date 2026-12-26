@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { feature } from 'topojson-client';
 import { DATA_VER } from '../../src/consts.ts';
-import { SEOUL_FACTS as S, SIDO_FACTS as K, FROM_JUNG } from '../../src/lib/map-facts.ts';
+import { SEOUL_FACTS as S, SIDO_FACTS as K, BUSAN_FACTS as B, GYEONGGI_FACTS as GG, FROM_JUNG } from '../../src/lib/map-facts.ts';
 
 const GEO = path.join(import.meta.dirname, '../../public/data/geo', DATA_VER);
 const J = (f: string) => JSON.parse(fs.readFileSync(path.join(GEO, f), 'utf8'));
@@ -45,6 +45,77 @@ test('서울: 한강에 닿는 구 · 넓은/작은 구 · 끝 · 안쪽 구', (
   assert.deepEqual({ n: far(3, -1), s: far(1, 1), e: far(2, -1), w: far(0, 1) }, S.ends);
   const nb = J('neighbors.json').sgg as Record<string, string[]>, own = new Set(gu.map((z) => z.properties.sggId));
   assert.deepEqual(gu.filter((z) => nb[z.properties.sggId].every((n) => own.has(n))).map((z) => z.properties.sggName).sort(), [...S.inner].sort());
+});
+
+/** 지역 한 곳의 표: 이름 → 넓이·상자·이웃 이름·다른 땅과 나누지 않는 경계의 길이(㎞, 바닷가 — 강 띠에 닿은 곳도 든다) */
+function table(key: string, layer: 'sgg' | 'si') {
+  const t = J(`${key}-sgg.topo.json`), obj = t.objects[layer] as { geometries: G[] }, idOf = (p: Record<string, string>) => p[`${layer}Id`], nameOf = (p: Record<string, string>) => p[`${layer}Name`];
+  const used = new Map<number, number>();
+  for (const o of [obj, t.objects.out as { geometries: G[] }]) for (const z of o.geometries) for (const k of arcsOf(z)) used.set(k, (used.get(k) ?? 0) + 1);
+  const nb = J('neighbors.json')[layer] as Record<string, string[]>, names = new Map(obj.geometries.map((z) => [idOf(z.properties), nameOf(z.properties)]));
+  const m = new Map(measured(t as never, obj).map((x) => [nameOf(x.p), x]));
+  return new Map(obj.geometries.map((z) => {
+    const alone = [...arcsOf(z)].filter((k) => used.get(k) === 1);
+    const lines = (feature(t, { type: 'MultiLineString', arcs: alone.map((k) => [k]) } as never) as unknown as { geometry: { coordinates: Ring[] } }).geometry.coordinates;
+    const open = lines.reduce((s, l) => s + l.slice(1).reduce((v, p, i) => v + Math.hypot((p[0] - l[i][0]) * Math.cos(p[1] * RAD), p[1] - l[i][1]) * 111.2, 0), 0);
+    const all = nb[idOf(z.properties)] ?? [];
+    return [nameOf(z.properties), { ...m.get(nameOf(z.properties))!, open, near: all.filter((n) => names.has(n)).map((n) => names.get(n)!), away: all.filter((n) => !names.has(n)) }] as const;
+  }));
+}
+const chained = (list: string[], t: ReturnType<typeof table>) => list.slice(1).forEach((x, i) => assert.ok(t.get(list[i])!.near.includes(x), `${list[i]} 와 ${x} 가 이웃이 아님`));
+const farthest = (t: ReturnType<typeof table>, k: number, d: number) => [...t].sort((a, b) => d * (a[1].b[k] - b[1].b[k]))[0][0];
+
+test('부산: 바닷가 열 곳 · 안쪽 여섯 곳 · 낙동강 건너 · 넓이 · 끝', () => {
+  const t = table('busan', 'sgg');
+  assert.deepEqual([...t].filter(([, x]) => x.open > 1).map(([k]) => k).sort(), [...B.coast, B.island].sort());
+  assert.deepEqual([...t].filter(([, x]) => x.open === 0).map(([k]) => k).sort(), [...B.inner].sort());
+  chained(B.coast, t);
+  assert.deepEqual([...t.get('강서구')!.near].sort(), [...B.river].sort());
+  const total = [...t.values()].reduce((s, x) => s + x.area, 0), by = [...t].sort((a, b) => b[1].area - a[1].area);
+  assert.deepEqual(by.slice(0, 2).map(([k]) => k), B.two);
+  const share = (by[0][1].area + by[1][1].area) / total; assert.ok(share > 0.5 && share < 0.55, String(share));
+  assert.equal(by.at(-1)![0], B.smallest); assert.ok(by[0][1].area / by.at(-1)![1].area > 70, '기장군은 중구의 70배가 넘는다');
+  for (const [k, x] of t) assert.ok(k === B.hub ? x.near.length === B.hubNeighbors : x.near.length < B.hubNeighbors, k);
+  assert.deepEqual({ n: farthest(t, 3, -1), s: farthest(t, 1, 1), e: farthest(t, 2, -1), w: farthest(t, 0, 1) }, B.ends);
+  assert.ok(t.get('금정구')!.b[3] > t.get('북구')!.b[3], '금정구가 북구보다 북쪽까지');
+  const mid = (k: string, i: number) => (t.get(k)!.b[i] + t.get(k)!.b[i + 2]) / 2;
+  assert.ok(mid('금정구', 1) > mid('동래구', 1) && mid('동래구', 1) > mid('연제구', 1), '위에서부터 금정구·동래구·연제구');
+  chained(['금정구', '동래구', '연제구', '부산진구'], t);
+  assert.ok(mid('부산진구', 0) < mid('연제구', 0), '부산진구는 연제구의 서쪽');
+  assert.ok(mid('북구', 1) > mid('사상구', 1) && mid('사상구', 1) > mid('사하구', 1), '위에서부터 북구·사상구·사하구');
+  chained(['북구', '사상구', '사하구'], t);
+});
+
+test('경기: 서울 둘레 열두 곳 · 가장자리 열두 곳 · 남는 일곱 곳', () => {
+  const t = table('gyeonggi', 'si'), seoul = new Set((J('seoul-sgg.topo.json').objects.sgg.geometries as G[]).map((z) => z.properties.sggId));
+  const touch = (k: string) => t.get(k)!.away.filter((n) => seoul.has(n)).length;
+  assert.deepEqual([...t.keys()].sort(), [...GG.ring, ...GG.edge, ...GG.rest].sort());   // 서른한 곳이 한 번씩
+  assert.deepEqual([...t.keys()].filter((k) => touch(k) > 0).sort(), [...GG.ring].sort());
+  chained(GG.ring, t); chained(GG.edge, t);
+  // 부천시와 김포시 사이는 인천 계양구
+  assert.ok(!t.get('부천시')!.near.includes('김포시'));
+  for (const k of ['부천시', '김포시']) assert.ok(t.get(k)!.away.includes('kr:sgg:28245'), `${k} 와 계양구`);
+  for (const k of GG.edge) assert.ok(t.get(k)!.away.length > 0 || t.get(k)!.open > 10, `${k} 는 가장자리`);
+  for (const k of GG.rest) assert.ok(t.get(k)!.away.length === 0 && t.get(k)!.open < 1, `${k} 는 안쪽`);
+  // 도는 방향: 서울 가운데에서 본 각이 한 방향으로만 바뀐다
+  const o = [126.99, 37.55], ang = (k: string) => { const b = t.get(k)!.b; return Math.atan2((b[1] + b[3]) / 2 - o[1], ((b[0] + b[2]) / 2 - o[0]) * Math.cos(o[1] * RAD)) / RAD; };
+  const turn = (list: string[]) => list.slice(1).map((x, i) => ((ang(x) - ang(list[i]) + 540) % 360) - 180);
+  assert.ok(turn(GG.ring).every((d) => d < 0), `시계 방향 ${turn(GG.ring).map(Math.round)}`);
+  assert.ok(turn(GG.edge).every((d) => d > 0), `시계 반대 방향 ${turn(GG.edge).map(Math.round)}`);
+  // 남는 일곱 곳: 동두천시만 서울보다 북쪽
+  for (const k of GG.rest) assert.equal((t.get(k)!.b[1] + t.get(k)!.b[3]) / 2 > o[1], k === '동두천시', k);
+  const by = [...t].sort((a, b) => b[1].area - a[1].area), total = by.reduce((s, [, x]) => s + x.area, 0);
+  assert.deepEqual(by.slice(0, 3).map(([k]) => k), GG.widest); assert.equal(by.at(-1)![0], GG.smallest);
+  const share = by.slice(0, 3).reduce((s, [, x]) => s + x.area, 0) / total; assert.ok(share > 0.24 && share < 0.26, String(share));
+  assert.ok(by[0][1].area / by.at(-1)![1].area > 20, '양평군은 구리시의 스무 배가 넘는다');
+  assert.deepEqual({ n: farthest(t, 3, -1), s: farthest(t, 1, 1), e: farthest(t, 2, -1) }, GG.ends);
+  // 이름이 닮은 곳
+  const near = (k: string) => [...t.get(k)!.near].sort(), mx = (k: string) => (t.get(k)!.b[0] + t.get(k)!.b[2]) / 2;
+  assert.ok(!near('양주시').includes('남양주시'));
+  for (const k of ['의정부시', '포천시']) assert.ok(near('양주시').includes(k) && near('남양주시').includes(k), k);
+  assert.deepEqual(near('동두천시'), ['양주시', '연천군', '포천시']);
+  assert.ok(near('이천시').includes('여주시') && mx('이천시') < mx('여주시'));
+  assert.ok(near('성남시').includes('광주시') && mx('성남시') < mx('광주시'));
 });
 
 test('시·도: 바다에 닿지 않는 곳 · 충북의 이웃 · 넓은/작은 곳', () => {
