@@ -1953,8 +1953,8 @@
  {
   "id": "kr:sgg:41110",
   "paras": [
-   "Suwon slopes gently down from Gwanggyosan Mountain in the north toward the south. Suwoncheon and Seohocheon streams come from the Gwanggyosan side, pass through the city and join Hwangujicheon Stream in the south. Chilbosan Mountain lies between Suwon and Hwaseong in the west, and the low Paldalsan Mountain stands in the middle of the city. Hwaseong Fortress, built by King Jeongjo, circles both the ridge of Paldalsan and the flat land to its east.",
-   "The name Suwon has \"water\" in it. The Suwon City Hall explains that in the old name Maehol, \"mae\" probably meant water and \"hol\" meant a town. The center of the town used to be farther south, below a hill called Hwasan. In 1789 King Jeongjo placed his father's tomb there and moved the offices and homes to the foot of Paldalsan. That was the beginning of downtown Suwon as we know it."
+   "Suwon slopes gently down from Gwanggyosan Mountain in the north toward the south. Suwoncheon and Seohocheon streams start on the Gwanggyosan side, pass through the city and join Hwangujicheon Stream in the south. Chilbosan Mountain lies between Suwon and Hwaseong in the west, and the low Paldalsan Mountain stands in the middle of the city. Hwaseong Fortress, built by King Jeongjo, circles both the ridge of Paldalsan and the flat land to its east.",
+   "The name Suwon (水原) has the character for \"water\" in it. The Suwon City Hall explains that in the old name Maehol, \"mae\" probably meant water and \"hol\" meant a town. The center of the town used to be farther south, below a hill called Hwasan. In 1789 King Jeongjo placed his father's tomb there and moved the offices and homes to the foot of Paldalsan. That was the beginning of downtown Suwon as we know it."
   ],
   "sources": [
    {
@@ -3060,13 +3060,17 @@
  {
   "id": "kr:sgg:43110",
   "paras": [
-   "In the Samhan period, Cheongju was part of Mahan. In Baekje period it was called Sangdang-hyeon (Sangdang County). After Silla unified the Three Kingdoms, it was raised to Seowongyeong, one of the five secondary capitals, and became a center of local government. In the 23rd year of King Taejo of Goryeo (940), its name was changed to \"Cheongju.\"",
-   "In the 3rd year of King U of Goryeo (1377), Jikji (the world's oldest surviving book printed with movable metal type) was printed at Heungdeoksa Temple in Cheongju. In the Joseon period, Chungju became a transport center because of its waterways, so Cheongju grew slowly. But when the Gyeongbu Line railway was built in 1905, it got a chance to grow. Cheongju-bu and Cheongwon-gun were split in 1946, and Cheongju became a city (si) in 1949. On July 1, 2014, Cheongju and Cheongwon were joined, and the unified Cheongju-si began."
+   "Cheongju has mountains in the east and wide plains in the west. Jwagusan Mountain in the east is on the border with Jeungpyeong-gun, and at the end of the ridge that continues from it, a mountain with Sangdangsanseong Fortress looks down on the city. Musimcheon Stream flows north through downtown, meets the Mihogang River and goes to Sejong in the west. Downtown and the plains of Osong and Ochang lie on the flat land made by these two streams. At the southern end, Daecheongho, a lake made by damming the Geumgang River, lies between Cheongju and Daejeon.",
+   "The name Cheongju was given in 940, under King Taejo of Goryeo. In 1377 Jikji, the oldest book in the world printed with movable metal type, was printed at Heungdeoksa Temple here. In 1946 the area was divided into Cheongju, the downtown, and Cheongwon-gun around it, and on July 1, 2014, they became one again. So the city now has both urban and farming areas."
   ],
   "sources": [
    {
     "t": "Cheongju City Hall, History",
     "url": "https://www.cheongju.go.kr/www/contents.do?key=544"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Cheongju-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0056739"
    }
   ]
  },
@@ -3103,13 +3107,17 @@
  {
   "id": "kr:sgg:43113",
   "paras": [
-   "Heungdeok-gu began as the Western Branch Office in July 1989. The Heungdeok-gu Office opened on January 1, 1995. When Cheongju-si and Cheongwon-gun were joined on July 1, 2014, it became Heungdeok-gu of the unified Cheongju-si. On July 1, 2021, the district office building moved to Sain-ri, Gangnae-myeon.",
-   "The district office describes Heungdeok-gu as a center of transport and logistics, where roads lead in every direction. It has Osong Station (a KTX high-speed train station) and the express and intercity bus terminals. There are also workplaces such as the Osong Bio-Science Complex and the Cheongju Industrial Complex. The district office also counts Heungdeoksaji (the site of Heungdeoksa Temple), Jikji (the book printed with movable metal type), the Baekje relics of Sinbong-dong, and the place where the Soro-ri rice grains were found as part of its history and culture."
+   "Heungdeok-gu is in the west of Cheongju, and most of it is low hills and plains. The Mihogang River flows west through the middle, and Byeongcheoncheon Stream from the north and Musimcheon Stream from the east join it. Down the river is Sejong. Railways and expressways cross this flat land, and at Osong Station the high-speed railway splits toward Busan and toward Gwangju. Osong also has a large complex for research on medicine and life science.",
+   "Very old rice grains were found in Soro-ri, Oksan-myeon, in the north. They show that people were close to rice on this plain by the river from early times. Heungdeok-gu was created on January 1, 1995. On July 1, 2014, Cheongwon-gun was joined to the city, and the district grew to include Osong, Oksan and Gangnae in the west. Its office moved to Gangnae-myeon in 2021."
   ],
   "sources": [
    {
     "t": "Heungdeok-gu District Office, About our district office, Basic facts",
     "url": "https://www.cheongju.go.kr/heungdeok/contents.do?key=1895"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Cheongju-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0056739"
    }
   ]
  },
@@ -3137,34 +3145,42 @@
  {
   "id": "kr:sgg:43130",
   "paras": [
-   "The Namhangang River (South Han River) flows through Chungju, and there is a wide area of limestone. Many cave sites where Paleolithic people lived remain there. In the Samhan period it belonged to Mahan, and around 350 it became Baekje land. In the middle of the 5th century, Goguryeo took the area and called it Gugwonseong, and it set up the Chungju Goguryeo Stele. King Jinheung of Silla set up Gugwon Sogyeong (Gugwon secondary capital) in 557, and the next year he made it the most important city after Gyeongju.",
-   "After Silla unified the Three Kingdoms, it built Tappyeong-ri Seven-story Stone Pagoda (also called Jungangtap, the Central Pagoda). Wang Geon, who founded Goryeo, changed the name of this place, then called Jungwon, to Chungju, and that name has lasted until today. In 1956, Chungju-eup (Chungju Town) became Chungju-si (Chungju City), and in 1995 Chungju-si and Jungwon-gun were merged."
+   "Chungju is where the Namhangang River and Dalcheon Stream meet. The river comes from the east and is dammed to make a large lake, Chungjuho. Below the dam, it meets Dalcheon at Tangeumdae next to downtown and flows away to the northwest. Downtown and rice paddies are on the flat land made by the two. Mountains stand all around. Poamsan Mountain in the south is on the border with Mungyeong in Gyeongsangbuk-do, and Cheondeungsan Mountain in the northeast is on the border with Jecheon.",
+   "The name Chungju was given by Wang Geon, who founded Goryeo. From here people could go to Seoul along the river and reach Gyeongsang-do over the mountain passes, so the three kingdoms fought over this place. In the 5th century Goguryeo put up a stone monument here, and in 557 Silla made it the most important city after Gyeongju. The city of Chungju and Jungwon-gun were joined in 1995."
   ],
   "sources": [
    {
     "t": "Chungju City Hall, History and timeline",
     "url": "https://www.chungju.go.kr/www/contents.do?key=3105"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Chungju-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0058216"
    }
   ]
  },
  {
   "id": "kr:sgg:43150",
   "paras": [
-   "In the Silla period, Jecheon was called Naeje-gun. After Goryeo was founded, it became Jeju (堤州). In the 9th year of King Hyeonjong of Goryeo, it was divided into Jeju-gun and Cheongpung-hyeon. In the Joseon period, it was called Jecheon-hyeon and Cheongpung-gun.",
-   "It became an eup (town) in the 1940s and a city (si) in 1980. In 1995, the city and the county were joined, and it became today's Jecheon-si. It lies in the middle of three national parks: Woraksan, Sobaeksan, and Chiaksan. It has Uirimji Pond, Baktaljae Pass, and Cheongpungho Lake. It is at the center of the central inland region, where North Chungcheong Province, Gangwon Special Self-Governing Province, and North Gyeongsang Province meet. It is also a transport center where the Jungang Line, Taebaek Line, and Chungbuk Line railways meet. Festivals are held there too, such as the Cheongpungho Cherry Blossom Festival and the Jecheon International Music and Film Festival."
+   "Jecheon has a plain surrounded by mountains in the north, and a large lake and high mountains in the south. Downtown and Uirimji, a very old reservoir, are on the northern plain. Beyond it, Baegunsan Mountain is on the border with Wonju in Gangwon-do. In the south, the Namhangang River, held back by Chungju Dam, filled the valleys and became a lake known as Cheongpungho. Geumsusan Mountain east of the lake stands on the border with Danyang-gun, and Woraksan Mountain rises in the south.",
+   "The \"je\" in the name Jecheon is a Chinese character that means \"bank.\" Jeju, the name used in the Goryeo period, had the same character, so banks such as the one at Uirimji must have stood for this town. In the Joseon period Jecheon in the north and Cheongpung in the south were separate towns. Jecheon became a city in 1980, and the city and the county were joined in 1995."
   ],
   "sources": [
    {
     "t": "Jecheon City Hall, General facts",
     "url": "https://www.jecheon.go.kr/www/contents.do?key=315"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Jecheon-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0051493"
    }
   ]
  },
  {
   "id": "kr:sgg:43720",
   "paras": [
-   "In the Samhan period, Boeun was Mahan land. In the Three Kingdoms period, it was a place where Baekje and Silla fought over the border. In 470, Silla built Samnyeonsanseong Fortress and used it as a base for moving north. In 502, this place was called Samnyeonsan-gun. In 757 it was changed to Samnyeon-gun, and after Goryeo unified the country, it was called Boryeong.",
-   "In 553, King Jinheung of Silla built Beopjusa Temple on Songnisan Mountain. In 1406, in the Joseon period, the name was changed to \"Boeun (報恩),\" and a hyeongam (a county magistrate) was posted there. It became Boeun-gun in 1895. In 1914, Hoein-gun was merged into it and it was organized into 10 myeon (townships). In 1973, Boeun-myeon became Boeun-eup (Boeun Town)."
+   "Boeun-gun stretches from Songnisan Mountain in the east to the Geumgang River in the west. Cheonwangbong, the highest peak of Songnisan, is on the border with Sangju in Gyeongsangbuk-do. Rain that falls on it parts in three directions: to the Nakdonggang River in the east, the Geumgang River in the south and the Hangang River in the north. In the middle is a plain surrounded by mountains, watered by Bocheongcheon Stream. At the western end, water from Lake Daecheongho filled the valleys of Hoenam and turned it into a lakeside area.",
+   "The name Boeun means \"to repay a kindness\" and was given in 1406, in the Joseon period. In the Three Kingdoms period, Baekje and Silla faced each other here, so in 470 Silla built Samnyeonsanseong Fortress on a mountain next to the town. Beopjusa Temple on Songnisan was also founded in the Silla period, in 553. Hoein-gun in the west was joined to Boeun in 1914."
   ],
   "sources": [
    {
@@ -3197,8 +3213,8 @@
  {
   "id": "kr:sgg:43740",
   "paras": [
-   "In early Silla, Yeongdong was called Gildong. In the time of King Gyeongdeok of Silla, the name was changed to \"Yeongdong.\" According to the Yeongdong County Office, the name comes from the place in Yeongdong-eup where two streams meet. It explains that when \"二水\" (meaning two streams) is written as one character, it becomes \"永.\"",
-   "In 1413 it was moved from Gyeongsang Province to Chungcheong Province. It became Yeongdong-gun in 1895, and in 1940 Yeongdong-myeon was raised to Yeongdong-eup. It is at the very south of North Chungcheong Province. It is where the Sobaek Mountains and the Noryeong Mountains split, so it is surrounded by mountains. Grapes, persimmons, walnuts, apples, and pears are the main farm products. It tends to be the warmest and sunniest place in North Chungcheong Province."
+   "Yeongdong-gun is high in the southeast and low in the northwest. Minjujisan Mountain in the south is on the border with Muju-gun in Jeonbuk, and Samdobong Peak is on the border with Gimcheon in Gyeongsangbuk-do. Samdobong, \"three-province peak,\" is where Chungcheong, Jeolla and Gyeongsang meet at one point. Chogangcheon and Yeongdongcheon streams run down from the mountains to the Geumgang River in the west. Chupungnyeong in the east is a low place in the high ridge, so both the railway and the expressway between Seoul and Busan cross this pass.",
+   "The name Yeongdong was given under King Gyeongdeok of Unified Silla. Two streams meet at the town, and one explanation says that the characters for \"two waters,\" 二水, become 永 when written as one. The town moved from Gyeongsang-do to Chungcheong-do in 1413. Days and nights differ a lot in temperature and there is plenty of sunshine, so grapes and persimmons grow well."
   ],
   "sources": [
    {
@@ -3212,14 +3228,18 @@
    {
     "t": "Yeongdong County Office, Location and natural environment",
     "url": "https://www.yd21.go.kr/kr/html/sub04/040103.html"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Yeongdong-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0037306"
    }
   ]
  },
  {
   "id": "kr:sgg:43745",
   "paras": [
-   "In the Samhan period, Jeungpyeong belonged to Mahan. In the 5th century it was Goguryeo land, and after the 6th century it became Silla land. In 1914, several villages in the Geunseo-myeon area of Cheongan-gun were joined to make Jeungpyeong-ri. The name was made by taking the character \"jeung\" from Jeungcheon and the character \"pyeong\" from Jangpyeong. That year, Cheongan-gun was merged into Goesan-gun, and Jeungpyeong-myeon was created.",
-   "Jeungpyeong-myeon became Jeungpyeong-eup (Jeungpyeong Town) in 1949, and in 1990 the North Chungcheong Province Jeungpyeong Branch Office was set up. Jeungpyeong-gun opened on August 30, 2003. Jeungpyeong is in the very middle of North Chungcheong Province. In the north, Dutasan Mountain, 598 m high, stretches from east to west, and several mountains no higher than 300 m surround it on all sides."
+   "Jeungpyeong-gun sits on a small plain that opens between mountains. Dutasan Mountain in the northwest is on the border with Jincheon-gun, and Jwagusan Mountain in the south is on the border with Cheongju. Bogangcheon Stream flows west between them, and Samgicheon Stream from the southern mountains joins it. The plain by the stream is flat and roads lead in every direction, so even when it was part of the large Goesan-gun, many people and shops gathered here.",
+   "The name Jeungpyeong was made in 1914, when several villages were joined, with \"Jeung\" from Jeungcheon and \"pyeong\" from Jangpyeong. After that it was a township and then a town in Goesan-gun. Daily life here was separate from the town of Goesan, so the Jeungpyeong Branch Office of Chungcheongbuk-do was set up in 1990. Jeungpyeong-gun was created on August 30, 2003."
   ],
   "sources": [
    {
@@ -3237,6 +3257,10 @@
    {
     "t": "Jeungpyeong-eup, Jeungpyeong County, Introduction to Jeungpyeong-ri village (origin of the name)",
     "url": "https://www.jp.go.kr/jp/sub02_01_02.do"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Jeungpyeong-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0067025"
    }
   ]
  },
@@ -3260,21 +3284,25 @@
  {
   "id": "kr:sgg:43760",
   "paras": [
-   "In 475, in the Goguryeo period, Goesan was called Ingeunnae-gun. In 757, in the Silla period, it was changed to Goeyang-gun, and in 940, in the Goryeo period, to Goeju-gun. In 1413, in the time of King Taejong of Joseon, it became Goesan-gun. In 1914, Yeonpung and Cheongan were merged with Goesan, and they became one Goesan-gun.",
-   "In the time of King Jinpyeong of Silla, General Chandeok did not surrender to the end, even when Baekje's army attacked him for a hundred days at Gajamseong Fortress. King Taejong Muyeol honored his spirit and had Gajamseong called \"Goeyang (槐壤),\" meaning land of the pagoda trees. In 1979, Goesan-myeon became Goesan-eup (Goesan Town), and in 2003 Jeungpyeong-eup and Doan-myeon were split off to become Jeungpyeong-gun."
+   "In Goesan-gun, the mountains get higher toward the east. Joryeongsan and Baekhwasan mountains in the east are on the border with Mungyeong in Gyeongsangbuk-do, and long ago people crossed the passes in this ridge to go to Gyeongsang-do. Dalcheon Stream, which begins on Songnisan Mountain, winds north through the middle to Chungju. The valleys that lead into it have clear water and large rocks, so there are famous valleys such as Hwayang and Ssanggok. The northwest has many low hills and fields.",
+   "The \"goe\" in Goesan is a Chinese character that means pagoda tree. It is said that Chandeok, a general of Silla, defended a fortress here for a hundred days and died by throwing himself against a pagoda tree, and the place was named the land of pagoda trees in his honor. It became Goesan-gun in 1413 and grew larger in 1914, when Yeonpung and Cheongan were joined to it. In 2003 Jeungpyeong in the west left to become its own county."
   ],
   "sources": [
    {
     "t": "Goesan County Office, History of Goesan",
     "url": "https://www.goesan.go.kr/www/contents.do?key=167"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Goesan-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0005386"
    }
   ]
  },
  {
   "id": "kr:sgg:43770",
   "paras": [
-   "Eumseong is a name that has been used for more than 1,200 years, since the Three Kingdoms period. In the Goguryeo period it was Inghol-hyeon (Inghol County), and in the 16th year of King Gyeongdeok of Silla (757), it was changed to Eumseong-hyeon (Eumseong County). \"Inghol\" means \"wide fortress,\" and one theory says that when the name was changed into Chinese characters, the characters \"eum (陰)\" and \"seong (城)\" were probably chosen because they sound similar.",
-   "It became Eumseong-gun in 1895. In 1906, the Geumwang, Saenggeuk, Daeso, Maengdong, Samseong, and Gamgok areas, which had belonged to Chungju, were added, and the area took its present form. Eumseong has long been a farming area, so it has produced crops such as red peppers, ginseng, peaches, and watermelons. After the Jungbu Expressway opened in 1987, many companies moved in."
+   "Eumseong-gun is hilly land where water parts in three directions. Around Buyongsan Mountain in the middle, water that goes southwest becomes the Mihogang River and reaches the Geumgang River. Water that goes north follows Eungcheon and Cheongmicheon streams to the Namhangang River, and water that goes east becomes Eumseongcheon Stream and joins Dalcheon. Gaseopsan Mountain in the east is on the border with Chungju, and Ogapsan Mountain in the north is on the border with Yeoju in Gyeonggi-do. Daeso and Geumwang in the west are flat, and many factories were built there after the Jungbu Expressway opened.",
+   "The name Eumseong has been used since 757, under King Gyeongdeok of Silla. Some think that Inghol, the name in the Goguryeo period, meant \"wide fortress.\" The land in the west and north used to belong to Chungju and joined Eumseong-gun in 1906. That is why the town of Eumseong, Geumwang and Gamgok still have their own separate centers."
   ],
   "sources": [
    {
@@ -3382,21 +3410,25 @@
  {
   "id": "kr:sgg:44150",
   "paras": [
-   "Gongju is where Ungjin, the old capital of Baekje (an ancient Korean kingdom), stood. King Munju of Baekje moved the capital to Ungjin in 475. Five kings ruled the country from here until King Seong moved the capital to Sabi in 538. In the Silla period, the place was called Ungcheonju in 686 and Ungju in 757. In 940, in the time of King Taejo of Goryeo, the name was changed to \"Gongju.\"",
-   "In the Joseon period, Chungcheong Gamyeong (the provincial government office) was here, so Gongju was the center of the Chungcheong region. In 1895, Gongju-bu (prefecture) was created, and Gongju became the main town of Chungcheongnam-do (South Chungcheong Province). In 1932, the provincial office moved to Daejeon, and Gongju became a place with a county office. In 1986, Gongju-eup (town) became a city. On January 1, 1995, Gongju-si and Gongju-gun (county) were joined to form today's Gongju-si."
+   "In Gongju, the Geumgang River runs across the middle from east to west. North of the river there are many mountains, and Yugucheon and Jeongancheon streams flow a long way down from them to the Geumgang. South of the river rises Gyeryongsan Mountain, whose highest peak, Cheonhwangbong, is on the border with Gyeryong. Downtown is on narrow land by the river with mountains around it, a good place to keep enemies out.",
+   "In 475 Baekje was pushed out of the Hangang River area by Goguryeo and moved its capital here. Its name then, Ungjin, means \"bear ferry.\" The name Gongju was given in 940, in the Goryeo period. In the Joseon period the office that governed Chungcheong-do was here. In 1932 the provincial office moved to Daejeon, which was on the railway, so Gongju did not turn into a big city and kept much of its old look."
   ],
   "sources": [
    {
     "t": "Gongju City Hall, History of Gongju",
     "url": "https://www.gongju.go.kr/kr/sub06_10_01.do"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Gongju-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0004485"
    }
   ]
  },
  {
   "id": "kr:sgg:44180",
   "paras": [
-   "Boryeong-gun (county) was reorganized in 1914 into a larger county by joining several old districts, including Nampo-gun and Ocheon-gun. The county office was moved to Daecheon-ri in Daecheon-myeon, and the county was divided into 10 townships. On January 1, 1963, Daecheon-myeon became Daecheon-eup (town). In 1983, some islands of Sapsido-ri in Ocheon-myeon were moved to Anmyeon-eup in Seosan-gun.",
-   "On January 1, 1986, Daecheon-eup became Daecheon-si (city) and was separated from Boryeong-gun. On March 27 of that year, the Seongju branch office became Seongju-myeon (township). On January 1, 1995, Daecheon-si and Boryeong-gun were joined and took the name Boryeong-si. On March 2 of that year, Ungcheon-myeon became an eup (town). The Boryeong Citizens' Charter describes the city as a place that holds Oseosan (Mt. Oseo), Seongjusan (Mt. Seongju), and a clean sea."
+   "Boryeong has mountains in the east and the sea in the west. Oseosan Mountain in the north is 790 meters high, one of the highest in the west of Chungcheongnam-do, and Amisan Mountain in the east is on the border with Buyeo-gun. Low plains stretch from north to south between the mountains and the sea, and downtown, Daecheon, is on them. The coast is jagged and has wide mudflats, many of which were turned into rice paddies. Islands large and small are scattered in the sea.",
+   "The name Boryeong was given at the beginning of the Goryeo period. The old town was north of where downtown is now. Nampo in the south and Ocheon on the western coast were separate towns, and they were all joined in 1914. Coal was mined around Seongjusan Mountain, so there is a coal museum. In 1995 the city of Daecheon and Boryeong-gun were joined to make today's Boryeong."
   ],
   "sources": [
    {
@@ -3406,6 +3438,10 @@
    {
     "t": "Boryeong City Hall, Citizens' Charter",
     "url": "https://www.brcn.go.kr/kor/sub06_01_03.do"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Boryeong-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0023272"
    }
   ]
  },
@@ -3429,8 +3465,8 @@
  {
   "id": "kr:sgg:44210",
   "paras": [
-   "In the Samhan period (the Three Han states), Seosan belonged to Mahan. It is said that a small state called \"Chirigukguk\" once stood near today's Jigok-myeon. In the time of King Gyeongdeok of Silla, it was given the name Buseong-gun (county), and in the time of Queen Jinseong, the scholar Choe Chi-won governed the district. In 1284, in the Goryeo period, it was first called \"Seosan.\"",
-   "Until the Joseon period, Seosan was raised to a gun (county) and lowered to a hyeon (a small county) several times. In 1914, Taean and Haemi were joined to it. In 1942, Seosan-myeon (township) became an eup (town). On January 1, 1989, Seosan-eup became a city, and the area was divided into Seosan-si, Seosan-gun, and Taean-gun. In January 1995, Seosan-si and Seosan-gun were joined."
+   "Seosan is a wide stretch of low hills and plains. High mountains are found only in the east. Gayasan Mountain rises on the border with Yesan-gun, and from there the land gets lower toward the west until it meets the sea. The sea reaches deep into the land from the north and the south, so the shape of the land used to be very jagged. In the 1980s banks were built across the inner part of Cheonsuman Bay in the south, and they made huge rice paddies and lakes where migrating birds gather in winter.",
+   "The name Seosan has been used since 1284, in the Goryeo period. Haemi in the east was a separate town in the Joseon period, and the walled town that guarded the coast is still there. Taean and Haemi were joined to Seosan in 1914, and Taean in the west became its own county again in 1989. The city of Seosan and Seosan-gun became one in 1995."
   ],
   "sources": [
    {
@@ -3446,8 +3482,8 @@
  {
   "id": "kr:sgg:44230",
   "paras": [
-   "People have lived in Nonsan since prehistoric times. In the Samhan period (the Three Han states), Mahan was here, and in the Three Kingdoms period, Baekje was here. It is said that 5,000 soldiers led by General Gyebaek and 50,000 soldiers led by Silla General Kim Yu-sin fought Baekje's last battle on Hwangsanbeol (the Hwangsan Plain). In the Goryeo and Joseon eras, there were four districts: Yeonsan, Eunjin, Noseong, and Seokseong.",
-   "The four districts all became counties later, and in 1914 the lands of these four counties were brought together to form Nonsan-gun (county). It became a city on March 1, 1996. On September 19, 2003, Duma-myeon (township) was separated to become Gyeryong-si. The Nonsan City Hall website says that Nonsan lies in the lower belly of the tiger-shaped Korean Peninsula, the place that is the source of its strength."
+   "Nonsan is high in the east and low in the west. Daedunsan Mountain in the southeast stands where Nonsan meets Wanju-gun in Jeonbuk and Geumsan-gun, and in the northeast a ridge from Gyeryongsan Mountain runs along the border with Gyeryong. Nonsancheon Stream flows west out of the mountains, makes a wide plain and joins the Geumgang River at Ganggyeong. The plain continues into Iksan in Jeonbuk, so rice paddies spread out as far as the eye can see.",
+   "Nonsan became the name of a county in 1914. Before that there were four towns, Yeonsan, Eunjin, Noseong and Seokseong. When boats traveled on the Geumgang River, Ganggyeong had a great market. After the Honam railway line was built, Nonsan, with its station, became the center. Hwangsanbeol, where Baekje and Silla fought their last great battle in 660, is in Yeonsan in the east. In 2003 Duma-myeon left to become the city of Gyeryong."
   ],
   "sources": [
    {
@@ -3463,8 +3499,8 @@
  {
   "id": "kr:sgg:44250",
   "paras": [
-   "Gyeryong-si is a new city that opened on September 19, 2003. In 1914, it was Duma-myeon (township) of Nonsan-gun (county). This Duma-myeon was separated from Nonsan and became Gyeryong-si. The law that created the city was announced on July 18 of that year, and the first city council opened on November 6.",
-   "In 1989, the Army Headquarters and the Air Force Headquarters moved to Gyeryongdae (the Gyeryong military base). In 1993, the Navy Headquarters moved there too. In 1990, in between, the South Chungcheong Province Gyeryong branch office was set up. In 1991, the President ordered that \"Gyeryong New Town\" be designated as a special area. In its city vision, Gyeryong-si puts forward \"completing the national defense capital.\" On its website, the city says it will make the \"smallest but most prosperous city\" in the world."
+   "Gyeryong is a small city in a hollow at the southern foot of Gyeryongsan Mountain. Cheonhwangbong Peak in the north is on the border with Gongju, Hyangjeoksan Mountain in the west is on the border with Nonsan, and Dugyecheon Stream flows east to Daejeon. Mountains close off three sides and only one side is open. King Taejo, who founded Joseon, once started to build a new capital here and then gave up, so the northern part is still known as Sindoan, from the words for \"new capital.\"",
+   "The name Gyeryong comes from Gyeryongsan Mountain. This place used to be Duma-myeon in Nonsan. From 1989 the headquarters of the army, the air force and the navy moved to Gyeryongdae one after another. Homes and schools were built for soldiers and their families, and it became a city on September 19, 2003. Many military families still live here."
   ],
   "sources": [
    {
@@ -3478,53 +3514,69 @@
    {
     "t": "Gyeryong City Hall, City vision",
     "url": "https://www.gyeryong.go.kr/kr/html/sub04/040801.html"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Gyeryong-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0066961"
    }
   ]
  },
  {
   "id": "kr:sgg:44270",
   "paras": [
-   "Dangjin was Mahan land in the Samhan (Three Han) period. In the Baekje period, Hye-gun, a district in the Myeoncheon area, governed a wide region. In the reign of King Gyeongdeok of Silla, Beolsuji-hyeon (a county) around today's Dangjin-eup was renamed Dangjin-hyeon. In 1413, in the reign of King Taejong of Joseon, a magistrate was posted there again, and it became Dangjin-hyeon of Chungcheong-do (Chungcheong Province).",
-   "It became Dangjin-gun in 1895. In 1914, Myeoncheon-gun and others were merged, and the county was reorganized into 10 myeon (townships). Dangjin-myeon became an eup (town) in 1963, Hapdeok-myeon in 1973, and Songak-myeon on January 1, 2010. Dangjin became a city on January 1, 2012. It is a wide plain in the north of South Chungcheong Province, and farming and the steel industry are said to be growing together there."
+   "Dangjin faces the sea in the north and has almost no high mountains. Even Amisan Mountain, the highest, is only about 350 meters. Sapgyocheon Stream in the east runs along the border with Asan, and the wide plain of Hapdeok lies beside it. The coast used to be jagged, but long banks were built in many places to hold back the sea, and they made straight shorelines and new rice paddies. On the northern coast, where the water is deep, there is a port for large ships and a steel mill.",
+   "The name Dangjin has \"jin,\" which means ferry landing, and it has been used since the time of King Gyeongdeok of Unified Silla. China is close across the Yellow Sea, so ships have come and gone here since long ago. Myeoncheon in the south was a separate town and was joined to Dangjin in 1914. After Seohaedaegyo Bridge linked it to Gyeonggi-do in 2000, factories and people increased, and Dangjin became a city in 2012."
   ],
   "sources": [
    {
     "t": "Dangjin City Hall, History and origin of the name",
     "url": "https://www.dangjin.go.kr/kor/sub04_01_01.do"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Dangjin-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0013932"
    }
   ]
  },
  {
   "id": "kr:sgg:44710",
   "paras": [
-   "In the Baekje period, Geumsan was called Jinnae-gun. In the reign of King Gyeongdeok of Silla, it was renamed Jinye-gun. In 1305, it was raised to Geumju-gun. In 1413, in the reign of King Taejong of Joseon, Geumju-gun was renamed Geumsan-gun.",
-   "Today's Geumsan-gun was created on March 1, 1914, by combining the old Geumsan-gun with other counties. At that time it had 10 myeon (townships), including Geumsan-myeon, Geumseong-myeon, and Jewon-myeon. In 1940, Geumsan-myeon became Geumsan-eup (a town), making it one eup and nine myeon. Geumsan belonged to Jeollabuk-do (North Jeolla Province) from 1896, and joined Chungcheongnam-do (South Chungcheong Province) on January 1, 1963."
+   "Geumsan-gun is a high plain with mountains on every side. Daedunsan Mountain in the west stands where the county meets Nonsan and Wanju-gun in Jeonbuk, and Seodaesan Mountain rises high in the northeast. The Geumgang River comes from Muju-gun in the south, makes wide bends along the eastern end and goes to Yeongdong-gun in Chungcheongbuk-do. Soil that drains well and cool weather are good for growing ginseng, so ginseng fields under black shades cover the hillsides.",
+   "The name Geumsan was given in 1413, in the Joseon period. The western part was a separate town and was joined to Geumsan in 1914. Geumsan belonged to Jeollabuk-do from 1896 and moved to Chungcheongnam-do on January 1, 1963. Daejeon is close, so shopping and school are still closely tied to that city."
   ],
   "sources": [
    {
     "t": "Geumsan County Office, History of Geumsan",
     "url": "https://www.geumsan.go.kr/kr/html/sub04/040201.html"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Geumsan-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0007790"
    }
   ]
  },
  {
   "id": "kr:sgg:44760",
   "paras": [
-   "Buyeo was the last capital of Baekje. In 538, King Seong of Baekje moved the capital here from Ungjin (today's Gongju) and called it \"Sabi.\" Six kings, from King Seong to King Uija, used this place as their capital. After Baekje fell to the Silla-Tang allied forces in 660, the name Buyeo-gun was given in the reign of King Gyeongdeok of Silla (742-765).",
-   "The Songguk-ri culture is said to have flourished in Buyeo about 2,500 years ago, in the Bronze Age. In 1413, in the Joseon period, it became independent as Buyeo-hyeon (a county). In 1914, Hongsan-hyeon, Imcheon-gun, and others were merged to form Buyeo-gun, made up of 16 myeon (townships). On January 1, 1960, Buyeo-myeon became an eup (town), so today it has 1 eup and 15 myeon."
+   "Buyeo-gun is where the Geumgang River makes a great bend. The river enters from the northeast, wraps around the town and goes down to the south, and it made wide plains on both sides. The part that passes Buyeo is also known as the Baengmagang River. The northwest has many mountains, and Amisan Mountain is on the border with Boryeong. In the south the Geumgang River runs along the border with Iksan in Jeonbuk.",
+   "In 538 Baekje left Gongju, which was closed in by mountains, and moved its capital here, where the plains were wide and the river was good for boats. The place was known as Sabi then. The name Buyeo has been used since the time of King Gyeongdeok of Silla. It goes back to Nambuyeo, a name that Baekje once used for its country. This was the capital until Baekje fell in 660. In 1914 neighboring towns such as Hongsan and Imcheon were added, which made the wide county of today."
   ],
   "sources": [
    {
     "t": "Buyeo County Office, History",
     "url": "https://www.buyeo.go.kr/html/kr/intro/intro_050101.html"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Buyeo-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0024379"
    }
   ]
  },
  {
   "id": "kr:sgg:44770",
   "paras": [
-   "Seocheon-gun is in the southwest of South Chungcheong Province. Buyeo-gun is to the east, the West Sea (Yellow Sea) is to the west, and Boryeong-si is to the north. To the south, it faces Gunsan-si across the Geumgang River (Geum River). Seocheon County Office regards the start of government in this area as the founding of Arim-guk, a small state of Mahan in the Samhan (Three Han) period. It says Arim-guk was near Namsan (South Mountain) in today's Seocheon-eup. In 1413 (the 13th year of King Taejong of Joseon), Seorim-gun was renamed Seocheon-gun.",
-   "Seocheon has long been known for the fine ramie cloth of Hansan, and it is still known today as the home of ramie. Geonjisanseong Fortress in Hansan was an important place guarding the west of Baekje. After Baekje fell, the people who remained tried for three years to revive the country, centered on this area."
+   "Seocheon-gun is at the mouth of the Geumgang River. It faces Gunsan in Jeonbuk across the river in the south, and the sea is in the west. The north has low mountains about 300 meters high, and flat rice paddies spread out toward the south. The river and the sea meet here, so there are wide mudflats with plenty of food, and many migrating birds come in winter. When the Geumgang Estuary Bank was finished in 1990, a road could cross straight to Gunsan.",
+   "The name Seocheon was given in 1413, in the Joseon period. At that time Seocheon, Hansan and Biin were separate towns, and today's county is the three of them joined together. That is why there are three old town centers in the county. Hansan in the east is famous for mosi, a fine, cool cloth for summer clothes."
   ],
   "sources": [
    {
@@ -3534,14 +3586,18 @@
    {
     "t": "Seocheon County Office, Main history",
     "url": "https://www.seocheon.go.kr/kor/sub05_03_02_01.do"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Seocheon-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0028213"
    }
   ]
  },
  {
   "id": "kr:sgg:44790",
   "paras": [
-   "Cheongyang-gun is in the middle of South Chungcheong Province. Gongju-si is to the east, Boryeong-si to the west, Buyeo-gun to the south, and Yesan-gun to the north. Cheongyang County Office says that in the Baekje period this area was divided into three hyeon (small counties): Yeolgi-hyeon, Goryangburi-hyeon, and Sasiryang-hyeon. In the Silla period, they were renamed Yeolseong-hyeon, Cheongjeong-hyeon, and Sinryang-hyeon. In the Goryeo period, Cheongjeong-hyeon became Cheongyang-hyeon.",
-   "In 1895, Cheongyang-hyeon and Jeongsan-hyeon each became a gun (county). In 1914, the two were merged to form Cheongyang-gun. Later, Eupnae-myeon was renamed Cheongyang-myeon, and in 1979 Cheongyang-myeon was raised to Cheongyang-eup (a town). In the southeast of the county, mountain ridges stretching from Chilgapsan Mountain rise up. The Geumgang River (Geum River) flows through the southeast, and Jicheoncheon Stream and Inghwacheon Stream also flow south and join the Geumgang River."
+   "Cheongyang-gun is split in two by Chilgapsan Mountain in the middle. The town of Cheongyang is northwest of the mountain, and Jeongsan is southeast of it. Jicheon Stream winds around Chilgapsan and goes to Buyeo-gun, where it meets the Geumgang River. Muhancheon Stream in the west flows the other way, north to Yesan-gun. There are few wide plains and many fields in the valleys, so farmers grow crops such as chili peppers and goji berries.",
+   "The name Cheongyang has been used since the Goryeo period. Jeongsan, over the mountain, was a separate town until the two were joined in 1914. In the past people had to cross Daechi, a high pass next to Chilgapsan, to go from one to the other. Today a tunnel makes the road much easier."
   ],
   "sources": [
    {
@@ -3586,8 +3642,8 @@
  {
   "id": "kr:sgg:44810",
   "paras": [
-   "The name Yesan was given in 919, the 2nd year of King Taejo of Goryeo. Yesan County Office says this place was originally Osan-hyeon of Baekje. In the reign of King Gyeongdeok of Silla it was renamed Gosan, and in the Goryeo period it became Yesan. The year 2019 marked 1,100 years since the name Yesan was first used.",
-   "Yesan-gun is in the northwest of South Chungcheong Province. Asan-si and Gongju-si are to the east, Cheongyang-gun is to the south, Hongseong-gun and Seosan-si are to the west, and Dangjin-si and Asan-si are to the north. In 1914, the three counties of Yesan, Daeheung, and Deoksan were merged to form Yesan-gun. In 1917, Imseong-myeon was renamed Yesan-myeon, and in 1940 Yesan-myeon was raised to an eup (town). From Yesan-eup, roads spread out in four directions, toward Asan, Dangjin, Hongseong, and Gongju."
+   "Yesan-gun has mountains in the east and west and a wide plain in the middle. Gayasan Mountain in the west is on the border with Seosan, and Dogosan Mountain in the east is on the border with Asan. Between them, Muhancheon and Sapgyocheon streams flow north side by side toward the sea, and they made the rich Yedang Plain. In the south is Yedangho, a lake made by damming Muhancheon, and its water is used to farm the rice paddies of Yesan and Dangjin.",
+   "The name Yesan was given in 919, under King Taejo of Goryeo. In the Joseon period Yesan, Daeheung and Deoksan were separate towns, and they were joined into one in 1914. Daeheung in the south is on the shore of Yedangho, and Deoksan in the west is famous for its hot springs and Sudeoksa Temple. At the western end is Naepo New Town, where the Chungcheongnam-do provincial office moved, and it reaches into neighboring Hongseong-gun."
   ],
   "sources": [
    {
@@ -3601,6 +3657,10 @@
    {
     "t": "Yesan County Office, Location and natural environment",
     "url": "https://www.yesan.go.kr/kor/sub05_01_01.do"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Yesan-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0037935"
    }
   ]
  },
@@ -4461,8 +4521,8 @@
  {
   "id": "kr:sgg:51110",
   "paras": [
-   "Chuncheon was called Usuju in 637, under Queen Seondeok of Silla, and Suyakju in 673, under King Munmu. In 940, in the Goryeo period, it was renamed Chunju. In 1413, in the Joseon period, it became Chuncheon-gun, and the present name took hold. In 1949, Chuncheon-bu (Chuncheon City) became Chuncheon-si. In 1995, Chuncheon-si and Chuncheon-gun (Chuncheon County) were merged, and the city now has both urban and rural areas.",
-   "Chuncheon-si describes itself as a fast city, one hour from the capital area, because the Seoul-Chuncheon Expressway opened in 2009 and the Gyeongchun Line electric train opened in 2010. It has been certified as an International Slow City. It has places such as Kim Yu-jeong Literature Village and the Samaksan Ropeway (a cable car up Samaksan Mountain). The Chuncheon Mime Festival, the Chuncheon Puppet Festival, and the Dakgalbi (spicy stir-fried chicken) and Makguksu (buckwheat noodles) Festival are also held."
+   "In Chuncheon, the Bukhangang and Soyanggang rivers meet in the middle of a wide area surrounded by high mountains. The Bukhangang River comes down from the north and runs along the border with Gapyeong-gun in Gyeonggi-do in the west. The Soyanggang River comes from the northeast and joins it in front of downtown. Dams on the two rivers made large lakes such as Soyangho, Uiamho and Chuncheonho. So fog often forms by the water, and downtown sits on the flat land between the lakes and the mountains.",
+   "The name Chuncheon took hold in 1413, in the Joseon period, when the town became Chuncheon-gun. In the Goryeo period it was Chunju. The river leads all the way to Seoul, so boats and rafts used to travel along it. Today an expressway and a railway run in almost the same direction. In 1995 the city of Chuncheon and Chuncheon-gun were joined, and even mountain villages became part of one city."
   ],
   "sources": [
    {
@@ -4482,8 +4542,8 @@
  {
   "id": "kr:sgg:51130",
   "paras": [
-   "In 678, the 18th year of King Munmu of Silla, Wonju became Bukwon Sogyeong (Bukwon Secondary Capital). Later, in the time of King Gyeongdeok, it was called Bukwongyeong (Bukwon Capital). In 940, the 23rd year of King Taejo of Goryeo, Bukwongyeong was abolished and the name Wonju was given. In 1308, the 34th year of King Chungnyeol, it became Wonju-mok (a large provincial district) and a center of administration. Wonju-si is in the southwest of Gangwon Special Self-Governing Province. Across the Namhangang River and the Seomgang River, it borders Yeoju-si in Gyeonggi Province.",
-   "In 1395, Gangneung-do (Gangneung Province) and Gyoju-do (Gyoju Province) were joined. The name Gangwon-do was made from \"Gang\" of Gangneung and \"Won\" of Wonju. At this time, Gangwon Gamyeong (the Gangwon provincial government office), the office that governed Gangwon Province, was set up in Wonju, so Wonju became the center of Gangwon Province. It became a city in 1955. On January 1, 1995, Wonju-si and Wonju-gun (Wonju County) were merged."
+   "In Wonju, Chiaksan Mountain stands like a high wall in the east, and the land gets lower toward the west. Chiaksan is on the border with Hoengseong-gun, and Baegunsan Mountain in the south is on the border with Jecheon in Chungcheongbuk-do. Wonjucheon Stream flows out of the mountains, passes through downtown and joins the Seomgang River, which meets the Namhangang River at the western end. Munmak, by the Seomgang River, has a wide plain that is rare in Gangwon-do.",
+   "The name Wonju was given in 940, under King Taejo of Goryeo. In 1395, soon after Joseon began, the name Gangwon-do was made from \"Gang\" in Gangneung and \"Won\" in Wonju, and the office that governed the province was also placed in Wonju. The Namhangang River linked the town to the capital, so it could become the center of the province. The city of Wonju and Wonju-gun were joined in 1995."
   ],
   "sources": [
    {
@@ -4493,6 +4553,10 @@
    {
     "t": "Wonju City Hall, Basic Facts > Location",
     "url": "https://www.wonju.go.kr/www/contents.do?key=230"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Wonju-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0040842"
    }
   ]
  },
@@ -4516,8 +4580,8 @@
  {
   "id": "kr:sgg:51170",
   "paras": [
-   "Donghae-si became a city on April 1, 1980, when Mukho-eup and Bukpyeong-eup were joined. Mukho Port opened in 1941, and the next year, in 1942, Mangsang-myeon of Gangneung-gun (Gangneung County) was raised to Mukho-eup. Bukpyeong became Bukpyeong-eup of Samcheok-gun (Samcheok County) in 1945, and Bukpyeong Port opened in 1979.",
-   "The name Bukpyeong is said to date from 1631, when Yi Jun, the busa (governor) of Samcheok-bu (Samcheok Prefecture), named the area north of the Jeoncheon Stream Bukpyeong-ri. It is also said to be a Chinese-character version of Dwitdeuru, the name people used for the fields north of Samcheok-bu. In 1984, Bukpyeong Station became Donghae Station, and in 1986 the name of Bukpyeong Port was changed to Donghae Port."
+   "In Donghae, the distance from high mountains to the sea is very short. Dutasan and Cheongoksan mountains in the west are over 1,300 meters high. From there the land drops steeply to the east and soon reaches the East Sea. Jeoncheon Stream, which flows out of the mountains, is short and fast too. Flat land is found only in a narrow band along the coast, so downtown, the railway and the ports are all gathered there. There is a lot of limestone underground, which is used to make cement, and Cheongok Cave is right in the middle of the city.",
+   "The name Donghae-si began in 1980, when Mukho-eup in Gangneung and Bukpyeong-eup in Samcheok were joined to make a city. So the city grew from two places, Mukho in the north and Bukpyeong in the south. Each has its own port, Mukho Port and Donghae Port. Donghae Port was known as Bukpyeong Port until 1986."
   ],
   "sources": [
    {
@@ -4527,14 +4591,18 @@
    {
     "t": "Donghae City Hall, History of Bukpyeong-dong and the Origin of the Dong Name",
     "url": "https://dh.go.kr/www/contents.do?key=644"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Donghae-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0016880"
    }
   ]
  },
  {
   "id": "kr:sgg:51190",
   "paras": [
-   "The name Taebaek comes from Taebaeksan Mountain. Taebaek City Hall explains that Taebaeksan means \"a greatly bright mountain\" and is linked to the story of Dangun. In 1981, Jangseong-eup and Hwangji-eup were merged to become a city. Both towns lie below Taebaeksan, so the city was named Taebaek-si. The representatives of the two towns first tried hard to make a Taebaek-gun (Taebaek County), but the result was a city.",
-   "In the past, the land of today's Taebaek-si was called Jangsaeng. One explanation says the name came from the many jangseung (wooden village guardian posts) set up along the road to Cheonjedan (the Heaven Altar) at the top of Taebaeksan. Names such as Jangseungbaegi and Jangseung-geori still remain. In 1994, some villages of Hajang-myeon in Samcheok-gun (Samcheok County) joined Taebaek-si, and Sajo-dong was created."
+   "Taebaek is a city in a high place, with its downtown about 650 meters above the sea. Hambaeksan Mountain in the west is on the border with Jeongseon-gun, and Taebaeksan Mountain rises in the southwest. At Maebongsan Mountain in the north, water parts in three directions. Water that goes north becomes the Hangang River and reaches the West Sea, water that goes south becomes the Nakdonggang River and reaches the South Sea, and water that goes east becomes Osipcheon Stream and reaches the East Sea. The land is so high that it is cool even in summer, and it snows a lot in winter.",
+   "The name Taebaek-si comes from Taebaeksan Mountain. People gathered in these mountains as coal mines grew, and in 1981 Jangseong-eup and Hwangji-eup in Samcheok-gun were joined to make a city. Both towns were at the foot of Taebaeksan, so this name was chosen. The mines are now closed, and you can see what they were like at the coal museum."
   ],
   "sources": [
    {
@@ -4544,6 +4612,10 @@
    {
     "t": "Taebaek City Hall, About Taebaek · History",
     "url": "https://www.taebaek.go.kr/www/contents.do?key=374"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Taebaek-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0058934"
    }
   ]
  },
@@ -4563,8 +4635,8 @@
  {
   "id": "kr:sgg:51230",
   "paras": [
-   "Long ago, Samcheok-si was called Siljikguk (Siljik Kingdom). In 757, in the time of King Gyeongdeok of Silla, it became Samcheok-gun (Samcheok County). In 1393, in the Joseon period, it was raised to Samcheok-bu (Samcheok Prefecture), and in 1413 the name was changed to Samcheok Dohobu (Samcheok Protectorate). In 1895 it became Samcheok-gun again.",
-   "On January 1, 1986, Samcheok-eup became Samcheok-si. On January 1, 1995, Samcheok-si and Samcheok-gun were merged to form today's Samcheok-si. Bukpyeong-eup, which had been in Samcheok-gun, joined Donghae-si in 1980, and Jangseong-eup and Hwangji-eup were merged in 1981 to become Taebaek-si. Samcheok-si is at the southeastern end of Gangwon Special Self-Governing Province. The East Sea is to the east, Donghae-si is to the north, Jeongseon-gun and Taebaek-si are to the west, and Uljin-gun in North Gyeongsang Province is to the south."
+   "Samcheok is a wide area that is mostly mountains, with a long coast in the east. East of the high ridge that runs from north to south, Osipcheon and Gagokcheon streams rush a short way to the East Sea. West of the ridge, in Hajang-myeon, water goes the other way. It follows Goljicheon Stream toward Jeongseon-gun and ends up in the Hangang River. There is a lot of limestone, which dissolves easily in rainwater, so Samcheok has more large caves, such as Hwanseongul, than anywhere else in Korea. Downtown is where Osipcheon meets the sea.",
+   "The name Samcheok was used from 757, under King Gyeongdeok of Silla, when the area became Samcheok-gun. Before that there was a small state here known as Siljikguk. The old Samcheok-gun was much larger than today. Bukpyeong-eup went to Donghae in 1980, and Jangseong-eup and Hwangji-eup became Taebaek in 1981. The city of Samcheok and Samcheok-gun were joined in 1995."
   ],
   "sources": [
    {
@@ -4574,6 +4646,10 @@
    {
     "t": "Samcheok City Hall, General Facts > Location and Area",
     "url": "https://www.samcheok.go.kr/intro/00443/00472.web"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Samcheok-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0026853"
    }
   ]
  },
@@ -4601,8 +4677,8 @@
  {
   "id": "kr:sgg:51730",
   "paras": [
-   "Hoengseong was called Hoengcheon in the Goguryeo period, and also Eosamae. In Unified Silla it was called Hwangcheon, and in Goryeo it was called Hoengcheon again. In 1389, an official called a gammu was placed there. In 1414, the 14th year of King Taejong of Joseon, it was renamed Hoengseong, and in 1895 Hoengseong-hyeon (Hoengseong County) became Hoengseong-gun.",
-   "Hoengseong-gun is in the southwest of Gangwon Special Self-Governing Province, in the middle part of Korea, in the Yeongseo region. Pyeongchang-gun is to the east, Yangpyeong-gun in Gyeonggi Province is to the west, Wonju-si and Yeongwol-gun are to the south, and Hongcheon-gun is to the north. In 1910, Seowon-myeon of Wonju-gun joined Hoengseong-gun. In 1979, Hoengseong-myeon became Hoengseong-eup, and in 1989 the area of the Gangnim Branch Office became Gangnim-myeon."
+   "Hoengseong-gun has mountains all around it, and almost all of its borders with other counties are mountain ridges. Taegisan Mountain in the east stands between it and Pyeongchang-gun, and Chiaksan Mountain in the south stands between it and Wonju. Water goes in two directions. In the west the Seomgang River passes in front of the town and goes to Wonju, and in the east the Jucheongang River winds away to Yeongwol-gun. In front of the town is a wide plain known as Apdeul, \"front field,\" and Dunnae in the east is a high plain about 500 meters up.",
+   "The name Hoengseong was given in 1414, under King Taejong of Joseon. Before that it was Hoengcheon, written with characters for \"across\" and \"stream.\" Seowon-myeon in the west is land that came from Wonju-gun in 1910."
   ],
   "sources": [
    {
@@ -4612,14 +4688,18 @@
    {
     "t": "Hoengseong County Office, About Hoengseong · Location and Area",
     "url": "https://www.hsg.go.kr/www/contents.do?key=721"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Hoengseong-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0065608"
    }
   ]
  },
  {
   "id": "kr:sgg:51750",
   "paras": [
-   "Yeongwol was called Baegwol in the Baekje period, Naeseong-hyeon (Naeseong County) in the Goguryeo period, and Naeseong-gun in the Silla period. The name Yeongwol came into use in the Goryeo period, and in 1372 it became Yeongwol-gun. Under King Sukjong of Joseon it was raised to Yeongwol Dohobu (Yeongwol Protectorate), and the old Jucheon area, which had belonged to Wonju, later became part of Yeongwol-gun too. In 1960, Yeongwol-myeon became Yeongwol-eup.",
-   "Yeongwol-gun is in the far south of Gangwon Special Self-Governing Province. It is an inland area with many mountains, which are part of the Taebaek, Charyeong, and Sobaek mountain ranges. Today it has two eup (towns) and seven myeon (townships). Many myeon have changed their names. In 2009, Hadong-myeon became Gimsatgat-myeon and Seo-myeon became Hanbando-myeon. In 2016, Suju-myeon became Mureungdowon-myeon, and in 2021, Jungdong-myeon became Sansol-myeon."
+   "In Yeongwol-gun, rivers bend sharply between the mountains. The Pyeongchanggang and Jucheongang rivers from the west join into one, and at the town this water meets the Donggang River and becomes the Namhangang River. One piece of land cut out by the winding river even looks like a map of Korea. Taehwasan Mountain in the south is on the border with Danyang-gun in Chungcheongbuk-do, and Baekdeoksan Mountain in the north is on the border with Pyeongchang-gun. There is almost no flat land except around the town and Jucheon. There is a lot of limestone, so caves such as Gossigul were formed.",
+   "The name Yeongwol began in the Goryeo period, and the town became Yeongwol-gun in 1372. Water and mountains make it hard to get in and out, so King Danjong of Joseon was sent here in exile after he lost the throne. In recent years many townships took new names that show what is special about the land. In 2009 Seo-myeon became Hanbando-myeon, and Hadong-myeon became Gimsatgat-myeon."
   ],
   "sources": [
    {
@@ -4643,21 +4723,25 @@
  {
   "id": "kr:sgg:51760",
   "paras": [
-   "Pyeongchang is a name that began in 940, the 23rd year of King Taejo of Goryeo, when the old name Baego-hyeon (Baego County) was changed to Pyeongchang-hyeon (Pyeongchang County). It became Pyeongchang-gun in 1895. In 1906, Daehwa, Bongpyeong, and Jinbu-myeon came into Pyeongchang-gun from Gangneung. In 1979, Pyeongchang-myeon became Pyeongchang-eup, and in 1982 the county office moved to Ha-ri in Pyeongchang-eup.",
-   "In 2009, Pyeongchang-gun announced \"Pyeongchang, Forest Capital.\" In 2011, it was confirmed as the host of the 2018 Pyeongchang Winter Olympics. The Winter Olympics were held in February 2018, and the Winter Paralympics in March. In 2007, Doam-myeon changed its name to Daegwallyeong-myeon. In 2019, the county held a ceremony to announce Pyeongchang as a city of peace and Balwangsan (Mt. Balwang) as a famous mountain."
+   "Pyeongchang-gun is mountain country that is very high in the north and gets lower toward the south. Odaesan and Gyebangsan mountains in the north are over 1,500 meters high and stand on the border with Hongcheon-gun. Daegwallyeong in the northeast has wide, flat land even though it is high in the mountains. Summers are cool, so farmers grow cabbages and potatoes and let cattle and sheep graze. Water in the west becomes the Pyeongchanggang River, winds around the town and goes to Yeongwol-gun. Water in the east becomes Odaecheon and Songcheon streams and goes to Jeongseon-gun.",
+   "The name Pyeongchang was first used in 940, under King Taejo of Goryeo. Daehwa, Bongpyeong and Jinbu, which make up the north of the county today, used to belong to Gangneung and joined Pyeongchang in 1906. That is why the county is long from north to south. Its mountains get a lot of snow, so the Winter Olympics and the Winter Paralympics were held here in 2018."
   ],
   "sources": [
    {
     "t": "Pyeongchang County Office, About Pyeongchang · History",
     "url": "https://www.pc.go.kr/portal/intro/intro-summary/intro-summary-history"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Pyeongchang-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0060065"
    }
   ]
  },
  {
   "id": "kr:sgg:51770",
   "paras": [
-   "Jeongseon was once the land of Yemaek. In the Three Kingdoms period it became Goguryeo land, and it was called Ingmae-hyeon (Ingmae County) at that time. In 757, in the Silla period, its name was changed to Jeongseon-hyeon (Jeongseon County). In the Goryeo period it was raised to Jeongseon-gun. It was also renamed with names such as Dowon and Simbong, but in 1353 it became Jeongseon again.",
-   "The Jeongseon County Office says the Taebaek Mountains form a watershed here that divides Yeongdong (the area east of the mountains) from Yeongseo (the area west of them). There are mountains such as Sangwonsan, Gariwangsan (Mt. Gariwang), and Bibongsan. The Songcheon River meets the Imgyecheon Stream at Yeoryang-ri to form \"Auraji,\" and then meets the Odaecheon Stream at Nampyeong-ri. Jeongseon-eup has been the home of the county office since the Joseon period, and Jeongseon-myeon became Jeongseon-eup in 1973."
+   "In Jeongseon-gun, mountains rise one behind another and rivers wind between them. Songcheon Stream in the north and Goljicheon Stream in the east meet at Yeoryang. The place is called Auraji because the two waters mix together there. The joined water becomes the Joyanggang River, passes the town, and farther down becomes the Donggang River and goes to Yeongwol-gun. Gariwangsan Mountain in the west is on the border with Pyeongchang-gun, and Hambaeksan Mountain in the south is on the border with Taebaek. Villages are scattered on narrow land along the rivers.",
+   "The name Jeongseon was used from 757, in the Silla period, when the area became Jeongseon-hyeon. In the past, logs from here were tied into rafts and floated down the river to Seoul, and the songs people sang then are Jeongseon Arirang. Sabuk and Gohan in the south grew up around coal mines, and they turned into tourist areas after the mines closed."
   ],
   "sources": [
    {
@@ -4667,14 +4751,18 @@
    {
     "t": "Jeongseon County Office, About Jeongseon · Origin of place names",
     "url": "https://www.jeongseon.go.kr/portal/jeongseongun/generalsituation/placename"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Jeongseon-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0050384"
    }
   ]
  },
  {
   "id": "kr:sgg:51780",
   "paras": [
-   "In the Goguryeo period, Cheorwon was called Cheorwon or Moeuldongbi, and King Gyeongdeok of Silla changed the name to Cheolseong. It is said that in 901, Gungye founded a country, and in 905 he moved his capital to Pungcheonwon in Cheorwon. In 919 the name Dongju came into use. In 1895 it became Cheorwon-gun in Chuncheon-bu (Chuncheon Prefecture), and the next year it became Cheorwon-gun in Gangwon-do (Gangwon Province).",
-   "In 1963, several eup and myeon of the former Gimhwa-gun came into Cheorwon-gun. In 1979 Galmal-myeon, and in 1980 Dongsong-myeon, were raised to eup. The Hantangang River flows between Dongsong-eup and Galmal-eup and runs into the Imjingang River (Imjingang River). The middle and southwest parts are hills and plains that suit farming, and the area is said to be a land known for producing a lot of grain."
+   "Cheorwon-gun has the widest plain in Gangwon-do. Long ago, hot lava flowed from a volcano in the north, filled the valleys and hardened into flat land. Soil built up on top of it and became rich rice paddies. The Hantangang River cut deep into this hard ground and left high cliffs and pillar-shaped rocks in the middle of the plain. In the east, high mountains such as Daeseongsan and Bokjusan run along the border with Hwacheon-gun. The northern side touches North Korea.",
+   "The name Cheorwon has been used since the Goguryeo period. Because of its wide plain, Gung Ye made it his capital in 905, and the site of his palace is now inside the Demilitarized Zone. The old downtown was destroyed in the Korean War, and after the war people built new villages to the south. In 1963 towns and townships of the old Gimhwa-gun were added."
   ],
   "sources": [
    {
@@ -4684,14 +4772,18 @@
    {
     "t": "Cheorwon County Office, About Cheorwon · Geographic features",
     "url": "https://www.cwg.go.kr/www/contents.do?key=232"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Cheorwon-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0056148"
    }
   ]
  },
  {
   "id": "kr:sgg:51790",
   "paras": [
-   "In the Goguryeo period, Hwacheon was called Saengcheon-gun or Yasimae, and in the Unified Silla period it was called Nangcheon. Under King Gojong of Joseon, the name was changed to Hwacheon (written with the Chinese characters 華川), and it has been used ever since. Sanae-myeon came into Hwacheon-gun in 1954, and in 1979 Hwacheon-myeon became Hwacheon-eup.",
-   "Hwacheon-gun is a mountainous area. The Gwangju Mountains stretch along the west and a branch of the Taebaek Mountains along the east, and the Bukhangang River, which starts at Geumgangsan (Mt. Geumgang), flows south. Hanam-myeon and Gandong-myeon were each made by joining several older myeon. It is said that in 1941, when Hwacheon Dam was built, the Gandong-myeon office was moved from Guman-ri to Yuchon-ri."
+   "In Hwacheon-gun, the Bukhangang River winds between the mountains. The river comes down from the north, passes through the middle of the county and goes to Chuncheon in the south. On the way is Paroho, a large lake made by Hwacheon Dam. Much of the flat land in the valleys is under the lake, so there are almost no wide plains. Gwangdeoksan Mountain in the west is on the border with Pocheon in Gyeonggi-do, and Samyeongsan Mountain in the east is on the border with Yanggu-gun. The northern end is the ceasefire line, so many soldiers live here too.",
+   "The name Hwacheon was given under King Gojong of Joseon, and the older name, used since the Unified Silla period, was Nangcheon. Both have \"cheon,\" the word for stream, and this shows that the place has always been known for its water. Sanae-myeon in the west joined Hwacheon-gun in 1954. In winter a festival is held where people catch trout through the ice on Hwacheoncheon Stream."
   ],
   "sources": [
    {
@@ -4711,8 +4803,8 @@
  {
   "id": "kr:sgg:51800",
   "paras": [
-   "In the Goguryeo period, Yanggu was called \"Yoeunhol-cha,\" and in 757, in the reign of King Gyeongdeok of Silla, it became Yangrok-gun. The name Yanggu (written with the Chinese characters 楊口) has been used since 1106, in the Goryeo period. There is also a story that a governor passing through the first town on the road to Geumgangsan (Mt. Geumgang) saw a forest of huge weeping willows and called the place \"Yanggu.\"",
-   "On May 1, 1979, Yanggu-myeon became Yanggu-eup. On January 1, 2021, Nam-myeon changed its name to Guktojeongjungang-myeon (\"the center of the country\"). Measured by satellite, the point at the middle of Korea's land was confirmed to be San 48, Dochon-ri, in Guktojeongjungang-myeon. Yanggu-gun has Inje-gun to the east, Hwacheon-gun to the west, and Chuncheon-si (Chuncheon City) to the south. To the north, it faces North Korea across the Military Demarcation Line."
+   "Most of Yanggu-gun is mountains and lakes. In the east, mountains over 1,000 meters high, such as Daeusan and Dosolsan, stand in a row, and Samyeongsan Mountain in the southwest is on the border with Hwacheon-gun. Paroho in the west and Soyangho in the south are lakes made by dams, and many fields along the rivers went under water when they were built. Haean-myeon in the northeast is a hollow with high mountains in a ring around it, so people also know it as the Punch Bowl. The rock in the middle wore away faster than the rock around it, and that made the bowl shape.",
+   "The name Yanggu has been used since 1106, in the Goryeo period. A story says that an official passing through the first town on the road to Geumgangsan Mountain saw a thick forest of willow trees and called it Yanggu. Yanggu is also the center of Korea. The center point, found by satellite, is in Dochon-ri in the south, so in 2021 Nam-myeon was renamed Gukto Jeongjungang-myeon, \"center of the country.\""
   ],
   "sources": [
    {
@@ -4761,8 +4853,8 @@
  {
   "id": "kr:sgg:51820",
   "paras": [
-   "Long ago, Goseong-gun and Ganseong-gun were separate. In 1914 Goseong-gun was merged into Ganseong-gun. In 1919 Ganseong-gun was abolished and its name was changed to Goseong-gun, and part of Imnam-myeon in Tongcheon-gun was added too. In 1954, under the Act on Temporary Administrative Measures for Recovered Areas, it took charge of four myeon south of the Military Demarcation Line: Ganseong, Gojin, Hyeonnae, and Sudong.",
-   "In 1963, Jugwang-myeon and Toseong-myeon of Yangyang-gun came into Goseong-gun. Gojin-myeon became an eup in 1973, and Ganseong-myeon became one in 1979. Goseong-gun is in the northeast of Gangwon Special Self-Governing Province. To the north it faces Tongcheon-gun across Geumgangsan (Mt. Geumgang), and to the west it touches Inje-gun across Hyangnobong (Hyangno Peak). To the east is the East Sea."
+   "Goseong-gun is a coastal county that stretches a long way from north to south. In the west, mountains over 1,200 meters high, such as Hyangnobong and Sinseonbong, stand between it and Inje-gun, and the East Sea is right to the east. The mountains are close to the sea, so streams such as Bukcheon and Namcheon soon reach it. Along the coast are Hwajinpo and Songjiho, lakes that were cut off from the sea when sand built up. Roads to the west go over high passes such as Jinburyeong.",
+   "There used to be two counties here, Goseong-gun and Ganseong-gun. They became one in 1919, when Ganseong-gun was renamed Goseong-gun. The old town of Goseong is now north of the ceasefire line, so there is a Goseong-gun in North Korea too. Ganseong, where the county office is today, was the town of the old Ganseong-gun. In 1963 Jugwang-myeon and Toseong-myeon in Yangyang-gun were added."
   ],
   "sources": [
    {
@@ -4772,14 +4864,18 @@
    {
     "t": "Goseong County Office, Goseong-gun general status",
     "url": "https://www.gwgs.go.kr/kor/sub04_050101.do"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Goseong-gun, Gangwon-do (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0003701"
    }
   ]
  },
  {
   "id": "kr:sgg:51830",
   "paras": [
-   "The name Yangyang was given because the land and natural beauty here were said to be similar to Xiangyang, which sits on the Hangang River in Hubei Province, China. It has been used since 1416. In that year Yangju Dohobu (Yangju Protectorate) became Yangyang Dohobu (Yangyang Protectorate), and in 1895 the name was changed to Yangyang-gun.",
-   "In May 1919, Ganseong-gun was abolished, and Toseong-myeon and Jugwang-myeon came into Yangyang-gun. On January 1, 1963, Sokcho-eup was separated from Yangyang-gun and became a city. Jugwang-myeon and Toseong-myeon went to Goseong-gun, and Hyeonnam-myeon of Myeongju-gun became part of Yangyang-gun again. On May 1, 1979, Yangyang-myeon became Yangyang-eup, and in 1983 part of Sangbok-ri in Ganghyeon-myeon was merged into Sokcho-si (Sokcho City)."
+   "Yangyang-gun has everything from the top of Seoraksan Mountain to the shore of the East Sea. Daecheongbong Peak in the west is 1,708 meters high and stands where the county meets Inje-gun and Sokcho. Jeombongsan Mountain follows to the south. Osaekcheon and Hucheon streams flow out of the mountains, gather in Namdaecheon Stream, pass the town and go to the sea. In autumn, salmon return up this stream to lay their eggs. Seo-myeon in the west is almost all mountains, and people live on the narrow plains along Namdaecheon and the coast.",
+   "The name Yangyang has been used since 1416, in the Joseon period. It was chosen because the land looks like a place in China with the same name. Sokcho in the north used to be a seaside village of Yangyang. Its population grew so much that it was split off as the city of Sokcho in 1963. At that time two townships in the north went to Goseong-gun, and Hyeonnam-myeon in the south was added."
   ],
   "sources": [
    {
@@ -4789,14 +4885,18 @@
    {
     "t": "Yangyang County Office, Origin of place names",
     "url": "https://www.yangyang.go.kr/gw/portal/yyc_yyintro_origin"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Yangyang-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0035648"
    }
   ]
  },
  {
   "id": "kr:sgg:52110",
   "paras": [
-   "The name Jeonju has been used since the time of King Gyeongdeok of Silla, in 757. Before that, in the Baekje period, it was called Wansan. The Jeonju City website explains that the characters \"wan\" and \"jeon\" both stand for the Korean word \"on,\" which means \"whole.\"",
-   "In 900, Gyeon Hwon founded Later Baekje with Jeonju as its capital. In the Joseon period, in 1403, it was named Jeonju-bu (Jeonju Prefecture), and in 1894 the Donghak Peasant Revolution army took Jeonju-bu. In 1935, Jeonju-eup was raised to Jeonju-bu and split off from Jeonju-gun, and Jeonju-gun was renamed Wanju-gun. It became Jeonju-si in 1949. In 1957, part of the land of Wanju-gun was added to Jeonju-si, and in 1989 Wansan-gu and Deokjin-gu were created."
+   "Jeonju is a city where mountains and a wide plain meet. Moaksan and Godeoksan mountains in the south are on the border with Wanju-gun, and from there the land gets lower toward the northwest and runs into the Honam Plain, the widest in Korea. Jeonjucheon and Samcheon streams flow out of the mountains, join in the city and go north to the Mangyeonggang River. The old downtown began by Jeonjucheon at the foot of the hills. As the city grew, it spread west and north onto the plain.",
+   "The name Jeonju has been used since 757, in the Silla period. The \"wan\" in the older name Wansan and the \"jeon\" in Jeonju are both characters that mean \"whole.\" Goods from the mountains and the plain gathered here, so it became the center of Jeolla-do early on, and Gyeon Hwon made it the capital of Later Baekje. In 1935 the town became Jeonju-bu and the area around it became Wanju-gun, so Wanju-gun still surrounds almost all of Jeonju."
   ],
   "sources": [
    {
@@ -4806,14 +4906,18 @@
    {
     "t": "Jeonju City Hall, History of Jeonju · Administrative history",
     "url": "https://www.jeonju.go.kr/index.9is?contentUid=ff8080818990c349018b041a9fd13a7b"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Jeonju-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0049669"
    }
   ]
  },
  {
   "id": "kr:sgg:52111",
   "paras": [
-   "Wansan-gu started as a branch office on July 1, 1988, and became a district (gu) on May 1, 1989. At that time there was no law on resident votes yet, so a naming committee of 24 people from many fields met, talked it over, and chose the name.",
-   "Wansan was the Baekje-period place name for the Jeonju area. The name is thought to come from a mountain peak called Wansan Chilbong (Wansan Seven Peaks). An old story says the peak looks like the Big Dipper (Bukdu Chilseong) that came down to earth, with Namcheon and Seocheon streams as the Milky Way. Today, Wansan-gu has 19 administrative neighborhoods (haengjeong-dong), such as Jungang-dong, Pungnam-dong, and Seosin-dong."
+   "Wansan-gu is the southern half of Jeonju. Moaksan Mountain at the southern end is 794 meters high and is on the border with Wanju-gun, and Godeoksan Mountain is in the east. Samcheon and Jeonjucheon streams flow out of these mountains and cross the district from south to north. The area by Jeonjucheon in the east is the old downtown. Across Samcheon in the west there used to be fields, and now there are apartments and the provincial office.",
+   "The name Wansan is what Jeonju was called in the Baekje period. South of the old downtown is Wansanchilbong, a low hill with seven peaks in a row, and the name is thought to come from it. When Jeonju was divided in two on May 1, 1989, the south took this name and the north became Deokjin-gu."
   ],
   "sources": [
    {
@@ -4823,6 +4927,10 @@
    {
     "t": "Wansan-gu Office, Guide to administrative (legal) neighborhoods",
     "url": "https://www.jeonju.go.kr/wansangu/index.9is?contentUid=ff8080818990c349018acafad5dc28f2"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Jeonju-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0049669"
    }
   ]
  },
@@ -4846,34 +4954,42 @@
  {
   "id": "kr:sgg:52130",
   "paras": [
-   "Long ago, Gunsan was part of the land of Mahan (an early Korean confederation). In the Baekje period it was called by names such as Maseoryang and Bubuli-hyeon. In the 16th year of King Gyeongdeok of Silla, it was given the name Okgu-hyeon. In the 6th year of King Hyeonjong of Goryeo, it came to belong to the neighboring Impi-hyeon. In 1380, the 6th year of King U of Goryeo, General Choe Mu-seon used cannons to defeat 500 Japanese pirate ships on the Geumgang River (Geum River).",
-   "In 1899, Gunsan became an open port (gaehangjang), where ships could come and go. In 1949, Gunsan-bu was renamed Gunsan-si. In 1990, the Geumgang Estuary Barrage (Geumgang Hagutdeuk) was built and joined Jeonbuk and South Chungcheong. On January 1, 1995, Gunsan-si and Okgu-gun were joined, and Gunsan became the present city, which has both city and countryside."
+   "Gunsan is a coastal city between two rivers. The Geumgang River in the north runs along the border with Seocheon-gun in Chungcheongnam-do, and the Mangyeonggang River in the south runs along the border with Gimje, both on their way to the sea. There are low mountains of about 200 meters in the northeast, and almost everything else is flat rice paddies. Seonyudo and other islands are gathered in the sea to the west. The Saemangeum Seawall, a long bank across the sea to Buan, passes by them.",
+   "The name Gunsan first belonged to an island off the coast. It is said that when the navy unit on that island moved to the mouth of the Geumgang River in 1397, the name came along with it. After the port opened in 1899, rice from the Honam Plain was shipped from here to Japan, and buildings from that time still stand in the old downtown. The city of Gunsan and Okgu-gun were joined in 1995."
   ],
   "sources": [
    {
     "t": "Gunsan City Hall, About Gunsan · History of Gunsan",
     "url": "https://www.gunsan.go.kr/main/m348"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Gunsan-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0006652"
    }
   ]
  },
  {
   "id": "kr:sgg:52140",
   "paras": [
-   "Iksan is said to have had a state called Geonmaguk, one of the 54 states of Mahan (an early Korean confederation). King Onjo of Baekje annexed Mahan and called this place Geummajeo. In 1914, Hamyeol-hyeon, Yongan-hyeon, and Yeosan-gun were joined to form Iksan-gun, and that same year Namil-myeon and Dongil-myeon were joined to form Iksan-myeon.",
-   "In 1931, Iksan-myeon was raised to Iksan-eup and then renamed Iri-eup. In 1947, Iri-eup became Iri-bu and was separated from Iksan-gun. It became Iri-si in 1949, and in 1979 the Iksan-gun office moved from Iri-si to Hamyeol-eup. On May 10, 1995, Iri-si and Iksan-gun were joined to become the present Iksan-si."
+   "Iksan is a plain between the Geumgang River in the north and the Mangyeonggang River in the south. Across the Geumgang is Buyeo-gun in Chungcheongnam-do, and across the Mangyeonggang is Gimje. There are mountains only in the east. Cheonhosan Mountain is on the border with Wanju-gun, and Mireuksan Mountain stands by itself to the west of it. The rest is low hills and rice paddies, so it was easy to build routes here. It became the place where the railways to Jeonju and Yeosu and to Gunsan split from the Honam Line.",
+   "The name Iksan was given in 1413, in the Joseon period. It first meant the area around Geumma, at the foot of Mireuksan, where the sites of Mireuksa Temple and a royal palace of Baekje are. Today's downtown grew up around the railway station and was known as Iri. On May 10, 1995, the city of Iri and Iksan-gun were joined, and the whole city became Iksan."
   ],
   "sources": [
    {
     "t": "Iksan City Hall, History of Iksan · Timeline",
     "url": "https://www.iksan.go.kr/index.do?menuUid=ff80808199041533019907f257380ae5"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Iksan-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0046767"
    }
   ]
  },
  {
   "id": "kr:sgg:52180",
   "paras": [
-   "The name Jeongeup began to be used in 757, when King Gyeongdeok of Silla changed the name of Jeongchon-hyeon, a Baekje town, to Jeongeup-hyeon. In 1894, the harsh rule of Jo Byeong-gap, the magistrate of Gobu-gun, led to the Gobu Peasant Uprising, which spread into the Gabo Donghak Peasant Revolution. In 1895, Jeongeup-hyeon became Jeongeup-gun, and in 1914 Jeongeup, Gobu, and Taein were joined to form Jeongeup-gun.",
-   "In 1589, Yi Sun-sin came to Jeongeup as the magistrate (hyeongam). Jeongeup-myeon became Jeongju-eup in 1931 and Jeongju-si in 1981. In 1995, the city and the county were joined, and the name became Jeongeup-si. In the southeast are Naejangsan National Park and Ibamsan (Mt. Ibam), and in the northwest the wide Dongjin Plain spreads out."
+   "Jeongeup has mountains in the southeast and plains in the northwest. The highest peak of Naejangsan Mountain is on the border with Sunchang-gun, and Ibamsan Mountain is on the border with Jangseong-gun to the south. Jeongeupcheon Stream and the Dongjingang River flow northwest out of the mountains, make wide rice paddies and continue into the plains of Gimje and Buan-gun. Over the mountains to the east, in Sannae-myeon, is Okjeongho, a lake made by damming the Seomjingang River. Its water crosses the mountains through a tunnel and waters the paddies on the western plain.",
+   "The name Jeongeup was given in 757, in the Silla period, and \"jeong\" is a character that means \"well.\" In the Joseon period Jeongeup, Gobu and Taein were three separate towns, and they were joined into one in 1914. Farmers who were being robbed of the rice from these wide plains rose up in Gobu in 1894, and this led to the Donghak Peasant Revolution."
   ],
   "sources": [
    {
@@ -4887,14 +5003,18 @@
    {
     "t": "Jeongeup City Hall, About Jeongeup · Regional features",
     "url": "https://www.jeongeup.go.kr/index.jeongeup?menuCd=DOM_000000105001002000"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Jeongeup-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0050736"
    }
   ]
  },
  {
   "id": "kr:sgg:52190",
   "paras": [
-   "In 1895, Namwon-bu became Namwon-gun, and in 1906 some of its townships (myeon) were passed to Imsil-gun, Jangsu-gun, and Gurye-gun. In 1981, Namwon-eup was raised to a city, and the area was split into Namwon-gun and Namwon-si. On January 1, 1995, Namwon-si and Namwon-gun were joined into one, and Namwon became a city with both urban and rural areas.",
-   "Namwon City Hall believes that people began to live here in the Bronze Age or later. Bronze Age remains include dolmens (jiseokmyo, stone tombs), and in 1991 rock carvings thought to be from the Bronze Age were found. It is said that many relics linked to Gaya (an ancient Korean confederation) were found in tombs in Inwol-myeon and Ayeong-myeon in the Unbong area."
+   "Namwon is northwest of Jirisan Mountain. Banyabong Peak at the southeastern end is over 1,700 meters high and is on the border with Gurye-gun. A ridge splits the city in two. Unbong in the east is a high plain about 500 meters up, and downtown in the west is on a low plain at about 100 meters. The water is split too. Ramcheon Stream in Unbong goes east and ends up in the Nakdonggang River, and Yocheon Stream, which passes downtown, joins the Seomjingang River in the southwest.",
+   "The name Namwon has been used since 685, when Silla placed one of its important cities, Namwongyeong, here. It was on the way between Jeolla-do and Gyeongsang-do, so it was a large town from early on. Many objects linked to Gaya, over the mountains, were found in tombs around Unbong. The city of Namwon and Namwon-gun were joined on January 1, 1995."
   ],
   "sources": [
    {
@@ -4908,6 +5028,10 @@
    {
     "t": "Namwon City Hall, History of Namwon · By period · Modern times",
     "url": "https://www.namwon.go.kr/index.do?menuUid=ff8080818ec227cc018ee459973c09b6"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Namwon-si (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0012061"
    }
   ]
  },
@@ -4952,8 +5076,8 @@
  {
   "id": "kr:sgg:52720",
   "paras": [
-   "In the Baekje period, Jinan-gun was called Nanjinah-hyeon, and in 757, in the Unified Silla period, its name changed to Jinan. In 1413, Maryeong-hyeon was joined to it to form Jinan-hyeon, and in 1895 it became Jinan-gun. In 1914 it was joined with Yongdam-gun to become today's Jinan-gun, and in 1979 Jinan-myeon became an eup.",
-   "Jinan-gun is in the mountainous east of Jeonbuk Special Self-Governing Province. On the east it touches Muju-gun, on the south Jangsu-gun and Imsil-gun, on the west Wanju-gun, and on the north Geumsan-gun in South Chungcheong Province. The Jinan Plateau, formed by the Sobaek Mountains and the Noryeong Mountains, is here. Jinan Yongdam Dam, which was started in 1992 and finished in 2001, sends drinking water and household water to Jeonbuk and the Chungcheong region."
+   "The whole of Jinan-gun sits about 300 meters up on the Jinan Highland. Unjangsan Mountain rises high in the northwest, and Palgongsan Mountain in the southeast is on the border with Jangsu-gun. Maisan Mountain in the middle is a rocky mountain shaped like the two ears of a horse. It is made of hard rock formed from pebbles, so it stayed high while the land around it wore down. Water south of Maisan goes to the Seomjingang River, and water north of it goes to the Geumgang River.",
+   "The name Jinan was given in 757, in the Silla period. Yongdam in the north was a separate town and was joined to Jinan in 1914. When Yongdam Dam on the Geumgang River was finished in 2001, the old town of Yongdam and many villages went under water. Jeonju and other cities use this water."
   ],
   "sources": [
    {
@@ -4963,6 +5087,10 @@
    {
     "t": "Jinan County Office, About Jinan · Basic status",
     "url": "https://www.jinan.go.kr/index.jinan?menuCd=DOM_000000104001001000"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Jinan-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0054766"
    }
   ]
  },
@@ -4986,8 +5114,8 @@
  {
   "id": "kr:sgg:52740",
   "paras": [
-   "Jangsu-gun is in the east of Jeonbuk Special Self-Governing Province. On the south it touches Namwon-si, on the west Imsil-gun and Jinan-gun, and on the north Muju-gun. The Samguk Sagi (History of the Three Kingdoms) says that in the Baekje period this area had Baekhae-gun and Upyeong-hyeon. Baekhae-gun was on the side of today's Janggye-myeon, and Upyeong-hyeon on the side of Jangsu-eup. In the Goryeo period they became Janggye-hyeon and Jangcheon-hyeon, and in 1413, in the Joseon period, the two were joined to form Jangsu-hyeon.",
-   "In 1895, Jangsu-hyeon became Jangsu-gun, and in 1906 Sanseo-myeon and Beonam-myeon of Namwon-gun were added, giving it a shape close to today's. In 1979, Jangsu-myeon became Jangsu-eup, and in 1993 Gyenae-myeon was renamed Janggye-myeon. Many Gaya sites (Gaya was an ancient Korean confederation) have been confirmed in Jangsu-gun, and in 2019 the Dongchon-ri Tumuli Group (Dongchon-ri Gobungun) became the first national historic site in Jangsu-gun."
+   "Jangsu-gun is high mountain country where the Geumgang River begins. In Jangsu-eup there is a pass named Subullyeong, and the name means \"pass where water parts.\" Rain that falls north of it becomes the Geumgang River and goes to the Yellow Sea, and rain that falls south of it joins the Seomjingang River and goes to the South Sea. Namdeogyusan and Baegunsan mountains in the east are on the border with Hamyang-gun in Gyeongsangnam-do, and Palgongsan Mountain in the west is on the border with Jinan-gun. The land is high and cool even in summer, so apples grow well and many cattle are raised.",
+   "The name Jangsu was first used in 1413, in the Joseon period, when Janggye in the north and Jangcheon in the south were joined. The two are still the county's two centers, as Janggye-myeon and Jangsu-eup. Sanseo and Beonam, which belonged to Namwon, were added in 1906. Mountains close the county in, but many Gaya tombs have been found here, so we know that people crossed the passes to the east long ago."
   ],
   "sources": [
    {
@@ -5007,8 +5135,8 @@
  {
   "id": "kr:sgg:52750",
   "paras": [
-   "Imsil-gun belonged to Mahan (an early Korean confederation) in the Samhan period, and in the Baekje period it was called Inghil-gun. In the Unified Silla period, Inghil-gun was renamed Imsil-gun. In 1413 it became Imsil-hyeon, in 1895 it was changed to Imsil-gun, and in 1906 six districts (bang) of Namwon-bu came into Imsil-gun.",
-   "The county's timeline lists the Stone Lantern at the Imsil Jingusa Temple Site (8th to 9th century) as Treasure No. 267. It also says that the tale of the loyal dog of Osu (Osu Uigyeon) appears in the Bohanjip, written by Choe Ja in 1250. In 1920, the Imsil-gun office was built on the site of the old government office, and in 2010 it moved to a new building at 30 Sujeong-ro. In 1979, Imsil-myeon became an eup."
+   "In Imsil-gun, the Seomjingang River winds between the mountains. It enters from Jinan-gun, makes a wide turn from the north to the west and goes to Sunchang-gun. On the way is Okjeongho, a lake made by a dam. Gyeonggaksan Mountain in the north is on the border with Wanju-gun, and Seongsusan Mountain in the east is on the border with Jinan-gun. The town is on a small plain in the mountains, about 240 meters up, and Osu in the south has a wider plain along a stream.",
+   "The name Imsil has been used since Silla united the three kingdoms. Osu in the south belonged to Namwon and joined Imsil in 1906. It is known for the story of a dog that saved its owner from a grass fire. The county has many grassy slopes, so people began making cheese here in the 1960s, and Imsil is now famous for it."
   ],
   "sources": [
    {
@@ -5041,8 +5169,8 @@
  {
   "id": "kr:sgg:52790",
   "paras": [
-   "Gochang-gun is at the southwest end of Jeonbuk Special Self-Governing Province. On the northeast it touches Jeongeup-si and Buan-gun, on the southeast Jangseong-gun and Yeonggwang-gun in South Jeolla, and on the northwest there is the West Sea (Yellow Sea). Today's Gochang-gun was formed in 1914 when the three towns of Gochang, Mujang, and Heungdeok were joined into one. In 1955, Gochang-myeon was raised to Gochang-eup.",
-   "Before they were joined, Gochang was originally Moryangbuli-hyeon of Baekje, and in the 16th year of King Gyeongdeok of Silla its name changed to Gochang-hyeon. Mujang was formed when two towns, Musong and Jangsa, were joined, and in the 17th year of King Taejong of Joseon it was given the name Mujang. Heungdeok changed from Jangdeok to Changdeok to Heungdeok in the Goryeo period. It is said that the name was changed to avoid using a king's name."
+   "In Gochang-gun, low hills roll on like waves. High mountains are in the southeast, where Bangjangsan Mountain is on the border with Jangseong-gun. Seonunsan Mountain is in the north, and beyond it are wide mudflats where the tide comes and goes. The hills in the middle are covered with red soil, so there are more fields than rice paddies, and farmers grow a lot of watermelons and peanuts. The gentle hills have plenty of stone, so people long ago built a great many dolmens here.",
+   "The name Gochang was given in 757, in the Silla period. In the Joseon period Gochang, Mujang and Heungdeok were separate towns, and they were joined into one in 1914. That is why Gochang-eup and Mujang-myeon each still have an old town fortress. In 2000 the dolmens of Gochang became a World Heritage site together with those of Hwasun and Ganghwa."
   ],
   "sources": [
    {
@@ -5052,19 +5180,27 @@
    {
     "t": "Gochang County Office, General status · Basic status",
     "url": "https://www.gochang.go.kr/index.gochang?menuCd=DOM_000000105003001000"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Gochang-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0003973"
    }
   ]
  },
  {
   "id": "kr:sgg:52800",
   "paras": [
-   "The name Buan was set in 1416. One character each was taken from Buryeong-hyeon (\"bu\") and Boan-hyeon (\"an\"), and the place was called Buan-hyeon. In 1895, when the names of bu, mok, gun, and hyeon across the country were all changed to gun, it became Buan-gun.",
-   "In the Baekje period, Buan was an important place for politics, the military, and the sea, and it was divided into two districts, Gaehwa and Heullyangmae. At Jukmak-dong there is a site where people held rites for the sea. Juryuseong is said to have been the starting point and the capital of the effort to bring Baekje back after it fell. Wido (Wi Island) went to Yeonggwang-gun in South Jeolla in 1914 and came back to Buan-gun in 1963. In 1978, the Gyehwado land reclamation work was finished, and the land grew larger."
+   "In Buan-gun, mountains, plains and sea are clearly divided. The west is the Byeonsan Peninsula, which sticks out into the sea, and its mountains, about 400 to 500 meters high, reach all the way to the shore. At Chaeseokgang you can see rock cliffs that look like stacks of books. The east is flat rice paddies, and the Dongjingang River runs along the border with Gimje to the sea. On the northern coast are wide paddies made by building banks out to Gyehwado, which used to be an island, and the Saemangeum Seawall begins next to them.",
+   "The name Buan was made in 1416, in the Joseon period, with \"Bu\" from Buryeong and \"an\" from Boan. There was plenty of food from the sea and the mountains, and it was a good place for boats, so people who traveled by sea long ago held rites for the sea on the cliff at Jungmak-dong. Wido Island in the western sea went to Yeonggwang-gun in 1914 and came back in 1963."
   ],
   "sources": [
    {
     "t": "Buan County Office, About Buan · Buan status · History of Buan-gun (revised February 25, 2025)",
     "url": "https://www.buan.go.kr/index.buan?menuCd=DOM_000000101001001000"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Buan-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0024333"
    }
   ]
  }
