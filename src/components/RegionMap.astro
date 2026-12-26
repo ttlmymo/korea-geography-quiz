@@ -8,6 +8,7 @@
 import { svgOf, nameOf, enShortOf, farOf, type Tone } from '../lib/geo';
 import { ringsOfD } from '../app/map/poly';
 import { fitBox, labelBox, staticLabel } from '../app/map/labelfit';
+import { cellFinder, placeForced } from '../lib/en-labels';
 
 interface Props {
   region: string;
@@ -69,7 +70,8 @@ const edgeMin = (text: string, px: number, x: number, y: number) => {
   const need = (half: number, room: number) => (room > 0 ? ((half + 2) * vb[2]) / room : Infinity);
   return Math.ceil(Math.max(need(b.w / 2, x - vb[0]), need(b.w / 2, vb[0] + vb[2] - x), need(b.h / 2, y - vb[1]), need(b.h / 2, vb[1] + vb[3] - y)));
 };
-const names = !labels ? [] : svg.items.flatMap((it) => {
+type Name = { text: string; min: number; force: boolean; at: string[]; big: null | { min: number; at: string[] } };
+const labelsOf = (it: (typeof svg.items)[number]): Name[] => {
   if (!inView(it.lx, it.ly) || farAt(it.id).length) return [];   // 상자에 옮겨 그린 섬은 상자 이름(울릉도·독도)이 대신한다
   const rings = ringsOfD(it.d);
   let b: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
@@ -119,33 +121,15 @@ const names = !labels ? [] : svg.items.flatMap((it) => {
   picks.sort((x, y) => x.min - y.min);
   if (oneLine || (picks.length && picks[0].min <= lim)) return [oneLine ?? picks[0]];
   return en ? forced(variants[variants.length - 1]).map((f) => ({ ...f, min: Math.max(EN_FORCE_AT, koMin) })) : [];
-});
-// 흰 판으로 얹은 이름(영어)은 휴대폰 폭에서는 감춘다(한글 지도도 좁으면 이름을 감춘다). 이름끼리·다른 이름표와 겹치면 위아래·좌우로 밀어 떼어 놓는다.
-// 글자는 px 고정이라 지도 폭마다 겹침이 다르므로 세 폭(480·640·840px)에서 모두 안 겹치는 가장 가까운 자리를 고른다. 자리는 지도 폭의 %
-if (en) {
-  const REFS = [400, 480, 560, 640, 760, 840].map((w) => Math.round(w * WIDE));
-  type Q = { x: number; y: number; w: number; h: number; min: number };   // % 자리와 글자 상자(px)
-  const box = (n: (typeof names)[number]): Q => { const b = labelBox(n.text, LABEL_PX); return { x: parseFloat(n.at[0]), y: parseFloat(n.at[1]), w: Math.ceil(b.w * 1.2) + (n.force ? 8 : 0), h: b.h + 4, min: n.min }; };
-  const hit = (a: Q, b: Q, W: number) => { if (W < Math.max(a.min, b.min)) return false; const H = (W * vb[3]) / vb[2]; return Math.abs(a.x - b.x) * W / 100 < (a.w + b.w) / 2 + 1 && Math.abs(a.y - b.y) * H / 100 < (a.h + b.h) / 2 + 1; };
-  const placed: Q[] = names.filter((x) => !x.force).map(box);
-  for (const n of names.filter((x) => x.force)) {
-    if (n.min > 0) n.min = Math.max(EN_FORCE_AT, n.min);   // min 0 = 꼭 보일 곳(alwaysLabel)
-    const r = box(n);
-    // 후보 자리(원래 자리에서 가까운 순)마다 겹치는 수를 세어, 안 겹치는 가장 가까운 자리를(없으면 가장 덜 겹치는 자리를) 고른다
-    let best = r, bestScore = Infinity;
-    for (let k = 0; k <= 7 && bestScore >= 1; k++) {
-      for (const [dx, dy] of k === 0 ? [[0, 0]] : [[0, -k], [0, k], [-k, 0], [k, 0], [-k, -k], [k, -k], [-k, k], [k, k], [-k, -k / 2], [k, -k / 2], [-k, k / 2], [k, k / 2]]) {
-        const t = { ...r, x: r.x + dx * 1.6, y: r.y + dy * 1.3 };
-        const mx = ((t.w / 2 + 2) / EN_FORCE_AT) * 100, my = ((t.h / 2 + 2) / ((EN_FORCE_AT * vb[3]) / vb[2])) * 100;
-        if (t.x < mx || t.x > 100 - mx || t.y < my || t.y > 100 - my) continue;
-        const score = placed.reduce((c, o) => c + REFS.filter((W) => hit(t, o, W)).length, 0) + k * 0.01;
-        if (score < bestScore) { best = t; bestScore = score; }
-        if (score < 0.5 + k * 0.01 && score < 1) break;
-      }
-    }
-    n.at = [`${best.x.toFixed(2)}%`, `${best.y.toFixed(2)}%`];
-    placed.push(best);
-  }
+};
+const names = !labels ? [] : svg.items.flatMap((it) => labelsOf(it).map((n) => ({ ...n, id: it.id })));
+// 칸 안에 다 안 들어 얹은 이름(영어)의 자리: 제 칸을 덜 벗어나고 다른 이름과 안 겹치는 곳으로(lib/en-labels.ts)
+const cellAt = names.length ? cellFinder(svg.items, vb) : () => '';
+if (en) placeForced(names, cellAt, vb, { px: LABEL_PX, from: EN_FORCE_AT, wide: WIDE });
+// 이름이 이웃 칸 안에 놓이면 잘못된 지도가 된다: 있으면 빌드를 멈춘다
+for (const n of names) for (const at of [n.at, n.big?.at]) {
+  const id = at ? cellAt(parseFloat(at[0]), parseFloat(at[1])) : '';
+  if (id && id !== n.id) throw new Error(`${region} 지도: '${n.text}' 이름표가 ${nameOf(id)} 칸 안에 있음`);
 }
 // 이름이 한두 개만 덩그러니 보이는 폭(휴대폰의 서울 지도 등)에서는 아예 감춘다: 네 개(곳이 적으면 셋 중 하나)가 들어가는 폭부터
 const mins = names.filter((n) => !n.force && n.min > 0).map((n) => n.min).sort((a, b) => a - b);
