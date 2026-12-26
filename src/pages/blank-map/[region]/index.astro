@@ -1,24 +1,22 @@
 ---
 // 인쇄용 백지도 쪽(/blank-map/{지역 키}/, R1 — docs/LEARNING_PLAN_DETAIL_2026-11-21.md 2절). 번호가 붙은 문제지 + 정답표를 A4 세로로 인쇄한다.
 // 처음에는 모두 noindex 였고(2026-11-21), 설명 글(src/blank-notes/)을 붙인 쪽부터 색인으로 바꾼다 — lib/print.ts BLANK_INDEXED(2026-12-26 사용자 지시 '백지도 검색 공개').
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import Base from '../../../layouts/Base.astro';
 import PrintDoc from '../../../components/PrintDoc.astro';
 import { href } from '../../../lib/paths';
 import { region } from '../../../lib/geo';
 import { sidoOf } from '../../../app/sidos';
 import { BLANK_INDEXED, KOREA_KEY, printKeys, printLessons, printMapOf } from '../../../lib/print';
-import KoreaNote from '../../../blank-notes/Korea.astro';
-import SeoulNote from '../../../blank-notes/Seoul.astro';
-import BusanNote from '../../../blank-notes/Busan.astro';
-import GyeonggiNote from '../../../blank-notes/Gyeonggi.astro';
+import { noteFile } from '../../../lib/print-core';
 
 export function getStaticPaths() {
   return printKeys().map((key) => ({ params: { region: key }, props: { key } }));
 }
 const { key } = Astro.props as { key: string };
-// 설명 글이 있는 쪽만 검색에 연다
-const NOTES: Record<string, typeof KoreaNote> = { [KOREA_KEY]: KoreaNote, seoul: SeoulNote, busan: BusanNote, gyeonggi: GyeonggiNote };
-const Note = NOTES[key];
+// 설명 글이 있는 쪽만 검색에 연다. 글은 지역 키로 찾는다(jeonnam-gwangju → JeonnamGwangju.astro)
+const NOTES = import.meta.glob<{ default: AstroComponentFactory }>('../../../blank-notes/*.astro', { eager: true });
+const Note = NOTES[`../../../blank-notes/${noteFile(key)}.astro`]?.default;
 const open = BLANK_INDEXED.includes(key);
 if (open !== !!Note) throw new Error(`백지도 ${key}: 설명 글과 BLANK_INDEXED 가 어긋남`);
 const korea = key === KOREA_KEY;

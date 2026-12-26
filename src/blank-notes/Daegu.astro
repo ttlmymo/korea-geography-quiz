@@ -1,0 +1,48 @@
+---
+// 대구 백지도 쪽의 설명 글(2026-12-26). 해요체. 영어는 DaeguEn.astro(같은 뜻)
+// 사실: 자리·방향·이웃·넓이는 lib/map-facts.ts REGION_FACTS(시험이 경계 자료로 확인), 해와 이름은 소개 글(data/intro-kr.json)과 같은 자료
+import { href } from '../lib/paths';
+import { REGION_FACTS } from '../lib/map-facts';
+import { guideIf } from '../guides/registry';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.daegu, { at, sheet } = noteKit('daegu');
+const HINT: Record<string, string> = {
+  북구: '1981년에 칠곡군 칠곡읍이 들어온 곳',
+  동구: '맨 북쪽이 팔공산 꼭대기인 곳',
+  수성구: '1980년에 동구에서 나뉜 곳',
+  남구: '앞산공원이 있는 곳',
+  달서구: '1988년에 서구와 남구의 성서·월배 지역을 떼어 만든 곳',
+  서구: '산이 날아와 앉았다는 이야기가 전하는 비산동이 있는 곳',
+};
+const g = guideIf('same-name-districts');
+---
+<section class="d-sec pextra">
+  <h2>가운데 중구, 둘레에 여섯 구</h2>
+  <p>대구 지도는 한가운데의 가장 작은 칸에서 시작하면 쉬워요. 중구는 나머지 여섯 구와 모두 맞닿아 있어서, 북쪽부터 시계 방향으로 한 바퀴 돌면 구 일곱 개가 끝나요. 여섯 구는 옆 칸끼리도 차례대로 이어지고, 서구까지 오면 다시 북구를 만나요.</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">중구에서 본 방향</th><th scope="col">구</th><th scope="col">함께 기억할 것</th></tr></thead>
+    <tbody>{F.groups.ring.map((ko) => <tr><td>{F.dirs.중구[ko]}쪽</td><td>{ko}</td><td>{HINT[ko]}</td></tr>)}</tbody>
+  </table></div>
+</section>
+
+<section class="d-sec pextra">
+  <h2>구 일곱 개보다 넓은 군 두 개</h2>
+  <p>남은 두 칸은 모두 군이에요. 칸은 둘뿐이지만 넓이를 더하면 대구 땅의 3분의 2가 넘어요.</p>
+  <ul>
+    <li><b>군위군</b>: 지도 맨 위에 있고 대구에서 가장 넓어요. 중구의 80배가 넘는데, 대구 안에서 맞닿은 곳은 동구 하나예요.</li>
+    <li><b>달성군</b>: 구들의 서쪽과 남쪽을 길게 감싸요. 중구와 동구를 뺀 다섯 구가 모두 달성군과 닿아 있어요. 대구에서 경상남도와 만나는 곳도 여기뿐인데, 건너편은 창녕군이에요.</li>
+  </ul>
+</section>
+
+<section class="d-sec pextra">
+  <h2>1995년과 2023년에 넓어진 대구</h2>
+  <p>1995년 3월 1일에 달성군이, 2023년 7월 1일에 <a href={at('군위군')}>군위군</a>이 경상북도에서 대구로 들어왔어요. 군위군이 들어오기 전의 지도는 여덟 칸이고, 그때 대구의 북쪽 끝은 동구의 팔공산이었어요.</p>
+  <p>1995년 초보다 오래된 지도에는 달성군도 없어서 구 일곱 개만 보여요. 달서구가 생긴 해는 1988년, 수성구가 생긴 해는 1980년이라 더 거슬러 올라가면 구의 수도 줄어들어요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>글씨 쓰기 좁은 안쪽 세 칸</h2>
+  <p>{F.inner.join('·')}는 대구 바깥과 닿지 않는 안쪽 칸이고, 크기도 대구에서 가장 작은 세 곳이에요. 전체 지도에 이름을 쓰다가 번지면 이 셋만 모아 그린 <a href={sheet(1).url}>{sheet(1).name}</a> 백지도를 써 보세요. 군위군이 빠져서 칸이 훨씬 크게 나와요.</p>
+  {g && <p>동구가 중구의 정확한 동쪽이 아니라 북동쪽인 것처럼, 방위 이름과 실제 자리가 다른 까닭은 <a href={href(`/guide/${g.slug}/`)}>{g.title}</a>에서 볼 수 있어요.</p>}
+</section>

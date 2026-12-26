@@ -1,22 +1,20 @@
 ---
 // English printable blank map (/en/blank-map/{region key}/, R1): pair of src/pages/blank-map/[region]/index.astro. Pages with a text (src/blank-notes/) are open to search, like the Korean page. No ads.
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import Base from '../../../../layouts/Base.astro';
 import PrintDoc from '../../../../components/PrintDoc.astro';
 import { href } from '../../../../lib/paths';
 import { region, listEn } from '../../../../lib/geo';
 import { sidoOf } from '../../../../app/sidos';
 import { BLANK_INDEXED, KOREA_KEY, printKeys, printLessons, printMapOf } from '../../../../lib/print';
-import KoreaNote from '../../../../blank-notes/KoreaEn.astro';
-import SeoulNote from '../../../../blank-notes/SeoulEn.astro';
-import BusanNote from '../../../../blank-notes/BusanEn.astro';
-import GyeonggiNote from '../../../../blank-notes/GyeonggiEn.astro';
+import { noteFile } from '../../../../lib/print-core';
 
 export function getStaticPaths() {
   return printKeys().map((key) => ({ params: { region: key }, props: { key } }));
 }
 const { key } = Astro.props as { key: string };
-const NOTES: Record<string, typeof KoreaNote> = { [KOREA_KEY]: KoreaNote, seoul: SeoulNote, busan: BusanNote, gyeonggi: GyeonggiNote };
-const Note = NOTES[key];
+const NOTES = import.meta.glob<{ default: AstroComponentFactory }>('../../../../blank-notes/*.astro', { eager: true });
+const Note = NOTES[`../../../../blank-notes/${noteFile(key)}En.astro`]?.default;
 const open = BLANK_INDEXED.includes(key);
 if (open !== !!Note) throw new Error(`blank map ${key}: the text and BLANK_INDEXED do not match`);
 const korea = key === KOREA_KEY;

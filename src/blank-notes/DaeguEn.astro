@@ -1,0 +1,49 @@
+---
+// Text for the English blank map of Daegu (pair of Daegu.astro, same meaning). Facts: lib/map-facts.ts REGION_FACTS (checked by a unit test); years and names are from the same sources as the place texts
+import { href } from '../lib/paths';
+import { listEn } from '../lib/geo';
+import { REGION_FACTS } from '../lib/map-facts';
+import { guideIfEn } from '../guides-en/registry';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.daegu, { en, at, sheet } = noteKit('daegu', 'en');
+const DIR: Record<string, string> = { 북: 'North', 북동: 'Northeast', 남동: 'Southeast', 남: 'South', 남서: 'Southwest', 서: 'West' };
+const HINT: Record<string, string> = {
+  북구: 'Took in the Chilgok-eup area of Chilgok-gun in 1981',
+  동구: 'Its northern tip is the top of Palgongsan Mountain',
+  수성구: 'Split off from Dong-gu in 1980',
+  남구: 'Home of Apsan Park',
+  달서구: 'Created in 1988 from the Seongseo and Wolbae areas of Seo-gu and Nam-gu',
+  서구: 'Home of Bisan-dong, where a story says a mountain flew in and landed',
+};
+const g = guideIfEn('same-name-districts');
+---
+<section class="d-sec pextra">
+  <h2>{en('중구')} in the center, six districts around it</h2>
+  <p>The easiest way into the map of Daegu is the smallest area, right in the center. {en('중구')} touches all six of the other districts, so one clockwise trip from the north gives you all seven. The six also touch one another in order, and after {en('서구')} you are back at {en('북구')}.</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">From {en('중구')}</th><th scope="col">District</th><th scope="col">Something to remember</th></tr></thead>
+    <tbody>{F.groups.ring.map((ko) => <tr><td>{DIR[F.dirs.중구[ko]]}</td><td>{en(ko)}</td><td>{HINT[ko]}</td></tr>)}</tbody>
+  </table></div>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Two counties larger than all seven districts</h2>
+  <p>The last two areas are both counties. There are only two of them, but together they make up more than two thirds of Daegu.</p>
+  <ul>
+    <li><b>{en('군위군')}</b>: At the very top, and the largest area in Daegu. It is more than 80 times the size of {en('중구')}, yet {en('동구')} is the only part of Daegu it touches.</li>
+    <li><b>{en('달성군')}</b>: It wraps around the west and south of the districts. Five of them, all except {en('중구')} and {en('동구')}, border it. It is also the only part of Daegu that meets Gyeongnam, where its neighbor is Changnyeong-gun.</li>
+  </ul>
+</section>
+
+<section class="d-sec pextra">
+  <h2>How Daegu grew in 1995 and 2023</h2>
+  <p>{en('달성군')} moved from Gyeongbuk to Daegu on March 1, 1995, and <a href={at('군위군')}>{en('군위군')}</a> did the same on July 1, 2023. A map made just before {en('군위군')} joined has eight areas, and the northern end of Daegu was then Palgongsan Mountain in {en('동구')}.</p>
+  <p>Go back before early 1995 and {en('달성군')} is missing too, which leaves only the seven districts. {en('달서구')} dates from 1988 and {en('수성구')} from 1980, so even older maps have fewer districts.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Three inner areas that are hard to write in</h2>
+  <p>{listEn(F.inner.map(en))} do not touch anything outside Daegu, and they are also its three smallest areas. If the names do not fit on the full map, use the <a href={sheet(1).url}>{sheet(1).name}</a> sheet, which shows just these three. Without {en('군위군')} on the page, every area comes out much larger.</p>
+  {g && <p>{en('동구')} means "east district", but it lies northeast of {en('중구')}, not directly east. <a href={href(`/en/guide/${g.slug}/`)}>{g.title}</a> explains why names like this do not always match the map.</p>}
+</section>

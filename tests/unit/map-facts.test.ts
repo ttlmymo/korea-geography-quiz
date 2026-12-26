@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { feature } from 'topojson-client';
 import { DATA_VER } from '../../src/consts.ts';
-import { SEOUL_FACTS as S, SIDO_FACTS as K, BUSAN_FACTS as B, GYEONGGI_FACTS as GG, FROM_JUNG } from '../../src/lib/map-facts.ts';
+import { SEOUL_FACTS as S, SIDO_FACTS as K, BUSAN_FACTS as B, GYEONGGI_FACTS as GG, FROM_JUNG, REGION_FACTS, type RegionFacts } from '../../src/lib/map-facts.ts';
 
 const GEO = path.join(import.meta.dirname, '../../public/data/geo', DATA_VER);
 const J = (f: string) => JSON.parse(fs.readFileSync(path.join(GEO, f), 'utf8'));
@@ -141,5 +141,38 @@ test('이름이 같은 구: 중구에서 본 방향 · 부산 중구는 남쪽',
       assert.equal(['동', '북동', '북', '북서', '서', '남서', '남', '남동'][Math.round(((a + 360) % 360) / 45) % 8], want, `${key} ${gu}`);
     }
     if (key === 'busan') { const ys = [...at.values()].map((v) => v[1]).sort((a, b) => a - b); assert.ok(ys.indexOf(o[1]) < ys.length / 3, '부산 중구는 남쪽'); }
+  }
+});
+
+// 백지도 설명 글 11개 지역(REGION_FACTS): 지역마다 같은 것을 본다
+const SGG = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../../src/data/search-sgg.json'), 'utf8')).items as { id: string; region: string }[];
+const regionOfId = new Map(SGG.map((x) => [x.id, x.region]));
+const sorted = (x: Iterable<string>) => [...x].sort();
+for (const [key, F] of Object.entries(REGION_FACTS) as [string, RegionFacts][]) test(`백지도 글의 사실: ${key}`, () => {
+  const t = table(key, F.layer), all = [...t.keys()], topo = J(`${key}-sgg.topo.json`);
+  assert.deepEqual(sorted(Object.values(F.groups).flat()), sorted(all), '묶음이 모든 곳을 한 번씩');
+  // 바다: 양구군은 북한 쪽 경계의 단순화 틈(2㎞)이 있어 북한과 닿는 곳은 5㎞ 넘을 때만 바닷가로 본다
+  const kp = new Set((topo.objects.out.geometries as G[]).filter((z) => z.properties.sido === 'kp').flatMap((z) => [...arcsOf(z)]));
+  const nk = (topo.objects[F.layer].geometries as G[]).filter((z) => [...arcsOf(z)].some((k) => kp.has(k))).map((z) => z.properties[`${F.layer}Name`]);
+  const sea = (k: string) => t.get(k)!.open > (nk.includes(k) ? 5 : 1);
+  assert.deepEqual(sorted(all.filter(sea)), sorted(F.coast), '바다에 닿는 곳');
+  assert.deepEqual(sorted(all.filter((k) => !sea(k) && !nk.includes(k) && !t.get(k)!.away.length)), sorted(F.inner), '안쪽');
+  for (const c of F.chains) chained([...c], t);
+  assert.deepEqual(Object.fromEntries(all.filter((k) => t.get(k)!.near.length === 1).sort().map((k) => [k, t.get(k)!.near[0]])), Object.fromEntries(Object.entries(F.only).sort()), '이웃이 하나뿐인 곳');
+  assert.deepEqual(sorted(all.filter((k) => !t.get(k)!.near.length)), sorted(F.alone), '이웃이 없는 곳');
+  const most = Math.max(...all.map((k) => t.get(k)!.near.length));
+  assert.equal(most, F.hubNeighbors); assert.deepEqual(sorted(all.filter((k) => t.get(k)!.near.length === most)), sorted(F.hub), '이웃이 가장 많은 곳');
+  assert.deepEqual({ n: farthest(t, 3, -1), s: farthest(t, 1, 1), e: farthest(t, 2, -1), w: farthest(t, 0, 1) }, F.ends, '끝');
+  const by = [...t].sort((a, b) => b[1].area - a[1].area), total = by.reduce((s, [, x]) => s + x.area, 0), area = (k: string) => t.get(k)!.area;
+  assert.deepEqual(by.slice(0, F.widest.length).map(([k]) => k), [...F.widest], '넓은 차례'); assert.equal(by.at(-1)![0], F.smallest, '가장 작은 곳');
+  const share = F.widest.reduce((s, k) => s + area(k), 0) / total; assert.ok(share > F.share[0] && share < F.share[1], `몫 ${share}`);
+  const [big, small, n] = F.times; assert.ok(area(big) / area(small) > n, `${big}/${small} = ${area(big) / area(small)}`);
+  const touch: Record<string, string[]> = nk.length ? { kp: nk } : {};
+  for (const k of all) for (const id of t.get(k)!.away) { const rk = regionOfId.get(id)!; if (!(touch[rk] ??= []).includes(k)) touch[rk].push(k); }
+  assert.deepEqual(Object.fromEntries(Object.entries(touch).map(([k, v]) => [k, sorted(v)]).sort()), Object.fromEntries(Object.entries(F.touch).map(([k, v]) => [k, sorted(v)]).sort()), '다른 시·도와 맞닿은 곳');
+  const mid = (k: string) => { const b = t.get(k)!.b; return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; };
+  for (const [from, to] of Object.entries(F.dirs ?? {})) for (const [k, want] of Object.entries(to)) {
+    const o = mid(from), p = mid(k), a = Math.atan2(p[1] - o[1], (p[0] - o[0]) * Math.cos(o[1] * RAD)) / RAD;
+    assert.equal(['동', '북동', '북', '북서', '서', '남서', '남', '남동'][Math.round(((a + 360) % 360) / 45) % 8], want, `${from} 에서 본 ${k}`);
   }
 });

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildPrintMap, clipToData, farMakerOf, keepInFrame, koreaSvg, mmPerUnit, numberPt, MAP_H_MM, MAP_W_MM, NUM_MIN_PT, NUM_PT, type SidoTopo } from '../../src/lib/print-core.ts';
+import { buildPrintMap, clipToData, farMakerOf, keepInFrame, koreaSvg, mmPerUnit, numberPt, MAP_H_MM, MAP_W_MM, NUM_MIN_PT, NUM_PT, type SidoTopo, noteFile } from '../../src/lib/print-core.ts';
 import { farPolys } from '../../src/lib/far-isles.ts';
 
 const root = path.join(import.meta.dirname, '../..');
@@ -216,4 +216,9 @@ test('과 백지도(11-21): 모든 지역의 모든 과 — 그 과 곳만 번�
   }
   assert.ok(n >= 50, `과 ${n}개`);
   assert.deepEqual(problems, []);
+});
+
+test('설명 글 파일 이름: 지역 키의 낱말마다 첫 글자를 크게', () => {
+  assert.equal(noteFile('korea'), 'Korea');
+  assert.equal(noteFile('jeonnam-gwangju'), 'JeonnamGwangju');
 });

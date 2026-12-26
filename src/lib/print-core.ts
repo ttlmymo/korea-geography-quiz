@@ -228,3 +228,6 @@ export function koreaSvg(topology: SidoTopo): KoreaSvg {
   const out = pathOf(outFc.flatMap((f) => polysOf(f.geometry)), 1);
   return { w, h, items, out };
 }
+
+/** 지역 키 → 설명 글 파일 이름(src/blank-notes/): jeonnam-gwangju → JeonnamGwangju. 영어 글은 뒤에 En */
+export const noteFile = (key: string): string => key.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join('');

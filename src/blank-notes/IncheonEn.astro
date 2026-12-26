@@ -1,0 +1,47 @@
+---
+// Text for the English blank map of Incheon (pair of Incheon.astro, same meaning). Facts: lib/map-facts.ts REGION_FACTS (checked by a unit test); years and names are from the same sources as the place texts
+import { href } from '../lib/paths';
+import { listEn } from '../lib/geo';
+import { REGION_FACTS } from '../lib/map-facts';
+import { guideIfEn } from '../guides-en/registry';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.incheon, { n, en, at, sheet } = noteKit('incheon', 'en');
+const g = guideIfEn('incheon-reform-2026');
+---
+<section class="d-sec pextra">
+  <h2>Fill in the three island areas first</h2>
+  <p>Incheon has {n} areas. Three of them, {listEn(F.groups.islands.map(en))}, are islands that share no land border with the rest of Incheon. Together they cover about two thirds of the city, so writing these three names first takes care of a lot of the map.</p>
+  <ul>
+    <li><b>{en('강화군')}</b>: The large island at the top. It is the largest area in Incheon, and Gimpo in Gyeonggi is just across a narrow strait.</li>
+    <li><b>{en('영종구')}</b>: The island in the middle. Incheon International Airport is here, built on filled-in tidal flats between Yeongjongdo and Yongyudo.</li>
+    <li><b>{en('옹진군')}</b>: Many scattered islands that count as one area. The number is on only one spot, but Deokjeokdo, Jawoldo and Yeongheungdo all belong to {en('옹진군')}. Baengnyeongdo, Daecheongdo and Yeonpyeongdo are far to the northwest and are not drawn on this sheet.</li>
+  </ul>
+</section>
+
+<section class="d-sec pextra">
+  <h2>The eight areas on the mainland</h2>
+  <p>Come down the coast from the north and you pass five areas in a row: {F.groups.shore.map(en).join(' → ')}. The other three do not touch the sea. From top to bottom they are {listEn(['계양구', '부평구', '미추홀구'].map(en))}.</p>
+  <p>If you lose track, find {en('서해구')} and {en('미추홀구')} first. They are next to each other, and each one touches five districts. Around {en('서해구')} are {listEn(['검단구', '계양구', '부평구', '미추홀구', '제물포구'].map(en))}. Around {en('미추홀구')} are {listEn(['서해구', '부평구', '남동구', '연수구', '제물포구'].map(en))}. Put the two circles together and you have all eight mainland areas.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>If your map is older than July 2026</h2>
+  <p>Incheon redrew its districts on July 1, 2026. Maps made before that day show ten areas, and these four have different names and shapes.</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">Name now</th><th scope="col">Until June 2026</th></tr></thead>
+    <tbody>
+      <tr><td>{en('제물포구')}</td><td>All of Dong-gu and the mainland part of Jung-gu</td></tr>
+      <tr><td>{en('영종구')}</td><td>The Yeongjongdo and Yongyudo part of Jung-gu</td></tr>
+      <tr><td>{en('서해구')}</td><td>Seo-gu without the Geomdan area</td></tr>
+      <tr><td>{en('검단구')}</td><td>The Geomdan area of Seo-gu</td></tr>
+    </tbody>
+  </table></div>
+  <p>Two others changed earlier: Buk-gu became {en('부평구')} in 1995, and Nam-gu became {en('미추홀구')} in 2018. That is why none of the plain names Jung-gu, Dong-gu, Seo-gu, Nam-gu and Buk-gu is left on the map of Incheon.{g && <> The 2026 change is explained step by step in <a href={href(`/en/guide/${g.slug}/`)}>{g.title}</a>.</>}</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Only one area touches Seoul</h2>
+  <p>Of the {n} areas, only <a href={at('계양구')}>{en('계양구')}</a> borders Seoul, and the district on the other side is Gangseo-gu. Five areas border Gyeonggi. {listEn(['강화군', '검단구', '계양구'].map(en))} are neighbors of Gimpo, {listEn(['계양구', '부평구', '남동구'].map(en))} are neighbors of Bucheon, and {en('남동구')} also meets Siheung at its lower end.</p>
+  <p>Mainland areas are much smaller than the islands. {en(F.smallest)}, the smallest, is less than one nineteenth the size of {en('강화군')}. If one sheet feels too crowded, print <a href={sheet(1).url}>{sheet(1).name}</a> and <a href={sheet(2).url}>{sheet(2).name}</a> to practice the mainland at a larger size.</p>
+</section>

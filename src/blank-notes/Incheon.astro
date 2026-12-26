@@ -1,0 +1,47 @@
+---
+// 인천 백지도 쪽의 설명 글(2026-12-26). 해요체. 영어는 IncheonEn.astro(같은 뜻)
+// 사실: 자리·이웃·넓이는 lib/map-facts.ts REGION_FACTS(시험이 경계 자료로 확인), 해와 이름은 소개 글(data/intro-kr.json)과 같은 자료
+import { href } from '../lib/paths';
+import { REGION_FACTS } from '../lib/map-facts';
+import { guideIf } from '../guides/registry';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.incheon, { n, at, sheet } = noteKit('incheon');
+const g = guideIf('incheon-reform-2026');
+---
+<section class="d-sec pextra">
+  <h2>섬 세 칸부터 채우기</h2>
+  <p>인천은 {n}칸이에요. 그 가운데 {F.groups.islands.join('·')} 세 칸은 인천의 다른 칸과 땅으로 이어진 경계가 없는 섬이에요. 세 곳의 넓이를 더하면 인천의 3분의 2쯤 되니까, 섬부터 적으면 넓은 자리가 한꺼번에 끝나요.</p>
+  <ul>
+    <li><b>강화군</b>: 위쪽의 큰 섬이에요. 인천에서 가장 넓은 칸이고, 좁은 바다 건너편이 경기도 김포시예요.</li>
+    <li><b>영종구</b>: 가운데의 섬이에요. 영종도와 용유도 사이 갯벌을 메워 지은 인천국제공항이 여기에 있어요.</li>
+    <li><b>옹진군</b>: 흩어져 있는 섬 여럿이 모두 한 칸이에요. 번호는 한 곳에만 붙어 있어도 덕적도·자월도·영흥도가 전부 옹진군이에요. 백령도·대청도·연평도는 북서쪽으로 멀리 떨어져 있어서 이 종이에는 그리지 않았어요.</li>
+  </ul>
+</section>
+
+<section class="d-sec pextra">
+  <h2>뭍에 남는 여덟 칸</h2>
+  <p>바닷가를 따라 북쪽에서 내려오면 {F.groups.shore.join(' → ')} 다섯 칸이 이어져요. 바다에 닿지 않는 나머지 셋은 위에서부터 계양구, 부평구, 미추홀구예요.</p>
+  <p>차례가 헷갈리면 서해구와 미추홀구를 먼저 찾으세요. 둘은 서로 붙어 있고, 저마다 다섯 구와 맞닿아 있어요. 서해구 둘레에는 검단구·계양구·부평구·미추홀구·제물포구가, 미추홀구 둘레에는 서해구·부평구·남동구·연수구·제물포구가 있어요. 두 둘레를 합치면 뭍의 여덟 칸이 빠짐없이 나와요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>2026년 7월보다 오래된 지도라면</h2>
+  <p>인천은 2026년 7월 1일에 구를 다시 나눴어요. 그보다 먼저 나온 지도는 열 칸이고, 아래 네 칸의 이름과 모양이 지금과 달라요.</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">지금 이름</th><th scope="col">2026년 6월까지</th></tr></thead>
+    <tbody>
+      <tr><td>제물포구</td><td>동구 전체와 중구의 육지 쪽</td></tr>
+      <tr><td>영종구</td><td>중구의 영종도·용유도 쪽</td></tr>
+      <tr><td>서해구</td><td>서구에서 검단 쪽을 뺀 나머지</td></tr>
+      <tr><td>검단구</td><td>서구의 검단 쪽</td></tr>
+    </tbody>
+  </table></div>
+  <p>북구는 1995년에 부평구로, 남구는 2018년에 미추홀구로 먼저 바뀌었어요. 그래서 중구·동구·서구·남구·북구라는 이름은 이제 인천 지도에 하나도 없어요.{g && <> 무엇이 어떻게 바뀌었는지는 <a href={href(`/guide/${g.slug}/`)}>{g.title}</a>에 자세히 적었어요.</>}</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>서울과 닿는 칸은 하나</h2>
+  <p>{n}칸 가운데 서울과 맞닿은 곳은 <a href={at('계양구')}>계양구</a>뿐이고, 건너편은 강서구예요. 경기도와 닿는 곳은 다섯이에요. 강화군·검단구·계양구는 김포시와, 계양구·부평구·남동구는 부천시와 이웃이고, 남동구는 아래쪽에서 시흥시와도 만나요.</p>
+  <p>뭍의 칸은 섬보다 훨씬 작아요. 가장 작은 {F.smallest}는 강화군의 19분의 1도 되지 않아요. 한 장에 이름을 다 쓰기 좁으면 <a href={sheet(1).url}>{sheet(1).name}</a>과 <a href={sheet(2).url}>{sheet(2).name}</a>을 따로 뽑아 뭍만 크게 연습해 보세요.</p>
+</section>
