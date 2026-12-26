@@ -1,0 +1,47 @@
+---
+// Text for the English blank map of Chungbuk (pair of Chungbuk.astro, same meaning). Facts: lib/map-facts.ts REGION_FACTS and SIDO_FACTS (checked by unit tests); years and the provincial office are from the same sources as the place texts
+import { href } from '../lib/paths';
+import { listEn } from '../lib/geo';
+import { REGION_FACTS } from '../lib/map-facts';
+import { guideIfEn } from '../guides-en/registry';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.chungbuk, { n, en, at, sheet } = noteKit('chungbuk', 'en');
+const SIDE: [string, readonly string[]][] = [['Gyeongbuk', F.touch.gyeongbuk], ['Gangwon', F.touch.gangwon], ['Gyeonggi', F.touch.gyeonggi], ['Chungnam', F.touch.chungnam], ['Daejeon', F.touch.daejeon], ['Sejong', F.touch.sejong], ['Jeonbuk', F.touch.jeonbuk]];
+const g = guideIfEn('autonomous-vs-general-gu');
+---
+<section class="d-sec pextra">
+  <h2>Seven areas along Gyeongbuk</h2>
+  <p>Chungbuk does not touch the sea, so there is no coast to guide you. Use the eastern border instead. From {en('단양군')} at the northeastern end to {en('영동군')} at the southern end, seven areas follow one another in a line: {F.groups.east.map(en).join(' → ')}. Every one of them borders Gyeongbuk.</p>
+  <p>Both ends of the line are easy to remember. Inside Chungbuk, {en('단양군')} touches only {en('제천시')}, and {en('영동군')} touches only {en('옥천군')}.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Four areas left in the west</h2>
+  <p>Take seven away from {n} and you have four. Start with {en('음성군')}, next to {en('충주시')}, and work down: {F.groups.west.map(en).join(' → ')}.</p>
+  <p>{en('증평군')} is so small that it is easy to miss. It is the smallest area in Chungbuk and the only one that does not touch another province or metropolitan city. {listEn(['청주시', '진천군', '음성군', '괴산군'].map(en))} surround it on all sides. Find {en('괴산군')}, which has the most neighbors with five, and look just to the west of it.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Chungju and Cheongju gave Chungcheong its name</h2>
+  <p>Chungcheong joins the first parts of Chungju and Cheongju. The two cities are the two largest areas in Chungbuk, but they do not touch. {listEn(['음성군', '괴산군'].map(en))} lie between them. The provincial office was first in Chungju and moved to Cheongju in 1908. On the blank map, the wide area in the upper middle is {en('충주시')}, and the wide one at the western end is <a href={at('청주시')}>{en('청주시')}</a>.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Seven neighbors, more than any other province</h2>
+  <p>No other province or metropolitan city in Korea has as many neighbors as Chungbuk. This table shows where you meet each of them.</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">Neighbor</th><th scope="col">Cities and counties of Chungbuk on that border</th></tr></thead>
+    <tbody>{SIDE.map(([name, list]) => <tr><td>{name}</td><td>{list.map(en).join(', ')}</td></tr>)}</tbody>
+  </table></div>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Older maps with a different number of areas</h2>
+  <ul>
+    <li>No {en('증평군')}? The map is older than 2003. That year Jeungpyeong-eup and Doan-myeon left {en('괴산군')} and became {en('증평군')}.</li>
+    <li>A county called Cheongwon-gun around Cheongju? The map is from before July 2014. The two are now one area, {en('청주시')}.</li>
+    <li>A county called Jungwon-gun around Chungju? The map is from before 1995.</li>
+  </ul>
+  <p>Today {en('청주시')} has four districts inside it, but this blank map does not divide them.{g && <> <a href={href(`/en/guide/${g.slug}/`)}>{g.title}</a> explains what kind of districts these are.</>} To print only {en('청주시')} and the areas around it at a larger size, use the <a href={sheet(1).url}>{sheet(1).name}</a> sheet.</p>
+</section>

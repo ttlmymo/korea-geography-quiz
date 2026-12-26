@@ -1,0 +1,47 @@
+---
+// 충북 백지도 쪽의 설명 글(2026-12-26). 해요체. 영어는 ChungbukEn.astro(같은 뜻)
+// 사실: 줄·이웃·넓이는 lib/map-facts.ts REGION_FACTS·SIDO_FACTS(시험이 경계 자료로 확인), 해와 도청은 소개 글(data/intro-kr.json·region-hub-intro.json)과 같은 자료
+import { href } from '../lib/paths';
+import { REGION_FACTS } from '../lib/map-facts';
+import { guideIf } from '../guides/registry';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.chungbuk, { n, at, sheet } = noteKit('chungbuk');
+const SIDE: [string, readonly string[]][] = [['경상북도', F.touch.gyeongbuk], ['강원특별자치도', F.touch.gangwon], ['경기도', F.touch.gyeonggi], ['충청남도', F.touch.chungnam], ['대전광역시', F.touch.daejeon], ['세종특별자치시', F.touch.sejong], ['전북특별자치도', F.touch.jeonbuk]];
+const g = guideIf('autonomous-vs-general-gu');
+---
+<section class="d-sec pextra">
+  <h2>경상북도에 기댄 일곱 칸</h2>
+  <p>충청북도는 바다에 닿지 않는 도라서 바닷가를 길잡이로 쓸 수 없어요. 그 대신 동쪽 경계를 쓰세요. 북동쪽 끝의 단양군에서 남쪽 끝의 영동군까지 {F.groups.east.join(' → ')}, 일곱 칸이 한 줄로 이어지고 일곱 곳이 모두 경상북도와 맞닿아 있어요.</p>
+  <p>줄의 양쪽 끝은 외우기도 쉬워요. 단양군은 충북 안에서 제천시하고만, 영동군은 옥천군하고만 이웃이에요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>서쪽에 남는 네 칸</h2>
+  <p>{n}칸에서 일곱을 빼면 넷이에요. 충주시 옆의 음성군에서 시작해 음성군 → 진천군 → 증평군 → 청주시로 내려오면 끝나요.</p>
+  <p>네 칸 가운데 증평군은 아주 작아서 놓치기 쉬워요. 충북에서 가장 작은 칸이고, 다른 시·도와 닿지 않는 곳도 증평군 하나예요. 청주시·진천군·음성군·괴산군이 사방을 둘러싸고 있어요. 이웃이 다섯으로 가장 많은 괴산군을 먼저 찾고 그 서쪽을 보면 증평군이 있어요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>충주와 청주가 만든 이름, 충청</h2>
+  <p>충청도는 충주와 청주의 첫 글자를 합친 이름이에요. 두 도시는 충북에서 가장 넓은 두 칸이지만 서로 맞닿아 있지는 않고, 사이에 음성군과 괴산군이 있어요. 충북 도청도 처음에는 충주에 있다가 1908년에 청주로 옮겨 왔어요. 백지도에서는 북쪽 가운데의 넓은 칸이 충주시, 서쪽 끝의 넓은 칸이 <a href={at('청주시')}>청주시</a>예요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>이웃한 시·도가 일곱이나 돼요</h2>
+  <p>충북은 우리나라 시·도 가운데 이웃이 가장 많아요. 어느 칸에서 어느 시·도를 만나는지 정리하면 이래요.</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">이웃한 시·도</th><th scope="col">맞닿은 충북의 시·군</th></tr></thead>
+    <tbody>{SIDE.map(([name, list]) => <tr><td>{name}</td><td>{list.join(' · ')}</td></tr>)}</tbody>
+  </table></div>
+</section>
+
+<section class="d-sec pextra">
+  <h2>칸 수가 다른 옛 지도</h2>
+  <ul>
+    <li>증평군이 없다면 2003년보다 앞선 지도예요. 그해에 괴산군의 증평읍과 도안면이 나뉘어 증평군이 됐어요.</li>
+    <li>청주시 둘레에 청원군이 있다면 2014년 7월 전의 지도예요. 지금은 둘이 합쳐진 청주시 한 칸이에요.</li>
+    <li>충주시 둘레에 중원군이 있다면 1995년 전의 지도예요.</li>
+  </ul>
+  <p>지금의 청주시 안에는 구가 네 개 있지만 이 백지도에서는 나누지 않았어요.{g && <> 이런 구가 어떤 구인지는 <a href={href(`/guide/${g.slug}/`)}>{g.title}</a>에서 설명해요.</>} 청주시와 그 둘레만 크게 뽑으려면 <a href={sheet(1).url}>{sheet(1).name}</a> 백지도를 쓰세요.</p>
+</section>

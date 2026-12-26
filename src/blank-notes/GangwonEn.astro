@@ -1,0 +1,44 @@
+---
+// Text for the English blank map of Gangwon (pair of Gangwon.astro, same meaning). Facts: lib/map-facts.ts REGION_FACTS (checked by a unit test); names and years are from the same sources as the place texts
+import { listEn } from '../lib/geo';
+import { REGION_FACTS } from '../lib/map-facts';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.gangwon, { n, en, at, sheet } = noteKit('gangwon', 'en');
+---
+<section class="d-sec pextra">
+  <h2>Three columns of six</h2>
+  <p>Split the {n} areas of Gangwon into three columns and you get exactly six in each. The two outer columns run from top to bottom without a gap, so fill those in first and leave the middle one for last.</p>
+  <ol>
+    <li><b>East Sea coast</b>: {F.groups.east.map(en).join(' → ')}</li>
+    <li><b>Border with Gyeonggi</b>: {F.groups.west.map(en).join(' → ')}</li>
+    <li><b>Middle</b>: {listEn(['양구군', '인제군'].map(en))} at the top, and {listEn(['평창군', '정선군', '영월군', '태백시'].map(en))} at the bottom</li>
+  </ol>
+  <p>The middle column is broken in two because of <a href={at('홍천군')}>{en('홍천군')}</a>. This county, the largest in Gangwon, stretches all the way across from the Gyeonggi border to {listEn(['강릉시', '양양군'].map(en))}, so {listEn(['인제군', '평창군'].map(en))} never meet.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>The top row borders North Korea</h2>
+  <p>Follow the upper edge of the map from west to east: {F.touch.kp.map(en).join(', ')}. All five are counties, and their northern borders meet North Korea. {en('철원군')}, at the western end, has only one neighbor inside Gangwon, {en('화천군')}. {en('고성군')}, at the eastern end, is the northernmost area in Gangwon and also the first one in the East Sea column.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Names that people switch</h2>
+  <ul>
+    <li><b>{en('양구군')} and {en('양양군')}</b>: Both start with "Yang", but {en('양구군')} is in the mountains near North Korea and {en('양양군')} is on the coast. {en('인제군')} lies between them.</li>
+    <li><b>{en('동해시')}</b>: This city has the same name as the East Sea, Donghae. It was made in 1980 by joining Mukho-eup and Bukpyeong-eup, and it is a small area between {en('강릉시')} and {en('삼척시')}.</li>
+    <li><b>{en('태백시')}</b>: Not on the coast, but a small area inland in the south. Jangseong-eup and Hwangji-eup became one city in 1981, and it was named after Taebaeksan Mountain.</li>
+    <li><b>{en('고성군')}</b>: Gyeongnam also has a county called {en('고성군')}. The one in Gangwon is at the very top of the map, and the one in Gyeongnam is on the south coast.</li>
+  </ul>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Gang from Gangneung, won from Wonju</h2>
+  <p>The name Gangwon joins the first parts of Gangneung and Wonju. On the map, {en('강릉시')} is fourth in the East Sea column and {en('원주시')} is at the bottom of the Gyeonggi column, so the two cities are quite far apart. Point to these two, then find {en('춘천시')}, where the provincial office is, and you have the three big cities in place.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Three big counties and some very small cities</h2>
+  <p>{listEn(F.widest.map(en))} alone make up nearly three tenths of Gangwon. The smallest area, {en(F.smallest)}, is less than one sixteenth the size of {en('홍천군')}, and {en('동해시')}, farther down the coast, is narrow too. You can see them larger on the sheets for <a href={sheet(2).url}>{sheet(2).name}</a> and <a href={sheet(5).url}>{sheet(5).name}</a>.</p>
+  <p>Check the southern edge as well. {listEn(['원주시', '영월군'].map(en))} meet Chungbuk, and {listEn(['영월군', '태백시', '삼척시'].map(en))} meet Gyeongbuk. {en('영월군')}, which touches both, is the southern end of Gangwon.</p>
+</section>
