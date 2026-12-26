@@ -80,6 +80,10 @@ const UPDATED: Record<string, string> = {
   '/en/blank-map/chungnam/': '2026-12-26',
   '/blank-map/jeonbuk/': '2026-12-26',
   '/en/blank-map/jeonbuk/': '2026-12-26',
+  '/blank-map/jeonnam-gwangju/': '2026-12-26',
+  '/en/blank-map/jeonnam-gwangju/': '2026-12-26',
+  '/blank-map/gyeongbuk/': '2026-12-26',
+  '/en/blank-map/gyeongbuk/': '2026-12-26',
   '/gyeonggi/': '2026-11-18',
   '/incheon/': '2026-11-19',   // 2026-11-19 학습 가이드(인천 개편) 링크가 들어감
   // 2026-11-18 소개 쪽을 줄임(지역·과 수 나열과 데이터 설명을 뺌 — 사용자 결정)

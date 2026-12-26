@@ -1,0 +1,43 @@
+---
+// 경북 백지도 쪽의 설명 글(2026-12-26). 해요체. 영어는 GyeongbukEn.astro(같은 뜻)
+// 사실: 고리·줄·이웃·넓이는 lib/map-facts.ts REGION_FACTS(시험이 경계 자료로 확인), 해와 이름은 소개 글(data/intro-kr.json·region-hub-intro.json)과 같은 자료
+import { REGION_FACTS } from '../lib/map-facts';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.gyeongbuk, { n, at, sheet } = noteKit('gyeongbuk');
+---
+<section class="d-sec pextra">
+  <h2>대구를 감싼 아홉 칸</h2>
+  <p>경상북도 지도의 아래쪽에는 이름을 적지 않는 넓은 땅이 있어요. 대구광역시예요. 이 땅을 기준으로 남서쪽의 고령군에서 시계 방향으로 돌면 {F.groups.daegu.join(' → ')} 차례로 아홉 칸을 채울 수 있어요. 청도군과 고령군 사이로는 경상남도 창녕군이 올라와 있어서 고리가 완전히 닫히지는 않아요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>동해를 따라 네 칸, 바다 건너 한 칸</h2>
+  <p>바닷가는 짧게 끝나요. 위에서부터 {F.groups.sea.join(', ')}예요. 오른쪽 위의 점선 상자에 따로 그린 섬은 울릉도와 독도이고, 울릉도의 칸에 적을 이름은 울릉군이에요. 실제로는 육지에서 멀리 떨어져 있어 상자에 옮겨 크게 그렸어요. 경북에서 가장 작은 칸이라 안동시가 울릉군의 스무 배가 넘어요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>산줄기 쪽 여섯 칸과 안쪽 두 칸</h2>
+  <p>이제 위쪽과 왼쪽 가장자리가 남아요. 북동쪽의 봉화군에서 남서쪽으로 내려오며 {F.groups.ridge.join(' → ')} 차례로 적으세요. 강원도와 충청북도를 마주 보는 칸들이고, 김천시는 전북·경남과도 닿아요.</p>
+  <p>마지막은 한가운데예요. 안동시와 영양군은 바다에도 다른 시·도에도 닿지 않아요. <a href={at('안동시')}>안동시</a>는 경북에서 가장 넓고 이웃도 여섯 곳이나 돼요. 9 + 4 + 1 + 6 + 2, 모두 더하면 {n}칸이에요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>'영'으로 시작하는 이름이 넷</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">이름</th><th scope="col">자리</th><th scope="col">구별하는 법</th></tr></thead>
+    <tbody>
+      <tr><td>영주시</td><td>북쪽 가장자리</td><td>강원·충북과 맞닿아 있어요</td></tr>
+      <tr><td>영양군</td><td>북동쪽 안쪽</td><td>바닷가의 영덕군 바로 옆이에요</td></tr>
+      <tr><td>영덕군</td><td>동해 바닷가</td><td>울진군과 포항시 사이예요</td></tr>
+      <tr><td>영천시</td><td>대구의 동쪽</td><td>경산시와 경주시 사이예요</td></tr>
+    </tbody>
+  </table></div>
+  <p>청송군과 청도군, 경산시와 경주시도 짝을 지어 확인해 보세요. 청송군은 안동시의 동쪽 아래이고 청도군은 경북의 남쪽 끝이에요. 경산시는 대구 바로 옆, 경주시는 바닷가예요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>경상도의 '상'은 어디에 있을까</h2>
+  <p>경상도는 경주와 상주의 첫 글자를 딴 이름이에요. 백지도에서 경주시는 남동쪽 바닷가, 상주시는 서쪽 끝이라 거의 마주 보고 있어요. 두 곳은 안동시 다음으로 넓은 칸이기도 해요.</p>
+  <p>경계가 바뀐 곳도 있어요. 울진군은 1963년에 강원도에서 경상북도로 옮겨 왔고, 군위군은 2023년 7월에 대구로 옮겨 갔어요. 군위군이 들어 있는 지도라면 {n + 1}칸이에요. 대구 가까이의 칸이 촘촘하면 <a href={sheet(4).url}>{sheet(4).name}</a> 백지도를 따로 뽑아 보세요.</p>
+</section>

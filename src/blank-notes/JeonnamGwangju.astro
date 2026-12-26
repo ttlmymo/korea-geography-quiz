@@ -1,0 +1,52 @@
+---
+// 전남광주 백지도 쪽의 설명 글(2026-12-26). 해요체. 영어는 JeonnamGwangjuEn.astro(같은 뜻)
+// 사실: 묶음·바닷가 차례·이웃·넓이는 lib/map-facts.ts REGION_FACTS(시험이 경계 자료로 확인), 합쳐진 날과 이름은 소개 글(data/intro-kr.json·region-hub-intro.json)과 같은 자료
+import { href } from '../lib/paths';
+import { neighborsOf } from '../lib/geo';
+import { REGION_FACTS } from '../lib/map-facts';
+import { guideIf } from '../guides/registry';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS['jeonnam-gwangju'], { r, n, id, at, sheet } = noteKit('jeonnam-gwangju');
+const gu: readonly string[] = F.groups.gu;
+const around = gu.map((ko) => ({ ko, list: neighborsOf(r, id(ko)).map((x) => x.name).filter((x) => !gu.includes(x)) }));
+const g = guideIf('korea-divisions-2026');
+---
+<section class="d-sec pextra">
+  <h2>{n}칸을 세 덩어리로</h2>
+  <p>전남광주통합특별시는 {n}칸이라 경기도 다음으로 칸이 많은 백지도예요. 한꺼번에 외우려 하지 말고 이렇게 나눠 보세요.</p>
+  <ol>
+    <li><b>바닷가와 섬 {F.coast.length}칸</b>: 영광군에서 광양시까지 바다를 따라가요.</li>
+    <li><b>바다에 닿지 않는 {F.groups.inland.length}칸</b>: {F.groups.inland.join(', ')}예요.</li>
+    <li><b>옛 광주광역시의 구 {gu.length}칸</b>: 지도 위쪽 가운데에 모여 있어요.</li>
+  </ol>
+</section>
+
+<section class="d-sec pextra">
+  <h2>서해에서 남해로 돌아가는 바닷길</h2>
+  <p>북서쪽의 영광군에서 출발해 바닷가를 따라 돌면 {F.groups.shore.join(' → ')}까지 열두 칸이 끊기지 않고 이어져요. 이 줄을 먼저 적고, 줄에서 바다 쪽으로 나간 네 칸을 더하면 바닷가가 끝나요.</p>
+  <ul>
+    <li><b>신안군</b>: 무안군과 목포시 앞바다에 흩어진 섬들이에요. 흑산도·홍도·가거도는 너무 멀어서 종이에 그리지 않았어요.</li>
+    <li><b>고흥군</b>: 보성군에서 바다로 뻗어 나간 큰 반도예요. 땅으로는 보성군하고만 이어져요.</li>
+    <li><b>진도군과 완도군</b>: 해남군 앞의 섬이에요. 다리가 놓여 있지만 땅으로 맞닿은 이웃은 없어요. 해남군을 가운데 두고 서쪽이 진도군, 남동쪽이 완도군이에요.</li>
+  </ul>
+</section>
+
+<section class="d-sec pextra">
+  <h2>이웃이 열 곳인 화순군</h2>
+  <p>안쪽에서는 <a href={at('화순군')}>화순군</a>을 기준으로 삼으세요. 광주 쪽의 동구·남구·북구와 담양군·곡성군·순천시·보성군·장흥군·영암군·나주시, 모두 열 곳과 맞닿아 있어요. 화순군에서 북쪽으로 가면 담양군이고, 담양군의 서쪽이 장성군, 동쪽이 곡성군과 구례군이에요. 장성군은 이 지도의 북쪽 끝이기도 해요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>광주의 다섯 구는 어떻게 놓였을까</h2>
+  <p>다섯 구를 더해도 전체의 4%가 안 돼서, {n}칸 지도에서는 글씨를 쓰기 어려워요. 서쪽의 넓은 구가 광산구, 북동쪽이 북구, 남쪽이 남구, 동쪽이 동구이고, 네 구에 모두 둘러싸인 가장 작은 칸이 서구예요. 크게 보려면 <a href={sheet(1).url}>{sheet(1).name}</a> 백지도를 뽑으세요.</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">구</th><th scope="col">다섯 구 말고 맞닿은 곳</th></tr></thead>
+    <tbody>{around.map((x) => <tr><td>{x.ko}</td><td>{x.list.length ? x.list.join(' · ') : '없음'}</td></tr>)}</tbody>
+  </table></div>
+</section>
+
+<section class="d-sec pextra">
+  <h2>지도 두 장이 한 장이 됐어요</h2>
+  <p>2026년 7월 1일에 광주광역시와 전라남도가 합쳐졌어요. 그 전에는 광주 백지도와 전남 백지도가 따로 있었고, 전남 지도에는 광주 자리가 비어 있었어요. 합쳐지면서도 시·군·구의 이름과 경계는 바뀌지 않아서, 옛 지도로 외운 자리는 그대로 쓸 수 있어요.{g && <> 새 이름과 다른 변화는 <a href={href(`/guide/${g.slug}/`)}>{g.title}</a>에 모아 두었어요.</>}</p>
+</section>

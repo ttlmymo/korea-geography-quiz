@@ -1,0 +1,43 @@
+---
+// Text for the English blank map of Gyeongbuk (pair of Gyeongbuk.astro, same meaning). Facts: lib/map-facts.ts REGION_FACTS (checked by a unit test); years and names are from the same sources as the place texts
+import { listEn } from '../lib/geo';
+import { REGION_FACTS } from '../lib/map-facts';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.gyeongbuk, { n, en, at, sheet } = noteKit('gyeongbuk', 'en');
+---
+<section class="d-sec pextra">
+  <h2>Nine areas wrapped around Daegu</h2>
+  <p>In the lower part of the map there is a wide piece of land that you do not have to name. It is Daegu. Use it as your center, start with {en('고령군')} in the southwest and go clockwise: {F.groups.daegu.map(en).join(' → ')}. That fills in nine areas. The ring does not quite close, because Changnyeong-gun in Gyeongnam comes up between {en('청도군')} and {en('고령군')}.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Four on the East Sea and one across the water</h2>
+  <p>The coast is short. From the top it goes {F.groups.sea.map(en).join(', ')}. The islands drawn in dotted boxes at the upper right are Ulleungdo and Dokdo, and the name to write for Ulleungdo is {en('울릉군')}. In reality they are far from the mainland, so they were moved into boxes and drawn larger. {en('울릉군')} is the smallest area in Gyeongbuk. {en('안동시')} is more than 20 times its size.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Six along the mountains and two in the middle</h2>
+  <p>Now only the upper and left edges remain. Come down from {en('봉화군')} in the northeast toward the southwest: {F.groups.ridge.map(en).join(' → ')}. These areas face Gangwon and Chungbuk, and {en('김천시')} also touches Jeonbuk and Gyeongnam.</p>
+  <p>The center comes last. {listEn(F.groups.middle.map(en))} touch neither the sea nor another province or metropolitan city. <a href={at('안동시')}>{en('안동시')}</a> is the largest area in Gyeongbuk and has six neighbors. Add it all up, 9 + 4 + 1 + 6 + 2, and you get {n}.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Four names that start with "Yeong"</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">Name</th><th scope="col">Where it is</th><th scope="col">How to tell it apart</th></tr></thead>
+    <tbody>
+      <tr><td>{en('영주시')}</td><td>Northern edge</td><td>It borders Gangwon and Chungbuk</td></tr>
+      <tr><td>{en('영양군')}</td><td>Inland in the northeast</td><td>It is right beside {en('영덕군')} on the coast</td></tr>
+      <tr><td>{en('영덕군')}</td><td>East Sea coast</td><td>It is between {en('울진군')} and {en('포항시')}</td></tr>
+      <tr><td>{en('영천시')}</td><td>East of Daegu</td><td>It is between {en('경산시')} and {en('경주시')}</td></tr>
+    </tbody>
+  </table></div>
+  <p>Check two more pairs as well. {en('청송군')} is southeast of {en('안동시')}, while {en('청도군')} is at the southern end of the province. {en('경산시')} is right next to Daegu, while {en('경주시')} is on the coast.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Where the "sang" in Gyeongsang comes from</h2>
+  <p>Gyeongsang joins the first parts of Gyeongju and Sangju. On the blank map, {en('경주시')} is on the southeast coast and {en('상주시')} is at the western end, almost facing each other across the province. They are also the second and third largest areas, after {en('안동시')}.</p>
+  <p>Some borders have moved. {en('울진군')} came over from Gangwon in 1963, and Gunwi-gun moved to Daegu in July 2023. A map that still includes Gunwi-gun has {n + 1} areas. If the areas near Daegu feel crowded, print the <a href={sheet(4).url}>{sheet(4).name}</a> sheet by itself.</p>
+</section>

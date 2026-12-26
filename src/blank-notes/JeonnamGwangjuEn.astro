@@ -1,0 +1,51 @@
+---
+// Text for the English blank map of Jeonnam-Gwangju (pair of JeonnamGwangju.astro, same meaning). Facts: lib/map-facts.ts REGION_FACTS (checked by a unit test); the merger date and names are from the same sources as the place texts
+import { href } from '../lib/paths';
+import { neighborsOf, enNameOf, listEn } from '../lib/geo';
+import { REGION_FACTS } from '../lib/map-facts';
+import { guideIfEn } from '../guides-en/registry';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS['jeonnam-gwangju'], { r, n, id, en, at, sheet } = noteKit('jeonnam-gwangju', 'en');
+const gu: readonly string[] = F.groups.gu, own = gu.map(id);
+const around = gu.map((ko) => ({ ko, list: neighborsOf(r, id(ko)).filter((x) => !own.includes(x.id)).map((x) => enNameOf(x.id)) }));
+const g = guideIfEn('korea-divisions-2026');
+---
+<section class="d-sec pextra">
+  <h2>Break {n} areas into three parts</h2>
+  <p>Jeonnam-Gwangju has {n} areas. Among the blank maps here, only Gyeonggi has more. Do not try to learn them all at once. Split them up like this.</p>
+  <ol>
+    <li><b>{F.coast.length} on the coast and islands</b>: Follow the sea from {en('영광군')} to {en('광양시')}.</li>
+    <li><b>{F.groups.inland.length} that do not touch the sea</b>: {listEn(F.groups.inland.map(en))}.</li>
+    <li><b>{gu.length} districts of the former Gwangju Metropolitan City</b>: They are grouped together in the upper middle of the map.</li>
+  </ol>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Around the corner from the Yellow Sea to the south coast</h2>
+  <p>Set out from {en('영광군')} in the northwest and follow the shore. Twelve areas come one after another without a break: {F.groups.shore.map(en).join(' → ')}. Write this line first. Then add the four areas that reach out to sea from it, and the coast is done.</p>
+  <ul>
+    <li><b>{en('신안군')}</b>: Islands scattered in the sea off {en('무안군')} and {en('목포시')}. Heuksando, Hongdo and Gageodo are too far away to be drawn on the sheet.</li>
+    <li><b>{en('고흥군')}</b>: A large peninsula reaching into the sea from {en('보성군')}, its only land neighbor.</li>
+    <li><b>{en('진도군')} and {en('완도군')}</b>: Islands off {en('해남군')}. There are bridges, but neither one has a land neighbor. With {en('해남군')} in the middle, {en('진도군')} is to the west and {en('완도군')} is to the southeast.</li>
+  </ul>
+</section>
+
+<section class="d-sec pextra">
+  <h2>{en('화순군')} and its ten neighbors</h2>
+  <p>Inland, take <a href={at('화순군')}>{en('화순군')}</a> as your reference point. It touches ten areas: {listEn(['동구', '남구', '북구'].map(en))} on the Gwangju side, and {listEn(['담양군', '곡성군', '순천시', '보성군', '장흥군', '영암군', '나주시'].map(en))}. North of {en('화순군')} is {en('담양군')}. West of {en('담양군')} is {en('장성군')}, and to the east are {listEn(['곡성군', '구례군'].map(en))}. {en('장성군')} is also the northern end of this map.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>How the five districts of Gwangju are arranged</h2>
+  <p>All five together are less than 4% of the total area, so they are hard to write in on the full map. The wide district in the west is {en('광산구')}. {en('북구')} is in the northeast, {en('남구')} in the south and {en('동구')} in the east. The smallest, surrounded by all four, is {en('서구')}. To see them larger, print the <a href={sheet(1).url}>{sheet(1).name}</a> sheet.</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">District</th><th scope="col">Neighbors besides the five districts</th></tr></thead>
+    <tbody>{around.map((x) => <tr><td>{en(x.ko)}</td><td>{x.list.length ? x.list.join(', ') : 'None'}</td></tr>)}</tbody>
+  </table></div>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Two maps became one</h2>
+  <p>Gwangju Metropolitan City and Jeollanam-do merged on July 1, 2026. Before that, each had its own blank map, and the map of Jeollanam-do had an empty space where Gwangju is. The names and borders of the cities, counties and districts did not change, so anything you learned from an older map still works.{g && <> The new name and other changes are covered in <a href={href(`/en/guide/${g.slug}/`)}>{g.title}</a>.</>}</p>
+</section>
