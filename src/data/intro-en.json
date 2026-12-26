@@ -1017,21 +1017,25 @@
  {
   "id": "kr:sgg:26200",
   "paras": [
-   "The old name of Yeongdo was Jeoryeongdo. The story says that a 'cheollima' (a legendary horse that runs a thousand ri a day) runs so fast that its shadow cannot keep up. So the island is said to have been named with the characters for 'cut off' (jeol, 絶) and 'shadow' (yeong, 影). After liberation, when administrative areas were reorganized, the old name Jeoryeongdo was shortened to the present name, Yeongdo.",
-   "From the Silla period to the middle of the Joseon period, Yeongdo was an island where horses were let loose to graze. It had a state horse ranch (gukmajang), and it is said that there were many fine horses. Dongsam-dong Shell Mound and Yeongseon-dong Shell Mound are here, so it is thought to be the first place in Busan where people lived. In 1881 a military camp called Jeoryeongdojin was built, and the number of residents slowly grew."
+   "This is an island that is a district all by itself. Bongnaesan Mountain rises in the middle, and its slopes run down to the sea, so most of the flat land is in the northeast, where the shore was filled in. Almost all the rest of the coast is steep, rocky cliffs. The water to the east, facing Nam-gu, and the water to the west, facing Seo-gu, both became harbors, and several bridges link the island to the mainland. Houses circle the mountain along its slopes.",
+   "Yeongdo used to be called Jeoryeongdo. It was written with characters that mean \"to cut off\" and \"shadow.\" It is said that a horse that could run a thousand ri in a day was so fast that even its shadow could not keep up. In fact, horses were raised on this island from the Silla period to the middle of the Joseon period. After liberation it was shortened to Yeongdo."
   ],
   "sources": [
    {
     "t": "Yeongdo-gu District Office, Origin of the name Yeongdo (revised January 27, 2023)",
     "url": "https://www.yeongdo.go.kr/00492/00521/00530.web"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Yeongdo-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0067012"
    }
   ]
  },
  {
   "id": "kr:sgg:26230",
   "paras": [
-   "The name Busanjin-gu comes from Busanjinseong Fortress (Busanjin Fortress), which stood on the road into Busan Port during the Imjin War (the Japanese invasions, 1592-1598). A branch office called Busanjin was set up in 1936. When the district system began in 1957, it became Busanjin-gu. In the Samhan period, it was land of the state of Geochilsan. In the Silla period, it was Dongpyeong-hyeon (a small county) in Dongnae County, and in the Joseon period, it belonged to Dongnae-bu (Dongnae Prefecture).",
-   "Bujeon-dong in Busanjin-gu once belonged to Buhyeon-ri in Dongnae-bu. The name Buhyeon is thought to come from Gamagogae (Cauldron Pass), a pass with a rock shaped like an upside-down cauldron. Yeonji-dong had a pond, said to have been on the site where Yeonji Elementary School stands now."
+   "Busanjin-gu is an inland district of Busan, with its downtown in a hollow between mountains. Baegyangsan Mountain in the northwest is on the border with Sasang-gu, Hwangnyeongsan Mountain in the east is on the borders with Yeonje-gu and Nam-gu, and Eomgwangsan Mountain in the south is on the border with Seo-gu. Bujeoncheon and Jeonpocheon streams run down from the mountains, join Dongcheon Stream in the middle and go to Busan Port. Most of them now flow under the roads, so you cannot see them. The flat land made by these streams is Seomyeon, the busiest place in Busan.",
+   "The name Busanjin-gu comes from Busanjinseong, a fortress that stood on the way into the port of Busan during the Imjin War. The Busanjin Branch Office opened in 1936, and the area became Busanjin-gu in 1957. Roads between the mountains meet here, and even today subway lines 1 and 2 cross at Seomyeon."
   ],
   "sources": [
    {
@@ -1041,14 +1045,18 @@
    {
     "t": "Busanjin-gu District Office, District administration: Origins of place names",
     "url": "https://www.busanjin.go.kr/index.busanjin?menuCd=DOM_000000103003003000"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Busanjin-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0066989"
    }
   ]
  },
  {
   "id": "kr:sgg:26260",
   "paras": [
-   "Dongnae-gu got the name Dongnae in 757, during the reign of King Gyeongdeok of Silla, when this land became Dongnae County. Dongnae means 'inner mountain of the east'. It is explained as a short form of Bongnaesan (Mt. Bongnae), the mountain where immortals are said to live. When the district system began in 1957, it became Dongnae-gu.",
-   "The center of old Dongnae County was near Suyeong. In the Goryeo period, Japanese pirates often attacked, so the fortress was moved to where Dongnae-eup is now. In 1547, in the Joseon period, it was raised to a dohobu (protectorate). Cultural heritage and places here include the Dongnaeeupseong Fortress site (Dongnae Town Fortress), the Bokcheon-dong Tombs, Dongnae Hot Spring, and Geumgang Park. Dongnae-gu Office describes this land as a place of tradition and loyalty where the spirit of defending the nation has continued."
+   "Dongnae-gu opens out along Oncheoncheon Stream, which flows from north to south. In the west, a ridge running down from Geumjeongsan Mountain separates it from Buk-gu, and in the east it faces Haeundae-gu across the Suyeonggang River. Maansan in the middle is a low mountain shaped like a saddle. The old town wall of Dongnae ran along its ridge and around the village below. Today the flat land by the stream is packed with homes and shops.",
+   "The name Dongnae began in 757, under King Gyeongdeok of Silla, when this land became Dongnae-gun. One explanation says it was taken from Bongnaesan, a mountain where immortals are said to live. In the Joseon period Dongnae was the main town of this area, and Busan was a seaside village that belonged to it. Now Busan has grown much larger and Dongnae is one of its districts, so the two have changed places."
   ],
   "sources": [
    {
@@ -1058,6 +1066,10 @@
    {
     "t": "Dongnae-gu District Office, About Dongnae: General facts",
     "url": "https://www.dongnae.go.kr/index.dongnae?menuCd=DOM_000000107001001000"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Dongnae-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0066986"
    }
   ]
  },
@@ -1081,8 +1093,8 @@
  {
   "id": "kr:sgg:26320",
   "paras": [
-   "Buk-gu was newly created in 1978 as Buk-gu of Busan, then a directly governed city (Jikhalsi). Before that, it was Gupo-eup in Dongnae County, and from 1963 it was the Gupo branch office of Busanjin-gu. Gangseo-gu was split off from Buk-gu in 1989, and Sasang-gu in 1995.",
-   "A story about a turtle is told about the name Gupo in Buk-gu. One ridge of Beombangsan Mountain is said to look like a turtle with a stone on its head, heading toward the Nakdonggang River (Nakdong River). There is also a story that warm air came out of a hole on the south side of the Namchang storehouse, which kept grain collected by the state, even in winter. People thought it was a place where a sea turtle slept through the winter. The Gupo ferry crossing was called Gamdongjin in the Joseon period, and it was widely known as the starting point of the Nakdonggang River waterway."
+   "Buk-gu is a long strip of land between mountains and a river. In the east is the high ridge that runs from Geumjeongsan to Baegyangsan, and in the west the district faces Gangseo-gu across the Nakdonggang River. Streams from the mountains, such as Daecheoncheon, are short and soon enter the river. Flat land is found only in a narrow band by the river, so the railway, the main roads and the apartments all line up along it. To go to Dongnae, you have to cross the mountains at Mandeokgogae Pass or go through the tunnels below it.",
+   "A story about a turtle is told about the name Gupo. It says that one ridge of Beombangsan Mountain looks like a turtle heading for the Nakdonggang River with a stone on its head. In the Joseon period, boats came and went at the Gupo ferry, and goods gathered there. Buk-gu was created in 1978. Gangseo-gu was split off in 1989 and Sasang-gu in 1995."
   ],
   "sources": [
    {
@@ -1092,14 +1104,18 @@
    {
     "t": "Buk-gu District Office, Origins of place names: Origin of Gupo-dong",
     "url": "https://www.bsbukgu.go.kr/index.bsbukgu?menuCd=DOM_000000106002002001"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Buk-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0066993"
    }
   ]
  },
  {
   "id": "kr:sgg:26350",
   "paras": [
-   "The name Haeundae comes from 'Haeun', the courtesy name (ja, 字) of Choe Chi-won, a scholar of late Silla. The story says that he gave up his government post and was heading to Gayasan Mountain. He stopped at Haeundae, loved the view toward Dalmaji, and stayed. He is said to have carved the three characters 'Haeundae' on a rock south of Dongbaekseom Island, and this became the place name. Haeundae started as the Haeundae branch office in 1953 and became Haeundae-gu in 1980.",
-   "Haeundae is where the South Sea and the East Sea divide. The land continues around Jangsan Mountain, and to the south the coast runs from Suyeongman Bay to Songjeong Beach. It was designated a special tourism zone in 1994, and the Centum City industrial complex was built in U-dong and Jaesong-dong in 2006."
+   "In Haeundae-gu, Jangsan Mountain in the middle divides the land into south and north. Jangsan is 634 meters high and its slopes are steep, so people live on the low land around it. The sandy beaches of Haeundae and Songjeong are on the south coast, and in the west the district faces Suyeong-gu and Dongnae-gu across the Suyeonggang River. Bansong and Seokdae in the north are valleys surrounded by mountains, and they look nothing like the coast.",
+   "The name Haeundae comes from Haeun, another name of Choe Chi-won, a scholar who lived at the end of the Silla period. It is said that he carved the three characters of \"Haeundae\" on a rock on the south side of Dongbaekseom Island. The area started as the Haeundae Branch Office in 1953 and became a district in 1980. This is also where the South Sea turns into the East Sea."
   ],
   "sources": [
    {
@@ -1109,6 +1125,10 @@
    {
     "t": "Haeundae-gu District Office, General facts (revised Jun. 5, 2026)",
     "url": "https://www.haeundae.go.kr/index.do?menuCd=DOM_000000101002001000"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Haeundae-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0067026"
    }
   ]
  },
@@ -1132,8 +1152,8 @@
  {
   "id": "kr:sgg:26410",
   "paras": [
-   "Geumjeong-gu is a district that was newly created in 1988 by splitting off from Dongnae-gu. A story is told about the name of Geumjeongsan Mountain, which shares its name with the district. There was a well on the mountaintop. The story says that a golden fish rode down on five-colored clouds and played there, so the mountain is called Geumjeongsan (Golden Well Mountain).",
-   "Beomeosa Temple, on the eastern slope of Geumjeongsan, was built in 678, in the reign of King Munmu of Silla, by the Great Master Uisang. Geumjeongsanseong Fortress (Geumjeongsan Fortress) was built along the mountain ridge by people of Dongnae who had lived through the Imjin War (the Japanese invasions, 1592-1598), to prepare for future wars. The fortress wall that remains today is said to have been built in 1703, in the reign of King Sukjong. The Nopo-dong Tombs are burial sites from the middle of the 3rd century to the early 4th century, and they show how people in Busan lived at that time."
+   "Geumjeong-gu has mountains on three sides and is open only to the south. Geumjeongsan in the west is the highest mountain in Busan, and its top, Godangbong Peak, is on the border with Yangsan. In the east, Gaejwasan Mountain stands on the border with Gijang-gun. Oncheoncheon Stream flows through the middle to Dongnae-gu in the south, and homes, the subway and the main roads follow it. On the Suyeonggang River in the east is Hoedong Reservoir, which stores drinking water for Busan.",
+   "A story is told about the name of Geumjeongsan. It says that a golden fish came down on a five-colored cloud and played in a well at the top, and so the mountain was called Geumjeongsan, \"golden well mountain.\" Geumjeongsanseong, a fortress wall built in 1703, runs along the ridge, and there is a village in a hollow high on the mountain. Geumjeong-gu was split off from Dongnae-gu in 1988."
   ],
   "sources": [
    {
@@ -1155,6 +1175,10 @@
    {
     "t": "Geumjeong-gu District Office, 10 things to be proud of in Geumjeong",
     "url": "https://www.geumjeong.go.kr/index.geumj?menuCd=DOM_000000141001000000"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Geumjeong-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0066967"
    }
   ]
  },
@@ -1190,8 +1214,8 @@
  {
   "id": "kr:sgg:26470",
   "paras": [
-   "The name Yeonje-gu was made by taking one syllable each: 'Yeon' from Yeonsan-dong and 'Je' from Geoje-dong. It is said that this area was the central town of the state of Geochilsan in the Samhan period. When the city of Busan began its district system on January 1, 1957, it became part of Dongnae-gu. On March 1, 1995, it was split off from Dongnae-gu and became a new district.",
-   "Geoje-dong was once a place with wide fields. A big embankment was built so that Geojecheon Stream, which crosses these fields, would not overflow. The place was called Geoje-ri, meaning 'village with an embankment', and later became Geoje-dong. About the name of Yeonsan-dong, one story says it comes from the many water lilies in the old marshland. Another says it comes from Geumnyeonsan Mountain. Both stories are told."
+   "Yeonje-gu is a small district that does not touch the sea. In the south, Hwangnyeongsan and Geumnyeonsan mountains run along the borders with Busanjin-gu and Suyeong-gu, and in the east a round mountain called Baesan stands alone. Across Oncheoncheon Stream in the north is Dongnae-gu. The land gets lower from south to north, so water also gathers toward Oncheoncheon. Busan City Hall is on the flat land in the middle.",
+   "The name Yeonje-gu comes from Yeonsan-dong and Geoje-dong, with one syllable from each. Geoje-dong used to be a wide plain. People built a large bank to keep Geojecheon Stream, which crossed the plain, from flooding. The place became Geoje-ri, \"a village with a bank,\" and it later became Geoje-dong. The district was split off from Dongnae-gu on March 1, 1995."
   ],
   "sources": [
    {
@@ -1201,6 +1225,10 @@
    {
     "t": "Yeonje-gu District Office, Administrative districts (revised Jul. 24, 2026)",
     "url": "https://www.yeonje.go.kr/portal/contents.do?mId=0201060000"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Yeonje-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0067011"
    }
   ]
  },
@@ -1228,8 +1256,8 @@
  {
   "id": "kr:sgg:26530",
   "paras": [
-   "In the Joseon period, the Sasang area belonged to Sacheon-myeon in Dongnae-bu (Dongnae Prefecture). Sacheon-myeon was divided into an upper part and a lower part. The upper part was called Sasang-myeon, and the lower part was called Saha-myeon. In 1914 it became Sasang-myeon in Dongnae County. On March 1, 1995, Sasang-gu was created by taking Samnak-dong, Mora-dong, Deokpo-dong, Gwaebeop-dong, Gamjeon-dong, Jurye-dong, Hakjang-dong, and Eomgung-dong from Buk-gu.",
-   "Pieces of Gimhae-style pottery were found in the shell mounds of Mora-dong and Hakjang-dong, so people seem to have lived here for about 2,000 years. The Nakdonggang River (Nakdong River) flows to the west and mountains continue to the east. Between them lies a flat, triangle-shaped stretch of land. Streams such as Hakjangcheon, Samnakcheon, and Gamjeoncheon flow across the town."
+   "Sasang-gu has mountains in the east and the Nakdonggang River in the west. Baegyangsan Mountain in the east is on the border with Busanjin-gu, Seunghaksan and Gudeoksan mountains in the south are on the border with Saha-gu, and Gangseo-gu lies across the Nakdonggang River. Between the mountains and the river is a triangle of flat land, made of soil carried by the river. Hakjangcheon and Samnakcheon streams cross it on their way from the mountains to the Nakdonggang River. Many factories were built on this wide land, and there is a large park with reeds along the river.",
+   "The name Sasang began in the Joseon period, when Sacheon-myeon in Dongnae-bu was divided into an upper and a lower part and the upper part was called Sasang-myeon. The lower part, Saha-myeon, is today's Saha-gu. Sasang-gu was split off from Buk-gu on March 1, 1995."
   ],
   "sources": [
    {
@@ -1239,14 +1267,18 @@
    {
     "t": "Sasang-gu District Office, Location and terrain (revised March 12, 2024)",
     "url": "https://www.sasang.go.kr/index.sasang?menuCd=DOM_000000104001001000"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Sasang-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0066995"
    }
   ]
  },
  {
   "id": "kr:sgg:26710",
   "paras": [
-   "In the Silla period, Gijang-gun was called Gaphwayanggok. In 757, in the reign of King Gyeongdeok, the name was changed to Gijang. Gijang County Office says the name probably comes from the fact that this was an edge of the land touching the sea and also an important place for defense.",
-   "In the Joseon period, Gijang-hyeon (Gijang County) was abolished in 1599 and set up again in 1617. In 1895 it became Gijang-gun. In 1914 the county was abolished and joined to Dongnae County, and in 1973 it was merged into Yangsan County. In 1995 it became Gijang-gun again and joined Busan Metropolitan City. In 2015, Jeonggwan-myeon was raised to Jeonggwan-eup."
+   "Gijang-gun is a wide area with mountains, valleys and the sea. Bulgwangsan Mountain in the north is on the border with Ulju-gun in Ulsan, and mountains such as Dareumsan and Cheolmasan stand in a row in the middle of the county. The ridge decides which way the water goes. Jwagwangcheon and Ilgwangcheon streams in the east go straight to the East Sea, while Cheolmacheon Stream in the west joins the Suyeonggang River and passes through Busan. A new town called Jeonggwan stands in a hollow between the mountains, and fishing ports line the coast.",
+   "The name Gijang was given in 757, under King Gyeongdeok of Silla. Before that the place was called Gaphwayanggok. For a long time it was a separate town from Busan. It was joined to Dongnae-gun in 1914 and to Yangsan-gun in 1973. In 1995 it became Gijang-gun again and joined Busan."
   ],
   "sources": [
    {
@@ -1256,6 +1288,10 @@
    {
     "t": "Gijang County Office, Gijang timeline",
     "url": "https://www.gijang.go.kr/index.gijang?menuCd=DOM_000000105004001000"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Gijang-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0008402"
    }
   ]
  },
@@ -1275,8 +1311,8 @@
  {
   "id": "kr:sgg:27140",
   "paras": [
-   "The Dong-gu website says this area began in 1938 as the Eastern Branch Office of Daegu-bu (Daegu City). When the gu (district) system began on January 1, 1963, the Eastern Branch Office became Dong-gu of Daegu City. On April 1, 1980, it was split into Dong-gu and Suseong-gu. On July 1, 1981, Daegu became a directly governed city, and the Ansim and Gongsan areas were added to Dong-gu. It became an autonomous gu on May 1, 1988, and became Dong-gu of Daegu Metropolitan City on January 1, 1995.",
-   "The northern end of Dong-gu is the top of Palgongsan Mountain in Dohak-dong, and the western end is Dodeoksan Mountain in Deokgok-dong. A story is told that Sinam-dong got its name because it is a rocky place downstream of Sincheon Stream, a newly formed river."
+   "Dong-gu is very high in the north and low in the south. Palgongsan Mountain at the northern end is 1,193 meters high and stands on the border with Gunwi-gun. Water from Palgongsan becomes Donghwacheon and Bullocheon streams and gathers in the Geumhogang River in the south. The district faces Suseong-gu across the river in the south. Dongdaegu Station and Daegu International Airport are on the flat land near the river, and most people live there too. So within one district, the north is deep mountain country and the south is a busy city.",
+   "It is said that Sinam-dong got its name because Sincheon, a \"new stream,\" flows here and there are many rocks below it. The area became Dong-gu in 1963, when the district system began, and in 1980 land in the south was split off as Suseong-gu. In 1981 Gongsan, where Palgongsan is, and Ansim in the east were added, and the district became as large as it is today."
   ],
   "sources": [
    {
@@ -1290,14 +1326,18 @@
    {
     "t": "Dong-gu Office, Basic facts (as of December 31, 2025)",
     "url": "https://www.dong.daegu.kr/portal/contents.do?mid=0601040100"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Dong-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0066980"
    }
   ]
  },
  {
   "id": "kr:sgg:27170",
   "paras": [
-   "Seo-gu began on November 2, 1938, when the Western Branch Office of Daegu-bu (Daegu City) was set up. In 1949, it became the Western Branch Office of Daegu City, and on January 1, 1963, when the gu (district) system began, it became Seo-gu. On January 1, 1988, when Dalseo-gu was newly created, all of Seongdang-dong and Seongseo, and part of Naedang-dong, went to Dalseo-gu. Seo-gu became an autonomous gu on May 1 of that year.",
-   "An old story is told about the name Bisan-dong. Long ago, this area was an open field. A young bride was washing clothes when she saw a big mountain floating toward her like a cloud. She shouted, \"A mountain is flying here!\" and the mountain landed right there. It was called \"Nalmoe\" (the flying mountain), and this became the name Bisan-dong, they say."
+   "Seo-gu is low land at the eastern foot of Waryongsan Mountain. Waryongsan in the west stands between the district and Dalseong-gun, and the Geumhogang River flows west in the north. Apart from Waryongsan there are no high mountains, only low hills and plains. Before the city grew, the hills were fields and the low land along Dalseocheon Stream was rice paddies. Today factories and homes are packed onto that land.",
+   "An old story is told about the name Bisan-dong. A young wife doing her laundry saw a large mountain floating toward her like a cloud and shouted, \"A mountain is flying here!\" The mountain then settled down on that spot. So people called it Nalmoe, \"flying mountain,\" and Bisan is the same name in Chinese characters. Seo-gu was created in 1963. It became as small as it is today in 1988, when large areas in the west and south went to Dalseo-gu."
   ],
   "sources": [
    {
@@ -1307,14 +1347,18 @@
    {
     "t": "Seo-gu Office, Origin of place names",
     "url": "https://www.dgs.go.kr/portal/contents.do?mid=0101020000"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Seo-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0066998"
    }
   ]
  },
  {
   "id": "kr:sgg:27200",
   "paras": [
-   "Nam-gu is a district in Daegu Metropolitan City. In the Silla period, the land of today's Nam-gu belonged to Suseong-gun (Suseong County), which served as the center of the Daegu area. The Southern Branch Office of Daegu City was set up in 1951, and when the gu (district) system was first introduced in January 1963, it became Nam-gu. In 1981, Wolbae-eup of Dalseong-gun was added to Nam-gu, but it moved to Dalseo-gu in January 1988. The autonomous gu system began on May 1 of that year.",
-   "The Nam-gu website says the name Daemyeong-dong came from Du Sa-chung, a general of Ming China. Du Sa-chung came to help Korea during the Imjin War (the Japanese invasions, 1592-1598) and stayed in Joseon. A story is told that he thought of his homeland, Ming, and named the neighborhood Daemyeong-dong. Deeper inside Apsan Park, there is also a temple called Eunjeoksa."
+   "Nam-gu is high in the south and low in the north. Apsan Mountain, 659 meters high, rises on the border with Dalseo-gu in the south, and valleys such as Keungol and Anjiranggol open to the north. In the east the district faces Suseong-gu across Sincheon Stream. Soil left each time Sincheon flooded made the flat land in the north, and most people live there. Apsan means \"front mountain.\" It stands in front of downtown and is easy to see from all over Daegu.",
+   "The district office website says the name Daemyeong-dong comes from Du Sachung, a general from Ming China. He came to help Korea during the Japanese invasion in the 1590s and stayed in Joseon, and he is said to have chosen the name while thinking of his home, Ming. Nam-gu was created in 1963. It reached its present size in 1988, when Wolbae in the west went to Dalseo-gu."
   ],
   "sources": [
    {
@@ -1324,14 +1368,18 @@
    {
     "t": "Nam-gu Office, Origin of place names",
     "url": "https://www.nam.daegu.kr/index.do?menu_id=00000936"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Nam-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0066970"
    }
   ]
  },
  {
   "id": "kr:sgg:27230",
   "paras": [
-   "Buk-gu began on November 2, 1938, when the Northern Branch Office of Daegu-bu (Daegu City) was newly set up. On January 1, 1963, the Northern Branch Office was joined with Dongbyeon-dong and Seobyeon-dong, and it became Buk-gu. In 1981, when Daegu became a directly governed city, the Chilgok-eup area of Chilgok-gun (Chilgok County) was added to Buk-gu. It became an autonomous gu on May 1, 1988.",
-   "The name Chilseong-dong came from dolmens (ancient stone tombs). Seven dolmens once stood here, and their shapes looked like the Big Dipper, so they were called Chilseong-bawi (Seven Stars Rocks). The village that grew around the rocks became Chilseong-dong. In Yeongyeong-dong, there was Yeongyeong Seowon (a Confucian academy) built in 1563. It was the first seowon in the Daegu area. To the west of it, there is also a beautiful rock called Hwaam."
+   "The Geumhogang River runs through the middle of Buk-gu. South of the river the land is low and flat, so factories and markets were built there early on, and Sincheon Stream joins the river here. North of the river there are many mountains. Dodeoksan Mountain in the northeast is on the border with Dong-gu, and Hamjisan Mountain in the middle divides the northern land in two. West of Hamjisan, a large neighborhood called Chilgok follows Palgeocheon Stream.",
+   "Chilgok used to be Chilgok-eup in Chilgok-gun and joined Buk-gu in 1981, when Daegu became a directly governed city. That is why it still has the same name as the neighboring county. The name Chilseong-dong comes from dolmens. Seven dolmens stood here in the shape of the Big Dipper, so people called them the Chilseong rocks, or \"seven star rocks.\""
   ],
   "sources": [
    {
@@ -1351,8 +1399,8 @@
  {
   "id": "kr:sgg:27260",
   "paras": [
-   "The Suseong-gu website says this land was Wihwa-gun (Wihwa County) in the Silla period. King Gyeongdeok renamed it Suchang-gun, and in the early Goryeo period it became Suseong-gun. The name Suseong was taken from the records and history of the old Suseong-hyeon (Suseong County). It is said that a field called Suseong-ya (today's Hwanggeum-dong and Dusan-dong) forms the center of the district. When the district was newly split off from Dong-gu on April 1, 1980, it was given the name Suseong-gu.",
-   "On July 1, 1981, when Daegu became a directly governed city, the Gosan-myeon area of Gyeongsan-gun (Gyeongsan County) was added to Suseong-gu. In Beomeo-dong, there was a post station called Beomeo-yeok in the Joseon period. A story is told that the name Beomeo came from the mountain where Beomeo Catholic Church stands today, which looks like a crucian carp opening its mouth. A stream flows below it, so the fish seemed to be floating."
+   "In Suseong-gu, mountains stand like a folding screen in the south, and the land opens to the north. Yongjibong and Byeongpungsan in the south are on the border with Dalseong-gun, and water flows north from there. In the west the district faces Nam-gu across Sincheon Stream, and in the north it faces Dong-gu across the Geumhogang River. The flat land by Sincheon was once rice fields known as the Suseong plain, and Suseongmot Lake was made to water them. Now the fields have all turned into homes and roads, and only the lake is left as a park.",
+   "The name Suseong was used from the beginning of the Goryeo period, when this land became Suseong-gun, according to the district office website. Suseong-gu was split off from Dong-gu on April 1, 1980, and the next year Gosan-myeon in Gyeongsan-gun joined it in the east. This eastern land between the river and the mountains is the neighborhood known as Siji."
   ],
   "sources": [
    {
@@ -1362,14 +1410,18 @@
    {
     "t": "Suseong-gu Office, Origin of place names",
     "url": "https://www.suseong.kr/index.do?menu_id=00000181"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Suseong-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0067007"
    }
   ]
  },
  {
   "id": "kr:sgg:27290",
   "paras": [
-   "Dalseo-gu was created on January 1, 1988. It opened with 14 administrative dong, made by taking all of the Seongseo and Wolbae areas of Seo-gu and Nam-gu, plus parts of other areas. It became an autonomous gu on May 1 of that year. The Dalseo-gu Council opened on April 15, 1991, and on January 1, 1995, its name changed to Dalseo-gu, Daegu Metropolitan City.",
-   "The Ipseok (standing stone) in Jincheon-dong was designated Historic Site No. 411, a national cultural heritage, in 1998. A prehistoric site park was built there in 2000. The name Duryu-dong is said to come from the round, spread-out shape of the mountain. A story is told that Dowon-dong was called Dowon-gol because its valley is deep and the scenery is beautiful, like the Peach Blossom Spring of Wuling (Mureung Dowon) in China."
+   "Dalseo-gu is high in the southeast and low in the northwest. Apsan and Cheongnyongsan mountains in the south run along the borders with Nam-gu and Dalseong-gun, and Jincheoncheon Stream comes from them, crosses the plain and goes to the Nakdonggang River in the west. Wolbae is where the water leaving the valleys spread soil out in the shape of a fan. At the western end the Geumhogang River meets the Nakdonggang River, and there is Dalseong Wetland, home to migrating birds and narrow-mouthed toads. Large factory areas have stood on the flat land in the northwest since the 1980s.",
+   "Dalseo-gu was made on January 1, 1988, by joining Seongseo from Seo-gu and Wolbae from Nam-gu. The name Duryu-dong is said to come from the round shape of its mountain. A large stone put up by people of the Bronze Age still stands in Jincheon-dong, and it shows that people have lived on this plain by the stream since very early times."
   ],
   "sources": [
    {
@@ -1379,14 +1431,18 @@
    {
     "t": "Dalseo-gu Office, Origin of place names",
     "url": "https://www.dalseo.daegu.kr/index.do?menu_id=10000308"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Dalseo-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0066976"
    }
   ]
  },
  {
   "id": "kr:sgg:27710",
   "paras": [
-   "The Dalseong-gun website says that in prehistoric times, towns named Dalguhwa, Dalgubeol, and Dalseong appeared. After the Silla period, the name changed to Dalguhwa-hyeon, Daegu-hyeon (Daegu County), and Daegu-gun (Daegu County). On March 1, 1914, the town area of Daegu-gun was separated to become Daegu-bu (Daegu City). All of the outer area was joined with Hyeonpung-gun (Hyeonpung County) to form Dalseong-gun.",
-   "In 1981, Seongseo-eup, Wolbae-eup, and Gongsan-myeon were moved into Daegu, which had become a directly governed city. On March 1, 1995, Dalseong-gun moved from North Gyeongsang Province into Daegu Metropolitan City. Hwawon became an eup (town) in 1992, Nongong in 1996, and Dasa in 1997. Yuga, Okpo, and Hyeonpung followed in 2018, and Guji in 2026. Green land is well kept around Biseulsan Mountain and the Nakdonggang River. DGIST (Daegu Gyeongbuk Institute of Science and Technology) is also located here."
+   "Dalseong-gun is a long area between mountains and a river. In the east, Biseulsan, 1,083 meters high, and Choejeongsan stand as a wall south of downtown Daegu. In the west the Nakdonggang River winds along, and across it is Goryeong-gun in Gyeongsangbuk-do. There are plains wherever short streams from the mountains enter the river, so the towns of Hwawon, Okpo, Nongong and Hyeonpung are lined up along it. In Gachang, east of the mountains, the water becomes Sincheon Stream and flows into the city.",
+   "Dalseong is one of the old names of Daegu, along with Dalguhwa and Dalgubeol. In 1914 only the downtown of Daegu-gun became Daegu-bu, and the land around it was joined with Hyeonpung-gun to make Dalseong-gun. As the city grew, the county kept giving nearby land to Daegu, and on March 1, 1995, the whole county joined Daegu."
   ],
   "sources": [
    {
@@ -1396,19 +1452,27 @@
    {
     "t": "Dalseong County Office, General facts",
     "url": "https://www.dalseong.daegu.kr/index.do?menu_id=00001152"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Dalseong-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0013738"
    }
   ]
  },
  {
   "id": "kr:sgg:27720",
   "paras": [
-   "Gunwi-gun is a county in Daegu Metropolitan City. In the Samhan period (the Three Han period), small states such as Yeodamguk and Sodeungbunguk of Jinhan are said to have existed here. In 757, in Unified Silla, when the names of counties and districts were changed, the area became Gunwi-hyeon, Hyoryeong-hyeon, and Burim-hyeon. In 1018, in the Goryeo period, these three places belonged to Sangju-mok (a large provincial district).",
-   "In 1914, when counties and townships were combined, Uiheung-gun (Uiheung County) was added to Gunwi-gun and its eight townships came under Gunwi. In 1973, the Gwanghyeon area of Geumseong-myeon in Uiseong-gun (Uiseong County) was added to Gunwi-myeon, and in 1979, Gunwi-myeon was raised to Gunwi-eup (town). In 2021, Goro-myeon was renamed Samguk Yusa-myeon, after the Samguk Yusa (Memorabilia of the Three Kingdoms). On July 1, 2023, Gunwi-gun changed from North Gyeongsang Province to Daegu Metropolitan City."
+   "Gunwi-gun is high in the south and east and gets lower toward the northwest. Palgongsan Mountain at the southern end is on the border with Dong-gu in Daegu, and Seonamsan and Hwasan mountains in the east rise on the borders with Uiseong-gun and Yeongcheon in Gyeongsangbuk-do. Wicheon Stream begins in the eastern mountains, winds through the middle of the county and leaves for Uiseong-gun in the northwest. It flows for about 77 kilometers inside the county alone. The town and villages gather on the plains along Wicheon and Namcheon streams.",
+   "The name Gunwi was used from 757, in the Unified Silla period, when the names of towns were changed. Uiheung-gun in the east was joined to it in 1914. It belonged to Gyeongsangbuk-do for a long time and joined Daegu on July 1, 2023. Goro-myeon at the eastern end is where the monk Iryeon wrote the history book Samguk yusa, so in 2021 it was renamed after the book."
   ],
   "sources": [
    {
     "t": "Gunwi County Office, History",
     "url": "https://www.gunwi.go.kr/ko/page.do?mnu_uid=189&"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Gunwi-gun (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0006682"
    }
   ]
  },
@@ -1658,8 +1722,8 @@
  {
   "id": "kr:sgg:30110",
   "paras": [
-   "Dong-gu is the district on the east side of Daejeoncheon (Daejeon Stream). In the old days, it belonged to Usul-gun (Usul County) in the Baekje period and Bipung-gun (Bipung County) in the Silla period. During Goryeo and Joseon, most of it belonged to the Hoedeok area (Hoedeok-gogeul, a county town). In 1971, a branch office was set up in the east (Dongbu Chuljangso), and in 1977, Dong-gu was created east of Daejeoncheon and Jung-gu west of it.",
-   "In 1914, when Daejeon-gun (Daejeon County) was newly formed, Daejeon-myeon (Daejeon Township) took its place on what is now Dong-gu land, and this became the start of today's Daejeon. In the 1940s and 1950s, shops gathered around Daejeon Station, and Dong-gu rose as an important part of Daejeon. In 1989, Daejeon became a directly governed city (Jikhalsi), and Dong-gu became an autonomous gu. In the east there is Daecheongho Lake, which has beautiful scenery."
+   "Dong-gu has mountains in the east and low plains in the west. Sikjangsan Mountain, 597 meters high, rises in the middle. Water west of Sikjangsan gathers in Daejeoncheon Stream and passes through downtown Daejeon, while water in the northeast goes into Daecheongho, a lake made by damming the Geumgang River. Maninsan Mountain at the southern end is on the border with Geumsan-gun in Chungcheongnam-do, and Daejeoncheon begins right there. Most people live on the flat western side near Daejeoncheon.",
+   "The name Dong-gu means that it is on the east side of Daejeoncheon. In 1977 the stream was used as the dividing line, with Dong-gu to the east and Jung-gu to the west. When Daejeon-gun was created in 1914, Daejeon-myeon was set up on what is now Dong-gu, and this was the beginning of the city of Daejeon. Shops gathered around Daejeon Station, and a small village grew into a large city."
   ],
   "sources": [
    {
@@ -1669,6 +1733,10 @@
    {
     "t": "Daejeon Dong-gu District Office, About Dong-gu · History",
     "url": "https://www.donggu.go.kr/dg/kor/contents/550"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Dong-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0066981"
    }
   ]
  },
@@ -1709,13 +1777,17 @@
  {
   "id": "kr:sgg:30200",
   "paras": [
-   "People are said to have lived in Yuseong since very early times. In the Samhan period, Sinheunguk (Sinheun State), one of the tribal states of Mahan, is known to have been on Bingyesan Mountain, between Gyesan-dong and Hakha-dong. In 1935, the area became part of Daedeok-gun (Daedeok County), and in 1973, Yuseong-myeon (Yuseong Township) was raised to Yuseong-eup (Yuseong Town).",
-   "In 1983, the land of Yuseong-eup was placed under the Yuseong Branch Office (Yuseong Chuljangso), which was run by Jung-gu of Daejeon. In 1984, this branch office was raised to be directly under the city of Daejeon. In 1989, when Daejeon became a directly governed city (Jikhalsi), Yuseong-gu was newly created. In 1992, the district office was moved from Jangdae-dong to Eoeun-dong. In 1994, five tourist areas across the country, including Yuseong-gu, were designated by the government as special tourism zones (Gwangwang Teukgu)."
+   "Yuseong-gu is high in the west and low in the east. In the west, Dodeokbong and Usanbong peaks, which continue from Gyeryongsan Mountain, rise on the border with Gongju, and in the north Geumbyeongsan Mountain stands on the border with Sejong. Yuseongcheon and Tandongcheon streams come from the mountains, gather in Gapcheon Stream in the east and go north to the Geumgang River. Across Gapcheon is Daedeok-gu. The land spreads out in low hills and plains, so there was plenty of room for research institutes and universities.",
+   "Yuseong is known for its hot springs, where warm water comes up from the ground. In 1994 it was named a special tourist zone together with four other places in Korea. It used to be Yuseong-eup in Daedeok-gun and joined Daejeon in 1983. The name Yuseong-gu began in 1989, when Daejeon became a directly governed city."
   ],
   "sources": [
    {
     "t": "Yuseong-gu Office, Major history",
     "url": "https://www.yuseong.go.kr/kor/sub06_01_03.do"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Yuseong-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0067015"
    }
   ]
  },
@@ -1751,8 +1823,8 @@
  {
   "id": "kr:sgg:31110",
   "paras": [
-   "Jung-gu was part of Jinhan, one of the Three Han states, and a village called Gurahwa-chon is said to have formed here. In the time of King Pasa of Silla, Gurahwa-hyeon (Gurahwa County) was set up. In 995, under King Seongjong of Goryeo, it was given another name, Hakseong (\"Crane Fortress\"). In 1413 in Joseon it became Ulsan-gun (Ulsan County). In 1598 it was raised to Ulsan Dohobu (Ulsan Protectorate) because volunteer fighters from here had fought well in the Imjin War. It became Ulsan City in 1962. In 1985 the city started a gu (district) system, and the Jung-gu Office opened.",
-   "The Taehwagang River (Taehwa River) flows through Jung-gu. The district also has Sipridaebat (Sipri Bamboo Grove), one of the 12 scenic sights of Ulsan, so its symbolic tree is bamboo. As the place name Hakseong shows, Jung-gu is described as a land of cranes from long ago. In 1997, Jung-gu of Ulsan Metropolitan City started as an autonomous gu."
+   "Jung-gu lies on the inside of the place where two rivers meet. In the south it faces Nam-gu across the Taehwagang River, and in the east it faces Buk-gu across Dongcheon Stream. Low mountains about 200 meters high, such as Hamwolsan and Iphwasan, stand in the northwest, and the land gets lower toward the southeast, where the two rivers meet. The old downtown of Ulsan began on this low triangle of land. Simnidaebat, a bamboo forest along the Taehwagang River, is also in Jung-gu.",
+   "Hakseong is another name given to Ulsan in 995, in the Goryeo period. The district says that, as this name shows, the area has been a home of cranes since old times. In 1413, in the Joseon period, the town was named Ulsan-gun. When Ulsan was divided into two districts in 1985, the land north of the Taehwagang River became Jung-gu."
   ],
   "sources": [
    {
@@ -1766,14 +1838,18 @@
    {
     "t": "Encyclopedia of Korean Culture, Dong-gu (Ulsan)",
     "url": "https://encykorea.aks.ac.kr/Article/E0066983"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Jung-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0067022"
    }
   ]
  },
  {
   "id": "kr:sgg:31140",
   "paras": [
-   "Nam-gu was part of Jinhan, one of the Three Han states, and it was Gurahwa-hyeon (Gurahwa County) in the Three Kingdoms period. It was first set as Ulju in the Goryeo period, and it belonged to Ulsan-gun (Ulsan County) in Joseon. When Ulsan became a city in 1962, the Jangsaengpo Branch Office was set up. In 1985 the city started a gu (district) system and Nam-gu opened, and in 1997 it became Nam-gu of Ulsan Metropolitan City.",
-   "The names of the neighborhoods in Nam-gu hold stories. For Mugeo-dong, a story says that a boy monk who was guiding King Gyeongsun of Silla disappeared without a trace. Samsan-dong is said to be named for three mountain peaks. Yongyeon-dong is said to be named because a dragon lived in Garimot (Gari Pond). Jangsaengpo-dong is said to be named either because the port was narrow and long, or because it was a port with jangseung (wooden village guardian posts)."
+   "Nam-gu is bordered by the Taehwagang River in the north and Ulsan Bay in the east. Yeongchwisan Mountain in the west is on the border with Ulju-gun, and low hills continue from there toward the east. Samsan, by the Taehwagang River, is a wide plain made of soil left by the river. There used to be many rice paddies here, and now it is a downtown with department stores and a bus terminal. On the southeastern coast, where the sea reaches deep into the land, large ships can come in easily, so a port and oil plants were built there.",
+   "Jangsaengpo is said to have got its name because it was a long, thin port, or because a jangseung, a carved village guardian post, stood there. Samsan-dong was named for three hilltops. Ulsan became a city in 1962 and grew fast as factories were built, and the area became Nam-gu in 1985, when the district system began."
   ],
   "sources": [
    {
@@ -1783,6 +1859,10 @@
    {
     "t": "Ulsan Nam-gu District Office, Origin of Nam-gu (origin of neighborhood names)",
     "url": "https://www.ulsannamgu.go.kr/aboutNamgu/originHistory01.jsp"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Nam-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0066972"
    }
   ]
  },
@@ -1806,8 +1886,8 @@
  {
   "id": "kr:sgg:31200",
   "paras": [
-   "The land of Buk-gu was the area of Gurahwa-hyeon (Gurahwa County) and Yulpo-hyeon (Yulpo County) in Silla. In 757, under King Gyeongdeok, the names of these counties were changed to Hagok-hyeon and Dongjin-hyeon. In 1413, under King Taejong of Joseon, Ulju was renamed Ulsan, and this is when the name \"Ulsan\" first appeared. In 1914, when the local system was redone, Nongso-myeon, Gangdong-myeon, Hasang-myeon and Dong-myeon (townships) were created.",
-   "Ulsan Metropolitan City started in 1997. Buk-gu was formed by joining Jinjang-dong, Hyomun-dong, Songjeong-dong and Yangjeong-dong of Jung-gu with Nongso-eup (Nongso Town) and Gangdong-myeon (Gangdong Township) of Ulju-gu. The next year, Yeompo-dong of Dong-gu also joined Buk-gu. One of the 12 scenic sights of Buk-gu is the Cheonmasan Hinoki Cypress Forest Bathing Area. The symbolic flower of the district is the tiger lily, the tree is the zelkova, and the bird is the blue magpie."
+   "In Buk-gu, a single mountain ridge separates the plains from the sea. Dongdaesan and Muryongsan mountains run from north to south, a little east of the middle. West of the mountains is a long, flat plain made by Dongcheon Stream as it flows south, and homes, factories and Ulsan Airport gather there. East of the mountains is the East Sea, with fishing villages and a pebble beach. In the north, roads follow the plain to Gyeongju in Gyeongsangbuk-do.",
+   "In the Silla period, Buk-gu was Gurahwa-hyeon and Yulpo-hyeon. It was close to Gyeongju, the capital, so there were towns here early on. The name Buk-gu began in 1997, when Ulsan became a metropolitan city. The district was made by joining the northern neighborhoods of Jung-gu with Nongso-eup and Gangdong-myeon, and Yeompo-dong in Dong-gu was added the next year."
   ],
   "sources": [
    {
@@ -1817,6 +1897,10 @@
    {
     "t": "Ulsan Buk-gu District Office, Symbols",
     "url": "https://www.bukgu.ulsan.kr/lay1/S1T37C42/contents.do"
+   },
+   {
+    "t": "Encyclopedia of Korean Culture, Buk-gu (read December 26, 2026)",
+    "url": "https://encykorea.aks.ac.kr/Article/E0066994"
    }
   ]
  },
@@ -1848,8 +1932,8 @@
  {
   "id": "kr:sgg:36110",
   "paras": [
-   "Sejong-si is in the middle of the Chungcheong region. To the east is Cheongju-si in North Chungcheong Province. To the west is Gongju-si in South Chungcheong Province. To the south is Daejeon, and to the north is Cheonan-si in South Chungcheong Province. The area first appears in the Samguk Sagi (History of the Three Kingdoms) under the names Duingji-hyeon (Duingji County) and Guji-hyeon (Guji County) of Baekje. Paleolithic artifacts have also been found along the Geumgang River (Geum River), so people are thought to have lived here much earlier.",
-   "In 757, when place names across the country were changed to Chinese characters, Duingji-hyeon became Yeongi-hyeon (Yeongi County) and Guji-hyeon became Geumji-hyeon (Geumji County). In 940, Geumji-hyeon was renamed Jeonui-hyeon (Jeonui County). In 1914, Yeongi-gun (Yeongi County) and Jeonui-gun (Jeonui County) were joined with part of Gongju's land to become Yeongi-gun. On July 1, 2012, Sejong Special Self-Governing City officially opened."
+   "Sejong has mountains in the north and plains along the river in the south. Unjusan Mountain in the north is on the border with Cheonan, and Geumbyeongsan Mountain in the south is on the border with Yuseong-gu in Daejeon. The Geumgang River from the east and the Mihogang River from the northeast meet inside the city and flow west to Gongju. The new city was built on the wide, low land near the place where they meet. Jochiwon, the old town, is in the northeast, where the Gyeongbu Line railway passes.",
+   "The name Sejong comes from King Sejong the Great of Joseon. The city opened on July 1, 2012, by joining all of Yeongi-gun with parts of Gongju and Cheongwon-gun, and government ministries moved here from Seoul and Gwacheon. The old county name Yeongi began in 757, when Duingji-hyeon of the Baekje period was renamed."
   ],
   "sources": [
    {
