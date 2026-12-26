@@ -1,0 +1,47 @@
+---
+// 대전 백지도 쪽의 설명 글(2026-12-26). 해요체. 영어는 DaejeonEn.astro(같은 뜻)
+// 사실: 차례·이웃·넓이는 lib/map-facts.ts REGION_FACTS(시험이 경계 자료로 확인), 냇물·생긴 해·이름 뜻은 소개 글(data/intro-kr.json·region-hub-intro.json)과 같은 자료
+import { REGION_FACTS } from '../lib/map-facts';
+import { neighborsOf } from '../lib/geo';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.daejeon, { r, id, at } = noteKit('daejeon');
+const outside = F.groups.all.map((ko) => ({ ko, list: neighborsOf(r, id(ko)).filter((x) => !x.inRegion).map((x) => x.name.replace(/^세종 /, '')) }));
+---
+<section class="d-sec pextra">
+  <h2>고리처럼 이어지는 다섯 칸</h2>
+  <p>대전은 구 다섯 개가 고리 모양으로 이어져 있어요. 왼쪽 위의 유성구에서 아래로 내려가면서 {F.groups.all.join(' → ')} 차례로 돌면 다시 유성구를 만나요. 시계 반대 방향으로 한 바퀴예요.</p>
+  <p>가장 넓은 유성구가 대전 땅의 3분의 1쯤이고, 가장 작은 곳은 중구예요. 그래도 크기 차이가 세 배까지 나지 않아서 종이 한 장에 이름을 다 쓰기 좋아요. 구가 다섯 개인 지도라 백지도를 처음 해 보는 사람에게도 알맞아요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>냇물 두 줄로 외우는 중구</h2>
+  <ul>
+    <li><b>대전천</b>: 중구와 동구 사이를 흘러요. 1977년에 구를 처음 둘 때 대전천의 동쪽을 동구, 서쪽을 중구로 정했어요.</li>
+    <li><b>유등천</b>: 중구와 서구 사이를 흘러요. 그래서 중구는 두 냇물 사이에 끼어 있는 칸이에요.</li>
+    <li><b>대청호</b>: 냇물은 아니지만 동쪽 자리를 알려 줘요. 동구와 대덕구가 이 호수를 끼고 있어요.</li>
+  </ul>
+  <p>이름을 다 채웠다면 색연필로 중구의 양옆 경계를 파랗게 덧그려 보세요. 어느 쪽이 대전천이고 어느 쪽이 유등천인지까지 말할 수 있으면 중구·동구·서구의 자리는 잊지 않아요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>두 칸에서 다섯 칸이 되기까지</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">해</th><th scope="col">생긴 구</th><th scope="col">어떻게</th></tr></thead>
+    <tbody>
+      <tr><td>1977년</td><td>동구 · 중구</td><td>대전시를 대전천을 기준으로 둘로 나눔</td></tr>
+      <tr><td>1988년</td><td>서구</td><td>중구에서 나뉘어 나옴</td></tr>
+      <tr><td>1989년</td><td>유성구 · 대덕구</td><td>대덕군이 대전에 들어오고 대전이 직할시가 되면서 생김</td></tr>
+    </tbody>
+  </table></div>
+  <p>대전(大田)은 우리말 '한밭'을 한자로 옮긴 이름이에요. 한은 크다는 뜻이고 밭은 말 그대로 밭이라, 한밭은 넓은 들판이라는 뜻이에요. 1914년에 대전면이 자리 잡아 지금 대전시의 시작이 된 곳은 동구이고, <a href={at('대덕구')}>대덕구</a>는 옛 회덕 고을의 주요 부분이었어요.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>다섯 구가 모두 바깥과 닿아요</h2>
+  <p>대전에는 안쪽에만 있는 구가 없어요. 세종과 닿는 구는 유성구 하나이고, 충청남도와 닿지 않는 구는 대덕구 하나예요. 이 둘만 기억해도 유성구와 대덕구를 바꾸어 쓰는 실수를 막을 수 있어요.</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">구</th><th scope="col">맞닿은 대전 밖의 땅</th></tr></thead>
+    <tbody>{outside.map((x) => <tr><td>{x.ko}</td><td>{x.list.join(' · ')}</td></tr>)}</tbody>
+  </table></div>
+</section>

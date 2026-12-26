@@ -1,0 +1,46 @@
+---
+// Text for the English blank map of Ulsan (pair of Ulsan.astro, same meaning). Facts: lib/map-facts.ts REGION_FACTS (checked by a unit test); years and places are from the same sources as the place texts
+import { listEn } from '../lib/geo';
+import { REGION_FACTS } from '../lib/map-facts';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.ulsan, { en, at } = noteKit('ulsan', 'en');
+---
+<section class="d-sec pextra">
+  <h2>Write in {en('울주군')}, and four districts are left</h2>
+  <p>About seven tenths of Ulsan is {en('울주군')}. It takes up the whole west and south of the map, and the northern, southern and western ends of Ulsan are all in it. Name this big area first and only four remain in the east: {listEn(F.groups.gu.map(en))}.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>One step at a time from {en('중구')}</h2>
+  <ol>
+    <li><b>{en('중구')}</b>: Of the four districts, this is the only one that does not touch the sea. It is the smallest area in Ulsan, and Simnidaebat, the bamboo grove on the Taehwagang River, is here.</li>
+    <li><b>{en('남구')}</b>: Directly south, across the Taehwagang River from {en('중구')}. The old port of Jangsaengpo is in {en('남구')}.</li>
+    <li><b>{en('북구')}</b>: Northeast of {en('중구')}. It is the only area that touches all four of the others.</li>
+    <li><b>{en('동구')}</b>: Below {en('북구')}, sticking out toward the sea. {en('북구')} is the only part of Ulsan it is joined to by land. {en('남구')} looks close, but there is sea between them.</li>
+  </ol>
+  <p>Along the coast, the order from the top is {F.coast.map(en).join(', ')}. After you finish, trace this order with your finger to check that you have not switched {en('동구')} and {en('남구')}.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>The eastern end of Ulsan is not {en('동구')}</h2>
+  <p>{en('동구')} means "east district", so you might expect it at the far right. Measure the border, though, and the coast of {en(F.ends.e)} reaches slightly farther east. Seen from {en('중구')}, {en('동구')} is to the southeast and {en('북구')} is to the northeast, so the two sit one above the other. The name that fits its place best is {en('남구')}, "south district", directly south of {en('중구')}.</p>
+  <p>Ganjeolgot, known as the place where the sun rises first on the Korean Peninsula, is not in {en('동구')} either. It is on the coast of <a href={at('울주군')}>{en('울주군')}</a>.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>How the areas were added</h2>
+  <ul>
+    <li><b>1962</b>: Ulsan became a city, and the rest of the old Ulsan-gun was renamed {en('울주군')}.</li>
+    <li><b>1985</b>: The city set up its first districts, {en('중구')} and {en('남구')}.</li>
+    <li><b>1988</b>: The Bangeojin Branch Office became the office of {en('동구')}.</li>
+    <li><b>1995</b>: The city and the county merged, and the old county became Ulju-gu.</li>
+    <li><b>1997</b>: Ulsan became a metropolitan city. <a href={at('북구')}>{en('북구')}</a> was made from parts of {en('중구')} and Ulju-gu, and Ulju-gu became {en('울주군')}.</li>
+  </ul>
+  <p>So a map of Ulsan without {en('북구')} was made before 1997. The next year, Yeompo-dong moved from {en('동구')} to {en('북구')}, which changed the border between the two a little.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>The land around Ulsan</h2>
+  <p>Only two areas touch land outside Ulsan. {en('북구')} borders Gyeongju in Gyeongbuk. {en('울주군')} has five outside neighbors: Gyeongju and Cheongdo-gun in Gyeongbuk, Miryang and Yangsan in Gyeongnam, and Gijang-gun in Busan. If you go on to the blank maps of these regions, line up {en('울주군')} first.</p>
+</section>

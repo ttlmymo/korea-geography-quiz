@@ -1,0 +1,46 @@
+---
+// Text for the English blank map of Daejeon (pair of Daejeon.astro, same meaning). Facts: lib/map-facts.ts REGION_FACTS (checked by a unit test); streams, years and the name are from the same sources as the place texts
+import { neighborsEn } from '../lib/geo';
+import { REGION_FACTS } from '../lib/map-facts';
+import { noteKit } from './kit';
+
+const F = REGION_FACTS.daejeon, { r, id, en, at } = noteKit('daejeon', 'en');
+const outside = F.groups.all.map((ko) => ({ ko, list: neighborsEn(r, id(ko)).filter((x) => x.includes('(')).map((x) => x.replace(/^Sejong-si \(Sejong\)$/, 'Sejong')) }));
+---
+<section class="d-sec pextra">
+  <h2>Five areas joined in a ring</h2>
+  <p>The five districts of Daejeon form a ring. Start with {en('유성구')} at the upper left and go down: {F.groups.all.map(en).join(' → ')}. Then you are back at {en('유성구')}. That is one full turn, counterclockwise.</p>
+  <p>{en('유성구')} is the largest, with about a third of the city, and {en('중구')} is the smallest. Even so, the largest is less than three times the size of the smallest, so all the names fit comfortably on one sheet. With only five districts, this is a good first blank map.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Two streams that place {en('중구')}</h2>
+  <ul>
+    <li><b>Daejeoncheon Stream</b>: It runs between {en('중구')} and {en('동구')}. When the city first set up districts in 1977, the land east of the stream became {en('동구')} and the land west of it became {en('중구')}.</li>
+    <li><b>Yudeungcheon Stream</b>: It runs between {en('중구')} and {en('서구')}. So {en('중구')} is the area caught between two streams.</li>
+    <li><b>Daecheongho Lake</b>: Not a stream, but a good marker for the east side. {en('동구')} and {en('대덕구')} both lie along this lake.</li>
+  </ul>
+  <p>Once you have filled in the names, color the two side borders of {en('중구')} blue. If you can say which one is Daejeoncheon and which one is Yudeungcheon, you will not forget where these three districts go.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>From two districts to five</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">Year</th><th scope="col">New districts</th><th scope="col">How</th></tr></thead>
+    <tbody>
+      <tr><td>1977</td><td>{en('동구')}, {en('중구')}</td><td>The city was divided in two along Daejeoncheon Stream</td></tr>
+      <tr><td>1988</td><td>{en('서구')}</td><td>Split off from {en('중구')}</td></tr>
+      <tr><td>1989</td><td>{en('유성구')}, {en('대덕구')}</td><td>Daedeok-gun joined the city, and Daejeon became a directly governed city</td></tr>
+    </tbody>
+  </table></div>
+  <p>The name Daejeon is a Chinese-character version of the Korean word Hanbat. "Han" means big and "bat" means field, so Hanbat is a wide, open plain. Daejeon-myeon, the township that was set up in 1914 and grew into the city, was in what is now {en('동구')}. <a href={at('대덕구')}>{en('대덕구')}</a> was a main part of the old town of Hoedeok.</p>
+</section>
+
+<section class="d-sec pextra">
+  <h2>Every district touches the outside</h2>
+  <p>No district in Daejeon is completely surrounded by the others. Only {en('유성구')} borders Sejong, and only {en('대덕구')} does not border Chungnam. Remember just these two facts and you will not write {en('유성구')} and {en('대덕구')} in each other's place.</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">District</th><th scope="col">Neighbors outside Daejeon</th></tr></thead>
+    <tbody>{outside.map((x) => <tr><td>{en(x.ko)}</td><td>{x.list.join(', ')}</td></tr>)}</tbody>
+  </table></div>
+</section>
