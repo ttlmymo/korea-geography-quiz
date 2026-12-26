@@ -1,0 +1,91 @@
+---
+// G10 English pair of guides/IncheonIslands.astro (same meaning). Figures come from lib/incheon-isles.ts, which checks the district and township names
+// against the current boundary edition. No Korean text on English pages.
+import RegionMap from '../components/RegionMap.astro';
+import DongMap from '../components/DongMap.astro';
+import { href } from '../lib/paths';
+import { guideIfEn } from './registry';
+import { dongMapOf, emdSlugOf, emdNamesOf, enNameOf, TONE_FILL, type Tone } from '../lib/geo';
+import { ISLE_COUNT as C, ISLE_AREA, ISLE_KM2, INCHEON_KM2, ONGJIN, BRIDGES } from '../lib/incheon-isles';
+
+const OJ = 'kr:sgg:28720', near = ['덕적면', '자월면', '영흥면'];
+const tone: Record<string, Tone> = { 'kr:sgg:28710': 'a', 'kr:sgg:28720': 'c', 'kr:sgg:28155': 'd' };
+const order = ONGJIN.map((m) => m.ko);
+const main = dongMapOf(OJ, order, true, { zooms: [near] }), zoom = dongMapOf(OJ, order, true, { focus: near });
+const pct = Math.round((ISLE_KM2 / INCHEON_KM2) * 100);
+const named = ONGJIN.flatMap((m) => m.isles).length;
+const km = (v: number) => (v < 1 ? v.toFixed(2) : v.toFixed(1));
+const ISLE: Record<string, string> = {
+  강화도: 'Ganghwado', 교동도: 'Gyodongdo', 석모도: 'Seongmodo', 볼음도: 'Boreumdo', 주문도: 'Jumundo', 백령도: 'Baengnyeongdo', 대청도: 'Daecheongdo', 소청도: 'Socheongdo',
+  연평도: 'Yeonpyeongdo', 소연평도: 'Soyeonpyeongdo', 덕적도: 'Deokjeokdo', 소야도: 'Soyado', 문갑도: 'Mungapdo', 굴업도: 'Gureopdo', 백아도: 'Baegado', 울도: 'Uldo', 지도: 'Jido',
+  자월도: 'Jawoldo', 대이작도: 'Daeijakdo', 소이작도: 'Soijakdo', 승봉도: 'Seungbongdo', 영흥도: 'Yeongheungdo', 선재도: 'Seonjaedo', 측도: 'Cheukdo', 신도: 'Sindo', 시도: 'Sido', 모도: 'Modo', 장봉도: 'Jangbongdo',
+  영종도: 'Yeongjongdo', 용유도: 'Yongyudo', 무의도: 'Muuido', 실미도: 'Silmido', 세어도: 'Seeodo', 물치도: 'Mulchido', 서해구: 'Seohae-gu', '연수구 송도': 'Songdo, Yeonsu-gu',
+};
+const en = (ko: string) => { const v = ISLE[ko]; if (!v) throw new Error('G10 en: an island has no English name'); return v; };
+const myeon = new Map(emdNamesOf(OJ).map((x) => [x.ko, x.en]));
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const ic = guideIfEn('incheon-reform-2026');
+---
+<div class="summary">
+  <b>Key points</b>
+  <span>1. Incheon has {C.all} islands. People live on {C.lived} of them, and {C.empty} are uninhabited (announced by the city in September 2026).</span>
+  <span>2. The large islands are in three places: Ganghwa-gun, Ongjin-gun and Yeongjong-gu. Together, the islands make up {pct}% of Incheon's land.</span>
+  <span>3. All seven townships of Ongjin-gun are islands. Many islands do not share a name with their township, so it is best to learn them township by township.</span>
+</div>
+
+<h2>The count went from {C.before} to {C.all}</h2>
+<p>On September 1, 2026, the city announced that Incheon has {C.all} islands. Until then it had said {C.before}. No new islands rose out of the sea. The city found {C.added} small uninhabited islands that had been left out of the statistics and added them. Of these, {C.addedOngjin} are in Ongjin-gun. If a book and a website give different numbers, first check when the islands were counted.</p>
+
+<h2>Five counties and districts have islands</h2>
+<p>Of the eleven counties and districts of Incheon, five have islands. Ganghwa-gun, Ongjin-gun and Yeongjong-gu hold almost all of the island land. Seohae-gu and Jemulpo-gu have small islands.</p>
+<RegionMap en region="incheon" tone={tone} labels alwaysLabel={ISLE_AREA.map((a) => a.id)} label="Map of Incheon: Ganghwa-gun, Ongjin-gun and Yeongjong-gu, which are made up of islands, are colored" />
+<p class="d-key"><span><i class="sw" style={`background:${TONE_FILL.a}`} aria-hidden="true"></i>Ganghwa-gun</span> <span><i class="sw" style={`background:${TONE_FILL.c}`} aria-hidden="true"></i>Ongjin-gun</span> <span><i class="sw" style={`background:${TONE_FILL.d}`} aria-hidden="true"></i>Yeongjong-gu</span> <span>Baengnyeongdo, Daecheongdo and Yeonpyeongdo are too far away to fit on this map. They are on the map of Ongjin-gun below.</span></p>
+<div class="tbl"><table class="nums">
+  <thead><tr><th scope="col">County or district</th><th scope="col" class="num">Island land (km²)</th><th scope="col">Main islands</th></tr></thead>
+  <tbody>{ISLE_AREA.map((a) => <tr><td>{enNameOf(a.id)}</td><td class="num">{km(a.km2)}</td><td>{a.isles.map(en).join(' · ')}</td></tr>)}</tbody>
+</table></div>
+<p>Mulchido used to be called Jagyakdo. It got its old name back in 2020. Wolmido in Jemulpo-gu has the word for island in its name, but a stone embankment joined it to the mainland in the 1920s, so today you can walk there.</p>
+
+<h2>Ganghwa-gun: ten of its areas are on one big island</h2>
+<p>Ganghwa-gun has thirteen towns and townships. Ganghwa-eup and nine townships are on Ganghwado, the largest island. The other three are separate islands. Gyodongdo is Gyodong-myeon, Seongmodo is Samsan-myeon, and Boreumdo and Jumundo belong to Seodo-myeon. If you look for a "Seongmo-myeon" on Seongmodo, you will not find one. Learn these three names separately and Ganghwa-gun is quickly done.</p>
+
+<h2>Ongjin-gun: all seven townships are islands</h2>
+<p>Ongjin-gun has no land attached to the mainland. Baengnyeong-myeon and Daecheong-myeon at the upper left of the map, and Yeonpyeong-myeon to their right, are far out at sea, close to North Korea. According to the county, Yeonpyeongdo is 122 km from Incheon but only 3.4 km from North Korea. Bukdo-myeon, Deokjeok-myeon, Jawol-myeon and Yeongheung-myeon are gathered in the sea closer to Incheon.</p>
+<DongMap map={main} label="Map showing where the seven townships of Ongjin-gun are scattered in the sea" kmText=" km" />
+<DongMap map={zoom} label="Larger map of the islands of Deokjeok-myeon, Jawol-myeon and Yeongheung-myeon" kmText=" km" />
+<p class="d-key"><span>The lower map enlarges the area inside the dashed box: Deokjeok-myeon, Jawol-myeon and Yeongheung-myeon. Islands in the same color belong to the same township. Where only a number is shown, find it in the table.</span></p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col" class="num">No.</th><th scope="col">Township</th><th scope="col">Islands</th><th scope="col">From Incheon</th></tr></thead>
+  <tbody>{ONGJIN.map((m, i) => <tr><td class="num">{i + 1}</td><td>{myeon.get(m.ko)}</td><td>{m.isles.map(en).join(' · ')}</td><td>{m.far ? 'Far' : 'Near'}</td></tr>)}</tbody>
+</table></div>
+<p>The table lists {named} islands. Add Seongapdo in Jawol-myeon, which was confirmed as inhabited in 2026, and you get {named + 1}, the same as the number of inhabited islands given by Ongjin-gun. If you include the uninhabited ones, the county has more than a hundred islands.</p>
+<p>There is no island called Bukdo in Bukdo-myeon. The name covers four islands: Sindo, Sido, Modo and Jangbongdo. Write down only the islands whose name does not remind you of the township, and there is much less to memorize.</p>
+
+<h2>Yeongjong-gu: an airport between two islands</h2>
+<p>Yeongjongdo and Yongyudo used to be separate islands. The mudflats between them were filled in to build Incheon International Airport, which opened in March 2001. That is why they look like one island on today's map. Muuido and Silmido to the south also belong to Yeongjong-gu. The district was created on July 1, 2026, when it was separated from Jung-gu, so older maps show it as part of Jung-gu.{ic && <> See <a href={href(`/en/guide/${ic.slug}/`)}>the guide to the Incheon reorganization</a> for details.</>}</p>
+
+<h2>Islands with a bridge</h2>
+<p>You do not need a boat for every island. Ganghwado is joined to the mainland by Ganghwa Bridge and Choji Bridge. These bridges have opened since 2000.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">Bridge</th><th scope="col">Connects</th><th scope="col">Opened</th></tr></thead>
+  <tbody>{BRIDGES.map((b) => <tr><td>{b.en}</td><td>{en(b.from)} – {en(b.to)}</td><td>{MONTH[b.ym[1] - 1]} {b.ym[0]}</td></tr>)}</tbody>
+</table></div>
+<p>The newest is Sindo Peace Bridge. Thanks to it, people on Sindo, Sido and Modo can reach the mainland at any time without waiting for a boat. Yeongheungdo is a special case. Yeongheung Bridge joins it to Seonjaedo, which in turn is joined to the mainland side, but to drive there from the city of Incheon you have to pass through Siheung-si and Ansan-si in Gyeonggi-do. The island belongs to Incheon, yet the road to it runs through another province.</p>
+
+<h2>When you learn them on the map</h2>
+<ol>
+  <li><b>Split them into three groups</b>: Look at Ganghwa-gun in the north, then Yeongjong-gu in the middle, then Ongjin-gun scattered across the sea.</li>
+  <li><b>Divide Ongjin-gun into far and near</b>: Learn the three distant townships first, Baengnyeong, Daecheong and Yeonpyeong. Then work down through the four closer ones, starting with Bukdo-myeon in the north.</li>
+  <li><b>Pair up only the names that differ</b>: Remember pairs such as Seongmodo and Samsan-myeon, Jangbongdo and Bukdo-myeon, or Seonjaedo and Yeongheung-myeon.</li>
+</ol>
+<div class="cta"><b>Try it on the map</b><a class="btn" href={href(`/en/#/kr/incheon/emd/${emdSlugOf('incheon', OJ)}`)}>Learn the townships of Ongjin-gun</a></div>
+
+<h2>Sources</h2>
+<ul class="src">
+  <li>Number of islands: <a href="https://www.kyeongin.com/article/1770038">Kyeongin Ilbo, September 2026</a>, and <a href="https://m.go.seoul.co.kr/news/2026/09/02/20260902019002">Seoul Shinmun, September 2, 2026</a>, reporting the city's announcement (in Korean)</li>
+  <li>Area of the islands and of Incheon: <a href="https://www.iisland.or.kr/info/status">Incheon island development support center</a> (in Korean)</li>
+  <li>Islands of Ongjin-gun: Ongjin-gun, <a href="https://www.ongjin.go.kr/open_content/main/introduction/present/basic.jsp">basic facts</a> (as of June 30, 2026) and its pages on <a href="https://www.ongjin.go.kr/open_content/dong/sub/origin.jsp?dong=bukdo">Bukdo-myeon</a>, <a href="https://www.ongjin.go.kr/open_content/dong/sub/state.jsp?dong=yeonpyeong">Yeonpyeong-myeon</a>, <a href="https://www.ongjin.go.kr/open_content/dong/sub/state.jsp?dong=deokjeok">Deokjeok-myeon</a>, <a href="https://www.ongjin.go.kr/open_content/dong/sub/state.jsp?dong=jawol">Jawol-myeon</a> and <a href="https://www.ongjin.go.kr/open_content/dong/sub/origin.jsp?dong=yeongheung">Yeongheung-myeon</a> (in Korean)</li>
+  <li>Bridges and the airport: Incheon city, <a href="https://www.incheon.go.kr/goodmorning/GOOD010301/view?nttNo=2033586">Good Morning Incheon article on bridges</a> (2019) and <a href="https://www.incheon.go.kr/ml_kr/MLKR020401/3084872">press release on the Yeongjong–Sindo road</a> (2026) · The road to Yeongheungdo: <a href="https://news.tf.co.kr/read/ogmeta/2288150.htm">The Fact, series on the islands of Incheon</a> (in Korean)</li>
+  <li>Mulchido and Wolmido: Encyclopedia of Korean Culture, <a href="https://encykorea.aks.ac.kr/Article/E0048143">Mulchido</a> and <a href="https://encykorea.aks.ac.kr/Article/E0040981">Wolmido</a> (in Korean)</li>
+  <li>Counties, districts and townships: administrative boundaries as of October 1, 2026.</li>
+</ul>

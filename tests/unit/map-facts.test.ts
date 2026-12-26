@@ -176,3 +176,16 @@ for (const [key, F] of Object.entries(REGION_FACTS) as [string, RegionFacts][]) 
     assert.equal(['동', '북동', '북', '북서', '서', '남서', '남', '남동'][Math.round(((a + 360) % 360) / 45) % 8], want, `${from} 에서 본 ${k}`);
   }
 });
+
+test('가이드 G9: 옛 대명1동에서 나온 여섯 동은 서로 붙어 있고 남구의 서쪽 · G10: 옹진군의 면은 서로 맞닿지 않음', () => {
+  const f = J('emd/27200.json') as { items: { id: string; ko: string }[]; neighbors: Record<string, string[]>; labels: Record<string, number[]> };
+  const id = new Map(f.items.map((i) => [i.ko, i.id])), six = ['대명1동', '대명4동', '대명6동', '대명9동', '대명10동', '대명11동'].map((k) => id.get(k)!);
+  const seen = new Set([six[0]]), todo = [six[0]];
+  while (todo.length) for (const n of f.neighbors[todo.pop()!] ?? []) if (six.includes(n) && !seen.has(n)) { seen.add(n); todo.push(n); }
+  assert.equal(seen.size, 6, '여섯 동이 이어짐');
+  const lon = (i: string) => f.labels[i][0], rest = f.items.map((i) => i.id).filter((i) => !six.includes(i));
+  const mid = (l: string[]) => l.reduce((s, i) => s + lon(i), 0) / l.length;
+  assert.ok(mid(six) < mid(rest), '여섯 동이 서쪽');
+  const o = J('emd/28720.json') as { items: { id: string }[]; neighbors: Record<string, string[]> };
+  for (const it of o.items) assert.equal((o.neighbors[it.id] ?? []).length, 0);
+});

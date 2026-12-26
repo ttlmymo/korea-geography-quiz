@@ -1,0 +1,106 @@
+---
+// G9 English pair of guides/NumberedDong.astro (same meaning). All counts come from the current boundary edition (lib/numbered-dong.ts,
+// which stops the build if an example no longer matches). No Korean text on English pages.
+import DongMap from '../components/DongMap.astro';
+import { href } from '../lib/paths';
+import { guideIfEn } from './registry';
+import { dongMapOf, emdSlugOf, emdNamesOf, enNameOf } from '../lib/geo';
+import { sidoOf } from '../app/sidos';
+import { DONG_TOTAL, NO_TOTAL, BY_REGION, GROUPS, BIGGEST, WITH_GAPS, BON } from '../lib/numbered-dong';
+
+const num = (v: number) => v.toLocaleString('en-US');
+const pct = Math.round((NO_TOTAL / DONG_TOTAL) * 100);
+const top = BY_REGION[0];
+const both = BON.filter((b) => b.first).length;
+const BASE_EN: Record<string, [string, string]> = { 대명: ['Daemyeong', 'Nam-gu, Daegu'], 동탄: ['Dongtan', 'Hwaseong, Gyeonggi'], 연산: ['Yeonsan', 'Yeonje-gu, Busan'], 주안: ['Juan', 'Michuhol-gu, Incheon'], 상계: ['Sanggye', 'Nowon-gu, Seoul'] };
+for (const g of BIGGEST) if (!BASE_EN[g.base]) throw new Error('G9 en: a name in the top five has no English entry');
+// Map of Nam-gu, Daegu. Where a name does not fit, the cell shows the number in the neighborhood's own name
+const NAM = 'kr:sgg:27200';
+const from1 = ['대명1동', '대명4동', '대명6동', '대명9동', '대명10동', '대명11동'], merged = ['대명2동', '대명3동'];
+const order = ['대명1동', '대명2동', '대명3동', '대명4동', '대명5동', '대명6동', '대명9동', '대명10동', '대명11동', '봉덕1동', '봉덕2동', '봉덕3동', '이천동'];
+if (emdNamesOf(NAM).length !== order.length) throw new Error(`G9 en: ${enNameOf(NAM)} has a different number of neighborhoods`);
+const raw = dongMapOf(NAM, order, true);
+const map = { ...raw, cells: raw.cells.map((c, i) => ({ ...c, tone: from1.includes(order[i]) ? 1 : merged.includes(order[i]) ? 2 : undefined })), names: raw.names.map((n) => { const ko = order[raw.cells.findIndex((c) => c.id === n.id)]; return { ...n, no: ko.startsWith('대명') ? Number(ko.replace(/\D/g, '')) : null }; }) };
+const dong2 = guideIfEn('legal-vs-administrative-dong');
+---
+<div class="summary">
+  <b>Key points</b>
+  <span>1. Of Korea's {num(DONG_TOTAL)} neighborhoods called dong, {num(NO_TOTAL)}, or about {pct}%, have a number in their name (as of October 1, 2026).</span>
+  <span>2. The numbers were added when crowded neighborhoods were split up. They follow the order of the splits more than the position on the map.</span>
+  <span>3. A missing number usually means that the neighborhood was merged with another one. Names ending in bon-dong can also come from a merger or a change of name.</span>
+</div>
+
+<h2>Half of all dong have a number</h2>
+<p>Not counting towns (eup) and townships (myeon), Korea now has {num(DONG_TOTAL)} dong. We counted their names one by one and found a number in {num(NO_TOTAL)} of them. The share differs a lot from place to place. In {sidoOf(top.key)!.en} it is about eight out of ten, while Sejong has none at all.</p>
+<div class="tbl"><table class="nums">
+  <thead><tr><th scope="col">Province or city</th><th scope="col" class="num">Dong</th><th scope="col" class="num">With a number</th><th scope="col" class="num">Share</th></tr></thead>
+  <tbody>{BY_REGION.map((r) => <tr><td>{sidoOf(r.key)!.en}</td><td class="num">{num(r.all)}</td><td class="num">{num(r.no)}</td><td class="num">{r.pct}%</td></tr>)}</tbody>
+</table></div>
+<p class="meta">Listed from the highest share. Numbers that belong to a "ga", as in Jongno 5·6-ga-dong, are counted too.</p>
+<p>The dong counted here are administrative dong, the ones that have a community center. The legal dong used in lot-number addresses may be a single one, but when the city runs it as several administrative dong to share the work, a number is added to the name. The history of Jungnang-gu in Seoul, for example, records that Junghwa 1-dong had become too crowded and was split into Junghwa 1-dong and Junghwa 3-dong in 1989. Daemyeong-dong in Nam-gu, Daegu, is also one legal dong but nine administrative dong.{dong2 && <> See <a href={href(`/en/guide/${dong2.slug}/`)}>the guide to legal and administrative dong</a> for the difference.</>}</p>
+
+<h2>Why are there no Daemyeong 7-dong and 8-dong?</h2>
+<p>Daemyeong in Nam-gu, Daegu, has the highest number in the country. It goes up to Daemyeong 11-dong, yet Daemyeong 7-dong and Daemyeong 8-dong do not exist. The history published by Nam-gu shows why.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">Date</th><th scope="col">What changed</th></tr></thead>
+  <tbody>
+    <tr><td>July 1, 1970</td><td>Daemyeong 1- to 5-dong are divided again into Daemyeong 1- to 8-dong</td></tr>
+    <tr><td>October 1, 1975</td><td>Daemyeong 9-dong and 10-dong split off from Daemyeong 1-dong</td></tr>
+    <tr><td>January 1, 1979</td><td>Daemyeong 11-dong splits off from Daemyeong 1-dong</td></tr>
+    <tr><td>April 11, 1980</td><td>Daemyeong 4-dong and 6-dong move to Jung-gu. To fill the empty numbers, Daemyeong 11-dong becomes 4-dong and 10-dong becomes 6-dong</td></tr>
+    <tr><td>December 1, 1985</td><td>A new Daemyeong 10-dong splits off from 1-dong, and a new 11-dong from 6-dong</td></tr>
+    <tr><td>July 1, 1998</td><td>Daemyeong 2-dong and 8-dong merge into Daemyeong 2·8-dong, and 3-dong and 7-dong into Daemyeong 3·7-dong</td></tr>
+    <tr><td>January 1, 2002</td><td>Daemyeong 3·7-dong is renamed Daemyeong 3-dong</td></tr>
+    <tr><td>April 1, 2003</td><td>Daemyeong 2·8-dong is renamed Daemyeong 2-dong</td></tr>
+  </tbody>
+</table></div>
+<p>So 7-dong and 8-dong did not vanish. They are now inside 3-dong and 2-dong. There is one more surprise. If you follow the history, today's Daemyeong 1-, 4-, 6-, 9-, 10- and 11-dong all came out of the Daemyeong 1-dong of 1970. On the map, these six lie side by side in the west of the district.</p>
+<DongMap map={map} label="Map of Nam-gu, Daegu: the six neighborhoods that came from the old Daemyeong 1-dong, and the merged Daemyeong 2-dong and 3-dong, are colored" kmText=" km" />
+<p class="d-key"><span><i class="sw" style="background:var(--grp-1)" aria-hidden="true"></i>Came from the Daemyeong 1-dong of 1970</span> <span><i class="sw" style="background:var(--grp-2)" aria-hidden="true"></i>Two dong merged in 1998</span> <span>Where only a number is shown, it is the number of that Daemyeong dong. White areas without a name on small screens are Bongdeok 1-, 2- and 3-dong.</span></p>
+
+<h2>The five names split into the most dong</h2>
+<p>If you group the dong that share a name and differ only by number, you get {GROUPS.length} names across Korea. In {WITH_GAPS} of them, a number is missing in between. These are the five that are split into the most dong.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">Name</th><th scope="col">Where</th><th scope="col" class="num">Dong</th><th scope="col" class="num">Highest number</th><th scope="col">Missing</th></tr></thead>
+  <tbody>{BIGGEST.map((g) => <tr><td>{BASE_EN[g.base][0]}</td><td>{BASE_EN[g.base][1]}</td><td class="num">{g.dongs.length}</td><td class="num">{g.nums.at(-1)}</td><td>{g.missing.length ? g.missing.join(', ') : 'none'}</td></tr>)}</tbody>
+</table></div>
+<p>In Sanggye, Nowon-gu, the highest number is larger than the count of dong. This is because some dong use two numbers at once, such as Sanggye 3·4-dong and Sanggye 6·7-dong.</p>
+
+<h2>How merged dong get their names</h2>
+<p>Dong that were split into small pieces are sometimes merged again. Jungnang-gu in Seoul writes that it merged some of its dong in 2008 to run the district more efficiently and to give residents more space for culture and welfare. Each district had its own way of naming the merged dong.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">Method</th><th scope="col">Example</th></tr></thead>
+  <tbody>
+    <tr><td>Keep the first number</td><td>Gangdong-gu, Seoul: Cheonho 2-dong + Cheonho 4-dong → Cheonho 2-dong (2008)</td></tr>
+    <tr><td>Write both numbers</td><td>Jungnang-gu, Seoul: Myeonmok 3-dong + Myeonmok 8-dong → Myeonmok 3·8-dong (2008)</td></tr>
+    <tr><td>Use bon-dong</td><td>Jungnang-gu, Seoul: Myeonmok 1-dong + Myeonmok 6-dong → Myeonmokbon-dong (2008)</td></tr>
+    <tr><td>Number them again</td><td>Dongdaemun-gu, Seoul: Imun 1-dong + Imun 2-dong → Imun 1-dong, and Imun 3-dong → Imun 2-dong (2009)</td></tr>
+    <tr><td>Choose a new name</td><td>Gwanak-gu, Seoul: Bongcheon 1-dong → Boramae-dong, Sillim 4-dong → Sinsa-dong (2008)</td></tr>
+  </tbody>
+</table></div>
+<p>When Gwanak-gu reduced its dong to 21 in September 2008, it also gave them new names, so no dong in Gwanak-gu has a number today. Dongdaemun-gu numbered its dong again, so the old Imun 2-dong and today's Imun 2-dong are different places. Keep this in mind when you read an old map or book.</p>
+
+<h2>Is bon-dong the same as 1-dong?</h2>
+<p>"Bon" means "original" or "main". Across Korea, {BON.length} dong have names that end in bon-dong. In {both} of these cases there is a separate 1-dong as well, such as Hwagokbon-dong and Hwagok 1-dong. The others have no 1-dong or use a slightly different name. So if you simply learn that bon-dong is the same as 1-dong, you can be wrong.</p>
+<p>There is also more than one reason for the name. Myeonmokbon-dong and Mangubon-dong were named when two dong were merged. In Gimpo, Gyeonggi-do, Gimpo 1-dong and Gimpo 2-dong were renamed Gimpobon-dong and Janggibon-dong in April 2017. After several dong were split off, Gimpo 2-dong covered only the Janggi area but kept its old name, and residents found this confusing. Bon-dong in Dalseo-gu, Daegu, is not counted here, because Bon-dong is its whole name.</p>
+
+<h2>The same number does not mean the same neighborhood</h2>
+<p>Gaepo 3-dong in Gangnam-gu, Seoul, was called Irwon 2-dong until December 2022. About 66% of the homes there had a lot-number address in Gaepo-dong, so the district asked the residents and changed the name. The land stayed the same, but both the name and the number changed. A number is a label that can be set again whenever it is needed.</p>
+
+<h2>When you learn them on the map</h2>
+<ul>
+  <li><b>Group by the first part of the name</b>: Learn where Daemyeong, Bongdeok and Icheon are first, and add the numbers later. The thirteen dong of Nam-gu shrink to three groups.</li>
+  <li><b>Write down the missing numbers</b>: If you know that Daemyeong has no 7 or 8, you will not waste time in a test looking for a dong that does not exist.</li>
+  <li><b>Do not guess the position from the number</b>: Daemyeong 4-dong came from the old Daemyeong 1-dong, not from 3-dong or 5-dong. Numbers in a row do not have to be neighbors, so check the map.</li>
+</ul>
+<div class="cta"><b>Try it on the map</b><a class="btn" href={href(`/en/#/kr/daegu/emd/${emdSlugOf('daegu', NAM)}`)}>Learn the dong of Nam-gu, Daegu</a></div>
+
+<h2>Sources</h2>
+<ul class="src">
+  <li>Daemyeong: Nam-gu (Daegu), <a href="https://nam.daegu.kr/mobile/index.do?menu_id=00002618">history of its administrative areas</a>, and the Encyclopedia of Daegu History and Culture, <a href="https://www.grandculture.net/daegu/namgu/toc/GC40000420">Daemyeong-dong</a> (in Korean)</li>
+  <li>Junghwa, Myeonmok and Mangu: <a href="https://www.jungnang.go.kr/portal/main/contents.do?menuNo=200454">history of Jungnang-gu</a> (in Korean)</li>
+  <li>Cheonho: <a href="https://gangdong.go.kr/web/newportal/contents/gdp_004_001_004_001">history of Gangdong-gu</a> · Imun: <a href="https://www.ddm.go.kr/www/contents.do?key=259">history of Dongdaemun-gu</a> (in Korean)</li>
+  <li>Gwanak-gu: Encyclopedia of Korean Culture, <a href="https://encykorea.aks.ac.kr/Article/E0066963">Gwanak-gu</a>, and The Law Times, <a href="https://www.lawtimes.co.kr/news/50050">article on the dispute over the names</a> (in Korean)</li>
+  <li>Gimpo: Seoul Shinmun, <a href="https://m.go.seoul.co.kr/news/2017/04/18/20170418500096">article of April 18, 2017</a> · Gaepo 3-dong: Gangnam-gu, <a href="https://www.gangnam.go.kr/board/B_000031/1072853/view.do?mid=ID01">news of December 29, 2022</a> (in Korean)</li>
+  <li>Counts and numbers: counted from the names of the administrative dong as of October 1, 2026.</li>
+</ul>

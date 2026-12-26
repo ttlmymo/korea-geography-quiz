@@ -1,0 +1,81 @@
+---
+// G10 '인천의 섬은 어느 군·구에 있을까'. 섬 수는 인천시 2026-09-01 발표(보도), 넓이는 인천섬발전지원센터, 옹진군의 섬은 군청 면 소개 쪽(lib/incheon-isles.ts 가 판과 대조)
+import RegionMap from '../components/RegionMap.astro';
+import DongMap from '../components/DongMap.astro';
+import { href } from '../lib/paths';
+import { guideIf } from './registry';
+import { dongMapOf, emdSlugOf, TONE_FILL, type Tone } from '../lib/geo';
+import { ISLE_COUNT as C, ISLE_AREA, ISLE_KM2, INCHEON_KM2, ONGJIN, BRIDGES } from '../lib/incheon-isles';
+
+const OJ = 'kr:sgg:28720', near = ['덕적면', '자월면', '영흥면'];
+const tone: Record<string, Tone> = { 'kr:sgg:28710': 'a', 'kr:sgg:28720': 'c', 'kr:sgg:28155': 'd' };
+const order = ONGJIN.map((m) => m.ko);
+const main = dongMapOf(OJ, order, false, { zooms: [near] }), zoom = dongMapOf(OJ, order, false, { focus: near });
+const pct = Math.round((ISLE_KM2 / INCHEON_KM2) * 100);
+const named = ONGJIN.flatMap((m) => m.isles).length;
+const km = (v: number) => (v < 1 ? v.toFixed(2) : v.toFixed(1));
+const ic = guideIf('incheon-reform-2026');
+---
+<div class="summary">
+  <b>이 글의 핵심</b>
+  <span>1. 인천의 섬은 {C.all}개예요. 사람이 사는 섬이 {C.lived}개, 살지 않는 섬이 {C.empty}개예요(인천시 2026년 9월 발표).</span>
+  <span>2. 큰 섬은 강화군·옹진군·영종구 세 곳에 모여 있어요. 섬 넓이를 더하면 인천 땅의 {pct}%예요.</span>
+  <span>3. 옹진군은 일곱 면이 모두 섬이에요. 섬 이름과 면 이름이 다른 곳이 많아서 면마다 묶어 외우는 편이 좋아요.</span>
+</div>
+
+<h2>섬의 수가 {C.before}개에서 {C.all}개로 바뀌었어요</h2>
+<p>인천시는 2026년 9월 1일에 인천의 섬이 {C.all}개라고 발표했어요. 그전까지는 {C.before}개라고 했어요. 바다에 새 섬이 생긴 것은 아니에요. 사람이 살지 않는 작은 섬 가운데 통계에서 빠져 있던 {C.added}곳을 찾아 넣은 거예요. 그 가운데 {C.addedOngjin}곳이 옹진군에 있어요. 책이나 누리집마다 섬의 수가 다르다면, 언제 센 숫자인지부터 보세요.</p>
+
+<h2>섬이 있는 군과 구는 다섯 곳이에요</h2>
+<p>인천의 군·구 열한 곳 가운데 섬이 있는 곳은 다섯 곳이에요. 그중 강화군·옹진군·영종구가 섬 넓이의 거의 전부를 차지해요. 서해구와 제물포구에는 작은 섬이 있어요.</p>
+<RegionMap region="incheon" tone={tone} labels alwaysLabel={ISLE_AREA.map((a) => a.id)} label="인천 지도: 섬으로 이루어진 강화군·옹진군·영종구를 색으로 칠함" />
+<p class="d-key"><span><i class="sw" style={`background:${TONE_FILL.a}`} aria-hidden="true"></i>강화군</span> <span><i class="sw" style={`background:${TONE_FILL.c}`} aria-hidden="true"></i>옹진군</span> <span><i class="sw" style={`background:${TONE_FILL.d}`} aria-hidden="true"></i>영종구</span> <span>백령도·대청도·연평도는 멀어서 이 지도 밖이에요. 아래 옹진군 지도에 있어요.</span></p>
+<div class="tbl"><table class="nums">
+  <thead><tr><th scope="col">군·구</th><th scope="col" class="num">섬 넓이(㎢)</th><th scope="col">대표 섬</th></tr></thead>
+  <tbody>{ISLE_AREA.map((a) => <tr><td>{a.ko}</td><td class="num">{km(a.km2)}</td><td>{a.isles.join(' · ')}</td></tr>)}</tbody>
+</table></div>
+<p>물치도는 작약도라고 부르던 섬이에요. 2020년에 옛 이름인 물치도를 되찾았어요. 제물포구의 월미도는 이름은 섬이지만 1920년대에 돌로 쌓은 둑으로 육지와 이어져서, 지금은 걸어서 갈 수 있어요.</p>
+
+<h2>강화군: 큰 섬 하나에 열 곳이 모여 있어요</h2>
+<p>강화군의 읍·면은 열세 곳이에요. 이 가운데 강화읍과 아홉 면이 가장 큰 섬인 강화도에 있어요. 나머지 세 면은 따로 떨어진 섬이에요. 교동도는 교동면, 석모도는 삼산면이고, 볼음도와 주문도는 서도면이에요. 석모도에 가서 '석모면'을 찾으면 나오지 않아요. 세 면의 이름만 따로 외우면 강화군은 금방 끝나요.</p>
+
+<h2>옹진군: 일곱 면이 모두 섬이에요</h2>
+<p>옹진군은 육지에 붙은 땅이 없는 군이에요. 지도 왼쪽 위의 백령면·대청면과 그 오른쪽의 연평면은 북한 땅과 가까운 먼바다에 있어요. 옹진군청은 연평도가 인천에서 122㎞ 떨어져 있지만 북한과는 3.4㎞ 거리라고 소개해요. 북도면·덕적면·자월면·영흥면은 인천 앞바다 쪽에 모여 있어요.</p>
+<DongMap map={main} label="옹진군의 일곱 면이 바다에 흩어진 자리를 그린 지도" />
+<DongMap map={zoom} label="덕적면·자월면·영흥면의 섬 확대 지도" />
+<p class="d-key"><span>아래는 점선 네모 안의 덕적면·자월면·영흥면을 확대한 지도예요. 같은 색으로 칠한 섬은 같은 면이에요. 숫자만 보이면 표에서 같은 번호를 찾으세요.</span></p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col" class="num">번호</th><th scope="col">면</th><th scope="col">그 면에 있는 섬</th><th scope="col">자리</th></tr></thead>
+  <tbody>{ONGJIN.map((m, i) => <tr><td class="num">{i + 1}</td><td>{m.ko}</td><td>{m.isles.join(' · ')}</td><td>{m.far ? '먼바다' : '앞바다'}</td></tr>)}</tbody>
+</table></div>
+<p>표에 적은 섬은 {named}곳이에요. 여기에 2026년에 사람이 사는 것으로 확인된 자월면의 선갑도를 더하면, 옹진군청이 적은 사람 사는 섬 {named + 1}곳과 수가 같아요. 사람이 살지 않는 섬까지 더하면 옹진군의 섬은 백 곳이 넘어요.</p>
+<p>북도면에는 북도라는 섬이 없어요. 신도·시도·모도·장봉도 네 섬을 묶은 이름이에요. 이렇게 섬 이름에서 면 이름이 바로 떠오르지 않는 곳만 따로 적어 두면 외울 양이 확 줄어요.</p>
+
+<h2>영종구: 두 섬 사이를 메워 공항을 지었어요</h2>
+<p>영종도와 용유도는 원래 떨어져 있던 섬이에요. 그 사이의 갯벌을 메워 인천국제공항을 지었고, 공항은 2001년 3월에 문을 열었어요. 그래서 지금 지도에서는 두 섬이 하나로 보여요. 남쪽의 무의도와 실미도도 영종구예요. 영종구는 2026년 7월 1일에 중구에서 갈라져 새로 생긴 구라서, 오래된 지도에는 중구로 나와요.{ic && <> 자세한 내용은 <a href={href(`/guide/${ic.slug}/`)}>인천 개편 글</a>에 있어요.</>}</p>
+
+<h2>다리로 이어진 섬</h2>
+<p>섬이라고 모두 배를 타야 하는 것은 아니에요. 강화도는 강화대교와 초지대교로 육지와 이어져 있어요. 2000년부터 열린 다리는 이렇게 늘었어요.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">다리</th><th scope="col">잇는 곳</th><th scope="col">열린 때</th></tr></thead>
+  <tbody>{BRIDGES.map((b) => <tr><td>{b.ko}</td><td>{b.from} – {b.to}</td><td>{b.ym[0]}년 {b.ym[1]}월</td></tr>)}</tbody>
+</table></div>
+<p>가장 최근에 열린 다리는 신도평화대교예요. 이 다리 덕분에 신도·시도·모도에 사는 사람들은 배를 기다리지 않고 언제든 육지로 나올 수 있게 됐어요. 영흥도는 조금 특별해요. 영흥대교로 선재도와 이어지고 선재도에서 다시 육지 쪽으로 이어지지만, 인천 시내에서 차로 가려면 경기 시흥시와 안산시를 지나야 해요. 인천에 속한 섬인데 길은 경기도로 나 있는 거예요.</p>
+
+<h2>지도에서 외울 때는</h2>
+<ol>
+  <li><b>세 덩어리로 나누기</b>: 북쪽의 강화군, 가운데의 영종구, 바다에 흩어진 옹진군 순서로 보세요.</li>
+  <li><b>옹진군은 먼 곳과 가까운 곳으로 가르기</b>: 먼바다의 백령·대청·연평 세 면을 먼저 익히고, 가까운 네 면은 북쪽의 북도면부터 내려오세요.</li>
+  <li><b>이름이 다른 섬만 짝짓기</b>: '석모도 – 삼산면', '장봉도 – 북도면', '선재도 – 영흥면'처럼 짝을 지어 외우세요.</li>
+</ol>
+<div class="cta"><b>지도에서 바로 해 보기</b><a class="btn" href={href(`/#/kr/incheon/emd/${emdSlugOf('incheon', OJ)}`)}>옹진군 면 이름 공부하기</a></div>
+
+<h2>출처</h2>
+<ul class="src">
+  <li>섬의 수: 경인일보 <a href="https://www.kyeongin.com/article/1770038">2026년 9월 기사</a>, 서울신문 <a href="https://m.go.seoul.co.kr/news/2026/09/02/20260902019002">2026. 9. 2. 기사</a>(인천시 발표)</li>
+  <li>섬 넓이와 인천 넓이: <a href="https://www.iisland.or.kr/info/status">인천섬발전지원센터 섬 현황</a></li>
+  <li>옹진군의 섬: 옹진군청, <a href="https://www.ongjin.go.kr/open_content/main/introduction/present/basic.jsp">기본현황</a>(2026. 6. 30. 기준)과 <a href="https://www.ongjin.go.kr/open_content/dong/sub/origin.jsp?dong=bukdo">북도면</a>·<a href="https://www.ongjin.go.kr/open_content/dong/sub/state.jsp?dong=yeonpyeong">연평면</a>·<a href="https://www.ongjin.go.kr/open_content/dong/sub/state.jsp?dong=deokjeok">덕적면</a>·<a href="https://www.ongjin.go.kr/open_content/dong/sub/state.jsp?dong=jawol">자월면</a>·<a href="https://www.ongjin.go.kr/open_content/dong/sub/origin.jsp?dong=yeongheung">영흥면</a> 소개</li>
+  <li>다리와 공항: 인천광역시, <a href="https://www.incheon.go.kr/goodmorning/GOOD010301/view?nttNo=2033586">굿모닝인천 다리 이야기</a>(2019), <a href="https://www.incheon.go.kr/ml_kr/MLKR020401/3084872">영종~신도 평화도로 개통 보도자료</a>(2026) · 영흥도 가는 길: 더팩트, <a href="https://news.tf.co.kr/read/ogmeta/2288150.htm">인천의 섬 기획 기사</a></li>
+  <li>물치도·월미도: 한국민족문화대백과사전, <a href="https://encykorea.aks.ac.kr/Article/E0048143">물치도</a> · <a href="https://encykorea.aks.ac.kr/Article/E0040981">월미도</a></li>
+  <li>군·구와 읍·면: 2026년 10월 1일 기준 행정동 경계를 썼어요.</li>
+</ul>

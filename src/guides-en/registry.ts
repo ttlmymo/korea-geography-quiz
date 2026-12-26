@@ -37,6 +37,14 @@ const TEXT: Record<string, { title: string; description: string }> = {
     title: 'How Many Jung-gu Are There in Korea? Districts and Counties That Share a Name',
     description: 'Korea has five Jung-gu and five Dong-gu, and four each of Seo-gu, Nam-gu and Buk-gu. This guide explains why the names repeat and how to tell the places apart on the map.',
   },
+  'numbered-dong-names': {
+    title: 'Why Do Korean Neighborhoods Have Numbers? 1-dong, 2-dong and Bon-dong Explained',
+    description: 'Half of all dong in Korea have a number in their name. This guide explains where the numbers come from, why some are missing, such as Daemyeong 7-dong and 8-dong, and what bon-dong means, using district histories and a count of every dong.',
+  },
+  'incheon-islands': {
+    title: 'Which District Is It In? A Map Guide to the Islands of Incheon',
+    description: 'Incheon has 197 islands. This guide shows with maps and tables which town, township or district the islands of Ganghwa-gun, Ongjin-gun and Yeongjong-gu belong to, which ones have a bridge, and in what order to learn them.',
+  },
   'recall-practice': {
     title: 'Memorizing Administrative Areas with Map Quizzes: Recall Beats Rereading',
     description: 'Research suggests that trying to recall a hidden name sticks longer than reading it again. This guide covers that research, what is still unsettled about review spacing, and how Fill the Map uses it to order your study.',

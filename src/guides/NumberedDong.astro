@@ -1,0 +1,105 @@
+---
+// G9 '동 이름 뒤에 1동·2동·본동은 왜 붙을까'. 수는 모두 지금 판의 동 이름에서 센 값(lib/numbered-dong.ts — 보기가 자료와 달라지면 빌드가 멈춤),
+// 나누고 합친 날짜는 각 구청 연혁. 법정동·행정동의 뜻은 G2 가 맡으므로 여기서는 링크만
+import DongMap from '../components/DongMap.astro';
+import { href } from '../lib/paths';
+import { guideIf } from './registry';
+import { dongMapOf, emdSlugOf } from '../lib/geo';
+import { sidoOf } from '../app/sidos';
+import { DONG_TOTAL, NO_TOTAL, BY_REGION, GROUPS, BIGGEST, WITH_GAPS, BON } from '../lib/numbered-dong';
+
+const num = (v: number) => v.toLocaleString('ko-KR');
+const place = (region: string, city: string) => `${sidoOf(region)!.ko} ${city}`;
+const pct = Math.round((NO_TOTAL / DONG_TOTAL) * 100);
+const top = BY_REGION[0], zero = BY_REGION.filter((r) => !r.no);
+if (zero.length !== 1 || zero[0].key !== 'sejong') throw new Error('G9: 숫자가 든 동이 없는 곳이 세종만이 아님');
+const both = BON.filter((b) => b.first).length;
+// 대구 남구 지도: 1970년의 대명1동에서 갈라져 나온 동(노랑 계열)과 두 동을 합친 동을 칠한다. 번호는 표의 차례가 아니라 동 이름의 번호를 쓴다
+const NAM = 'kr:sgg:27200';
+const from1 = ['대명1동', '대명4동', '대명6동', '대명9동', '대명10동', '대명11동'], merged = ['대명2동', '대명3동'];
+const order = ['대명1동', '대명2동', '대명3동', '대명4동', '대명5동', '대명6동', '대명9동', '대명10동', '대명11동', '봉덕1동', '봉덕2동', '봉덕3동', '이천동'];
+const raw = dongMapOf(NAM, order);
+const map = { ...raw, cells: raw.cells.map((c, i) => ({ ...c, tone: from1.includes(order[i]) ? 1 : merged.includes(order[i]) ? 2 : undefined })), names: raw.names.map((n) => { const ko = order[raw.cells.findIndex((c) => c.id === n.id)]; return { ...n, no: ko.startsWith('대명') ? Number(ko.replace(/\D/g, '')) : null }; }) };
+const dong2 = guideIf('legal-vs-administrative-dong');
+---
+<div class="summary">
+  <b>이 글의 핵심</b>
+  <span>1. 전국의 동 {num(DONG_TOTAL)}곳 가운데 {num(NO_TOTAL)}곳, 약 {pct}%의 이름에 숫자가 들어 있어요(2026년 10월 1일 기준).</span>
+  <span>2. 번호는 사람이 늘어난 동을 여럿으로 나누면서 붙었어요. 그래서 번호는 자리의 차례가 아니라 나뉜 차례에 가까워요.</span>
+  <span>3. 중간에 빠진 번호는 대개 옆 동과 합쳐져 없어진 동이에요. 본동은 합치거나 이름을 바꿀 때도 붙어요.</span>
+</div>
+
+<h2>동의 절반에 숫자가 있어요</h2>
+<p>지금 전국에는 읍과 면을 빼고 동이 {num(DONG_TOTAL)}곳 있어요. 그 이름을 하나씩 세어 보니 숫자가 든 동이 {num(NO_TOTAL)}곳이에요. 시·도마다 차이도 커요. {sidoOf(top.key)!.ko}은 열 곳 가운데 여덟 곳꼴이고, 세종은 한 곳도 없어요.</p>
+<div class="tbl"><table class="nums">
+  <thead><tr><th scope="col">시·도</th><th scope="col" class="num">동</th><th scope="col" class="num">숫자가 든 동</th><th scope="col" class="num">비율</th></tr></thead>
+  <tbody>{BY_REGION.map((r) => <tr><td>{sidoOf(r.key)!.ko}</td><td class="num">{num(r.all)}</td><td class="num">{num(r.no)}</td><td class="num">{r.pct}%</td></tr>)}</tbody>
+</table></div>
+<p class="meta">비율이 높은 곳부터 놓았어요. '종로5·6가동'의 5와 6처럼 '가' 앞에 붙은 숫자도 함께 셌어요.</p>
+<p>여기서 말하는 동은 주민센터를 두는 행정동이에요. 지번 주소에 나오는 법정동은 하나인데, 일을 나눠 맡으려고 행정동을 여럿 두면 이름 뒤에 번호가 붙어요. 예를 들어 서울 중랑구청 연혁에는 1989년에 사람이 너무 많아진 중화1동을 중화1동과 중화3동으로 나눴다는 기록이 있어요. 대구 남구의 대명동도 법정동은 하나이고, 행정동은 아홉 곳이에요.{dong2 && <> 두 동의 차이는 <a href={href(`/guide/${dong2.slug}/`)}>법정동과 행정동 글</a>에 있어요.</>}</p>
+
+<h2>대명동에는 왜 7동과 8동이 없을까요</h2>
+<p>대구 남구의 대명동은 전국에서 번호가 가장 큰 동네예요. 대명11동까지 있는데, 가운데의 대명7동과 대명8동은 없어요. 남구청 연혁을 차례로 읽으면 까닭이 보여요.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">날짜</th><th scope="col">바뀐 일</th></tr></thead>
+  <tbody>
+    <tr><td>1970. 7. 1.</td><td>대명1~5동을 대명1~8동으로 다시 나눔</td></tr>
+    <tr><td>1975. 10. 1.</td><td>대명1동에서 대명9동과 대명10동이 갈라짐</td></tr>
+    <tr><td>1979. 1. 1.</td><td>대명1동에서 대명11동이 갈라짐</td></tr>
+    <tr><td>1980. 4. 11.</td><td>대명4동과 대명6동이 중구로 넘어감. 빈 번호를 채워 대명11동은 대명4동, 대명10동은 대명6동이 됨</td></tr>
+    <tr><td>1985. 12. 1.</td><td>대명1동에서 대명10동, 대명6동에서 대명11동이 새로 갈라짐</td></tr>
+    <tr><td>1998. 7. 1.</td><td>대명2동과 대명8동을 대명2·8동으로, 대명3동과 대명7동을 대명3·7동으로 합침</td></tr>
+    <tr><td>2002. 1. 1.</td><td>대명3·7동의 이름을 대명3동으로 바꿈</td></tr>
+    <tr><td>2003. 4. 1.</td><td>대명2·8동의 이름을 대명2동으로 바꿈</td></tr>
+  </tbody>
+</table></div>
+<p>7동과 8동은 사라진 것이 아니라 3동과 2동 안에 들어 있는 셈이에요. 재미있는 점이 하나 더 있어요. 연혁을 따라가면 지금의 대명1·4·6·9·10·11동은 모두 1970년의 대명1동에서 갈라져 나왔어요. 지도에서 보면 이 여섯 동이 남구의 서쪽에 서로 붙어 있어요.</p>
+<DongMap map={map} label="대구 남구 지도: 옛 대명1동에서 갈라진 여섯 동과, 두 동을 합친 대명2동·대명3동을 색으로 나눔" />
+<p class="d-key"><span><i class="sw" style="background:var(--grp-1)" aria-hidden="true"></i>1970년의 대명1동에서 갈라진 동</span> <span><i class="sw" style="background:var(--grp-2)" aria-hidden="true"></i>1998년에 두 동을 합친 동</span> <span>칸에 숫자만 보이면 대명동의 번호예요. 작은 화면에서 이름이 안 보이는 흰 칸은 봉덕1·2·3동이에요.</span></p>
+
+<h2>많이 나뉜 이름 다섯 가지</h2>
+<p>같은 이름에 번호가 붙은 동을 묶으면 전국에 {GROUPS.length}가지가 나와요. 그 가운데 중간 번호가 빠진 이름이 {WITH_GAPS}가지예요. 아래는 가장 많이 나뉜 다섯 가지예요.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">이름</th><th scope="col">있는 곳</th><th scope="col" class="num">동 수</th><th scope="col" class="num">가장 큰 번호</th><th scope="col">없는 번호</th></tr></thead>
+  <tbody>{BIGGEST.map((g) => <tr><td>{g.base}</td><td>{place(g.region, g.city)}</td><td class="num">{g.dongs.length}</td><td class="num">{g.nums.at(-1)}</td><td>{g.missing.length ? g.missing.join(', ') : '없음'}</td></tr>)}</tbody>
+</table></div>
+<p>서울 노원구의 상계동은 동 수보다 번호가 커요. 상계3·4동과 상계6·7동처럼 한 동이 번호 두 개를 함께 쓰기 때문이에요.</p>
+
+<h2>동을 합치면 이름은 이렇게 지어요</h2>
+<p>잘게 나눈 동은 다시 합치기도 해요. 서울 중랑구청은 2008년에 동을 합친 까닭을 행정을 효율 있게 하고 주민이 쓸 문화·복지 공간을 늘리려는 것이라고 적었어요. 합친 동의 이름을 짓는 방법은 구마다 달랐어요.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">방법</th><th scope="col">보기</th></tr></thead>
+  <tbody>
+    <tr><td>앞 번호를 그대로 쓰기</td><td>서울 강동구: 천호2동 + 천호4동 → 천호2동(2008)</td></tr>
+    <tr><td>번호를 나란히 적기</td><td>서울 중랑구: 면목3동 + 면목8동 → 면목3·8동(2008)</td></tr>
+    <tr><td>본동으로 바꾸기</td><td>서울 중랑구: 면목1동 + 면목6동 → 면목본동(2008)</td></tr>
+    <tr><td>번호를 다시 매기기</td><td>서울 동대문구: 이문1동 + 이문2동 → 이문1동, 이문3동 → 이문2동(2009)</td></tr>
+    <tr><td>새 이름을 짓기</td><td>서울 관악구: 봉천1동 → 보라매동, 신림4동 → 신사동(2008)</td></tr>
+  </tbody>
+</table></div>
+<p>관악구는 2008년 9월에 동을 21곳으로 합치면서 이름도 새로 지었어요. 그래서 지금 관악구에는 숫자가 든 동이 하나도 없어요. 동대문구에서는 번호를 다시 매겨서, 옛날의 이문2동과 지금의 이문2동이 서로 다른 곳이에요. 오래된 지도나 책을 볼 때는 이 점을 조심하세요.</p>
+
+<h2>본동은 1동과 다를까요</h2>
+<p>본동의 '본'은 바탕이나 중심이라는 뜻의 한자예요. 이름이 본동으로 끝나는 동은 전국에 {BON.length}곳이에요. 그 가운데 {both}곳은 화곡본동과 화곡1동처럼 1동이 따로 있어요. 나머지는 1동이 없거나 이름이 조금 달라요. 그러니 '본동은 곧 1동'이라고 외우면 틀릴 수 있어요.</p>
+<p>본동이 된 까닭도 한 가지가 아니에요. 면목본동과 망우본동은 두 동을 합치면서 붙인 이름이에요. 경기 김포시의 김포본동과 장기본동은 2017년 4월에 김포1동과 김포2동의 이름을 바꾼 것이에요. 김포2동은 동을 나눈 뒤 장기동만 맡게 됐는데도 이름이 그대로여서 헷갈린다는 의견이 많았다고 해요. 대구 달서구의 본동은 앞에 붙은 이름이 없이 본동이 통째로 이름이라 여기서 세지 않았어요.</p>
+
+<h2>번호가 같아도 같은 동네가 아닐 수 있어요</h2>
+<p>서울 강남구의 개포3동은 2022년 12월까지 일원2동이었어요. 이 동에 사는 집의 66%가 지번 주소로는 개포동이어서, 주민 의견을 물어 이름을 바꿨어요. 땅은 그대로인데 앞 이름과 번호가 함께 바뀐 거예요. 번호는 이렇게 필요할 때 다시 정하는 이름표예요.</p>
+
+<h2>지도에서 외울 때는</h2>
+<ul>
+  <li><b>앞 이름으로 먼저 묶기</b>: 대명, 봉덕, 이천처럼 앞 이름의 자리를 익힌 다음에 번호를 나누세요. 대구 남구는 열세 곳이 세 묶음으로 줄어요.</li>
+  <li><b>없는 번호를 적어 두기</b>: '대명은 7과 8이 없다'처럼 빈 번호를 알면, 시험에서 없는 동을 찾느라 헤매지 않아요.</li>
+  <li><b>번호로 자리를 짐작하지 않기</b>: 대명4동은 대명3동이나 대명5동이 아니라 옛 대명1동 쪽에서 나온 동이에요. 번호가 이어진다고 이웃이라 여기지 말고 지도에서 확인하세요.</li>
+</ul>
+<div class="cta"><b>지도에서 바로 해 보기</b><a class="btn" href={href(`/#/kr/daegu/emd/${emdSlugOf('daegu', NAM)}`)}>대구 남구 동 이름 공부하기</a></div>
+
+<h2>출처</h2>
+<ul class="src">
+  <li>대명동: 대구 남구청, <a href="https://nam.daegu.kr/mobile/index.do?menu_id=00002618">행정구역 변천</a> · 대구역사문화대전, <a href="https://www.grandculture.net/daegu/namgu/toc/GC40000420">대명동</a></li>
+  <li>중화1동·면목본동·면목3·8동·망우본동: 서울 중랑구청, <a href="https://www.jungnang.go.kr/portal/main/contents.do?menuNo=200454">연혁</a></li>
+  <li>천호2동: 서울 강동구청, <a href="https://gangdong.go.kr/web/newportal/contents/gdp_004_001_004_001">연혁</a> · 이문1·2동: 서울 동대문구청, <a href="https://www.ddm.go.kr/www/contents.do?key=259">연혁</a></li>
+  <li>관악구: 한국민족문화대백과사전, <a href="https://encykorea.aks.ac.kr/Article/E0066963">관악구</a> · 법률신문, <a href="https://www.lawtimes.co.kr/news/50050">동 이름 권한쟁의 기사</a></li>
+  <li>김포본동·장기본동: 서울신문, <a href="https://m.go.seoul.co.kr/news/2017/04/18/20170418500096">2017. 4. 18. 기사</a> · 개포3동: 서울 강남구청, <a href="https://www.gangnam.go.kr/board/B_000031/1072853/view.do?mid=ID01">2022. 12. 29. 소식</a></li>
+  <li>동 수와 번호: 2026년 10월 1일 기준 행정동 이름으로 셌어요.</li>
+</ul>
