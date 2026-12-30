@@ -206,6 +206,8 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
   const whereOf = (where: string, id: string) =>
     curIsles.length && (curIsles.includes(id) || (!!picked && curIsles.includes(picked))) ? L.isleWhere(ctx.reg, id, curIsles.includes(id)) : where;
 
+  /** 맞힌 뒤 [다음]을 눌러야 넘어가는가. 쓰기 연습은 이름을 익히는 판이고 판이 매번 새로라(모든 곳이 '처음 맞힘') 멈추지 않는다 */
+  const holdNext = (d: Deck, id: string) => d.kind !== 'type' && manualNext(d, id);
   const nextBtn = () => `<button class="btn pl-next" type="button" data-pact="next">${esc(L.next)}</button>`;
   const title = (t: string) => `<p class="fb-title">${t}</p>`;
   const hintP = (t: string) => `<p class="fb-hint">${esc(t)}</p>`;
@@ -268,7 +270,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
       return `${clue}<div class="pl-btns"><button class="btn2 pl-hint" type="button" data-pact="hint" ${hintLevel >= 2 ? 'disabled' : ''}>${esc(label)}</button><button class="btn-text pl-dk" type="button" data-pact="dk">${esc(L.dontKnowBtn)}</button></div>`;
     }
     if (phase === 'ok') {
-      if (manualNext(d, id)) return `${title(`○ ${esc(L.right(ctx.reg, id, true))}`)}${line}${story}${nextBtn()}`;
+      if (holdNext(d, id)) return `${title(`○ ${esc(L.right(ctx.reg, id, true))}`)}${line}${story}${nextBtn()}`;
       return `${title(`○ ${name}`)}${ctx.settings.autoNext ? `<p class="fb-note">${esc(L.autoNote)}</p>` : nextBtn()}`;
     }
     if (phase === 'wrong') {
@@ -324,7 +326,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     ui.act.innerHTML = html;
     // 판정 글이 머무는 상태(.judged): 좁은 화면은 고르기 보기를 접고 낮은 폰은 범례 줄을 접는다.
     // 저절로 곧 넘어가는 상태 — 만나기 직후(0.7초)·시험 판정(0.6초)·자동 넘김을 켠 찾기 정답(0.9초) — 는 빼서 그 사이 배치가 출렁이지 않게
-    const autoOk = phase === 'ok' && !!q && ctx.settings.autoNext && !manualNext(deckOf()!, q.id);
+    const autoOk = phase === 'ok' && !!q && ctx.settings.autoNext && !holdNext(deckOf()!, q.id);
     ui.play.classList.toggle('judged', !['ask', 'met', 'tok', 'tno'].includes(phase) && !autoOk);
     paintSide();
     // 단추로 답했으면(키보드 Enter·마우스) 초점을 [다음]으로 — 눌렀던 단추가 지워지거나 막혀 초점이 몸통으로 사라지지 않게.
@@ -658,7 +660,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
       map.setLabels([{ id: q.id, text: nm(q.id) }]);
       setAct(actHtml());
       reveal([q.id]);
-      if (!manualNext(deckOf()!, q.id) && ctx.settings.autoNext) after(AUTO_MS);
+      if (!holdNext(deckOf()!, q.id) && ctx.settings.autoNext) after(AUTO_MS);
       return;
     }
     picked = r.id;
