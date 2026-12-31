@@ -3,8 +3,8 @@ import type { Mode, Question } from './questions.ts';
 import { learnQuestions } from './questions.ts';
 import { rngFrom } from './rng.ts';
 
-/** type = 쓰기 연습(시험처럼 저장하지 않는다 — ctx.typeDeck) */
-export type Kind = 'lesson' | 'quick' | 'mix' | 'check' | 'review' | 'type';
+/** type = 쓰기 연습, old = 옛 이름 찾기(둘 다 시험처럼 저장하지 않는다 — ctx.typeDeck · ctx.oldDeck) */
+export type Kind = 'lesson' | 'quick' | 'mix' | 'check' | 'review' | 'type' | 'old';
 export type Result = 'correct' | 'wrong' | 'dontknow';
 
 export interface Answer {
@@ -85,7 +85,7 @@ export function answer(d: Deck, a: Answer): Deck {
     if (n < MAX_RETRY) {
       next.retries = { ...d.retries, [q.id]: n + 1 };
       // 쓰기 연습은 다시 낼 때도 쓰기로(그 밖은 찾기)
-      next.queue = reinsert(d.queue, d.pos, { mode: q.mode === 'type' ? 'type' : 'find', id: q.id, retry: n + 1, ...(q.scope ? { scope: q.scope } : {}) });
+      next.queue = reinsert(d.queue, d.pos, { mode: q.mode === 'type' ? 'type' : 'find', id: q.id, retry: n + 1, ...(q.scope ? { scope: q.scope } : {}), ...(q.old ? { old: q.old } : {}) });
     } else if (!d.missed.includes(q.id)) {
       next.missed = [...d.missed, q.id];
     }

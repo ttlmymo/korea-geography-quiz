@@ -26,7 +26,7 @@ import { ICON, esc } from './dom.ts';
 import { STAGE_SCALE_MIN, insetPad, shapesOf, wholeView } from './maps.ts';
 import { gaArgs } from '../core/units.ts';
 
-export type Slot = 'lesson' | 'other' | 'check' | 'type';
+export type Slot = 'lesson' | 'other' | 'check' | 'type' | 'old';
 export interface PlayEnd { deck: Deck; finished: Summary; newly: string[] }
 type Phase = 'ask' | 'met' | 'ok' | 'wrong' | 'dk' | 'fixed' | 'cok' | 'cno' | 'tok' | 'tno';
 
@@ -92,16 +92,17 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
   const typeIn = typeForm.querySelector('input') as HTMLInputElement;
   /** 판정한 때 — 조합 끝 Enter 와 이어진 Enter 가 겹쳐 들어와 판정 글을 보기도 전에 넘어가지 않게 */
   let judgedAt = 0;
-  const deckOf = (): Deck | null => (slot === 'lesson' ? ctx.lessonDeck : slot === 'other' ? ctx.otherDeck : slot === 'type' ? ctx.typeDeck : ctx.checkDeck);
+  const deckOf = (): Deck | null => (slot === 'lesson' ? ctx.lessonDeck : slot === 'other' ? ctx.otherDeck : slot === 'type' ? ctx.typeDeck : slot === 'old' ? ctx.oldDeck : ctx.checkDeck);
   const setDeck = (d: Deck | null) => {
     if (slot === 'lesson') ctx.lessonDeck = d;
     else if (slot === 'other') ctx.otherDeck = d;
     else if (slot === 'type') ctx.typeDeck = d;
+    else if (slot === 'old') ctx.oldDeck = d;
     else ctx.checkDeck = d;
   };
   const nm = (id: string) => placeName(ctx.reg, id);
   /** 단원이 섞이는 판(오늘 복습)의 곳 이름: 동은 '종로구 청운효자동'(계획서 N12). 과·단원 판은 동 이름만 */
-  const listName = (id: string) => (deckOf()?.kind === 'review' ? L.fullName(ctx.reg, id) : nm(id));
+  const listName = (id: string) => (['review', 'old'].includes(deckOf()?.kind ?? '') ? L.fullName(ctx.reg, id) : nm(id));
 
   let map: SvgMap | null = null;
   let shapes: Shapes | null = null;      // 지금 지도의 칸 모양(섬 상자 자리 고르기에 쓴다)
@@ -179,6 +180,9 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     const l = r && d.lesson !== null ? ctx.reg.lesson(r.key, d.lesson) : null;
     // 전국 시·군·구 쓰기 연습(지역 없는 쓰기 판, 2026-12-26): '전국 시·군·구 쓰기 연습'
     if (d.kind === 'type' && !r) return `${L.typeNatName} ${L.kind.type}`;
+    // 옛 이름 찾기: '옛 이름 찾기 · 강원'(지금 문제의 지역 — 어느 지도인지 알려 준다)
+    const at = d.kind === 'old' && q ? ctx.reg.place(q.id)?.region : null;
+    if (at) return `${L.kind.old} · ${L.region(at)}`;
     return l ? `${L.region(r!)} ${L.lessonNo(l.no)} · ${L.lesson(l)}` : `${r ? `${L.region(r)} ` : ''}${L.kind[d.kind] ?? ''}`;
   }
 
@@ -188,7 +192,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
    */
   function band(): string {
     if (!q) return '';
-    const p = L.promptParts(ctx.reg, q.mode, q.id);
+    const p = q.old ? { pre: '', big: q.old.name, post: L.oldAsk } : L.promptParts(ctx.reg, q.mode, q.id);
     // 오늘 복습(단원이 섞임)의 동 문제는 단원 이름을 앞에 한 번(N12: '종로구 · 청운효자동을 찾아 누르세요'), 일반구 문제는 시 이름('수원시 · 장안구를'),
     // 여러 지역에 같은 이름이 있는 시·군·구는 지역 이름('부산 · 중구를' — E11, 영어 'Busan ·'). 동 단원 이름은 L.unitName(영어 'Jongno-gu ·' — EN_EMD 7.1)
     // 앞 이름 셈은 text/ui.ts mixPre(시험이 두 말 출력을 견준다)
@@ -221,7 +225,8 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     const lineText = L.line(ctx.reg, id);
     // 이름 이야기 한 줄(app/story.ts — 원문 확인한 소개 글의 한 문장): 만나기·고르기 맞음·모르겠어요·고침·손으로 넘기는 맞음 카드에만.
     // 틀린 뒤·자동으로 넘어가는 맞음·시험에는 싣지 않는다(판정 글에 눈이 가게)
-    const storyText = storyOf(id, L.lang);
+    // 옛 이름 찾기는 그 옛 이름이 나오는 문장을 싣는다
+    const storyText = q.old?.story ?? storyOf(id, L.lang);
     const story = storyText ? `<p class="fb-story"><span class="st-tag">${esc(L.storyTag)}</span>${esc(storyText)}</p>` : '';
     const line = lineText ? `<p class="fb-line">${esc(lineText)}</p>` : '';
     if (q.mode === 'meet') {
@@ -254,7 +259,8 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     }
     if (phase === 'wrong') {
       const t = L.wrong(ctx.reg, wrongInfo(ctx.reg, id, picked!), false);
-      return `${title(`✕ ${esc(t.title)}`)}<p class="fb-line">${esc(whereOf(t.where, id))}</p>${hintP(`○ ${t.act}`)}`;
+      const tell = q.old ? `<p class="fb-line">${esc(L.oldTell(q.old.name, nm(id)))}</p>` : '';
+      return `${title(`✕ ${esc(t.title)}`)}${tell}<p class="fb-line">${esc(whereOf(t.where, id))}</p>${hintP(`○ ${t.act}`)}`;
     }
     if (phase === 'dk') { const t = L.dontKnow(ctx.reg, id); return `${title(esc(t.title))}${line}${story}${hintP(t.act)}`; }
     if (phase === 'fixed') return `${title(`○ ${esc(L.fixed(ctx.reg, id))}`)}${line}${story}${nextBtn()}`;
@@ -380,8 +386,8 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     };
     const pairs: string[] = [];
     for (const x of d.log) if (x.result === 'wrong' && x.tapped) { const k = `${nm(x.id)} ↔ ${nm(x.tapped)}`; if (!pairs.includes(k)) pairs.push(k); }
-    // 쓰기 연습은 이름이 곧 답이라, 아직 쓰지 않은 곳과 지금 풀고 있는 곳(다시 낸 문제 포함)의 이름을 가린다
-    const hide = (id: string) => d.kind === 'type' && (!d.log.some((x) => x.id === id) || (q?.id === id && phase === 'ask'));
+    // 쓰기 연습·옛 이름 찾기는 이름이 곧 답이라, 아직 답하지 않은 곳과 지금 풀고 있는 곳(다시 낸 문제 포함)의 이름을 가린다
+    const hide = (id: string) => (d.kind === 'type' || d.kind === 'old') && (!d.log.some((x) => x.id === id) || (q?.id === id && phase === 'ask'));
     ui.list.innerHTML = ids.map((id) => {
       const [c, t] = st(id);
       const now = q?.id === id;
@@ -475,7 +481,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     const f = fillsOf(ctx.mastery, place.region);
     const guide = L.lang === 'en' ? L.short : L.name;
     map.setDimLabels(wide ? [] : place.region.items.filter((it) => !scope.includes(it.id) && f[it.id] > 0).map((it) => ({ id: it.id, text: guide(it) })));
-    paintKey(wide, split, d.kind === 'review');
+    paintKey(wide, split, d.kind === 'review' || d.kind === 'old');
     fitBox = boxOf(fit);
     curPad = placeMap();
     map.setHome(fitBox, curPad, map.isZoomed());
@@ -564,6 +570,8 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
 
   function onTap(tap: Tap) {
     if (!q || !map || !ui.scrim.hidden) return;
+    // 다음 문제의 지역 지도를 받는 동안은 앞 문제의 지도가 남아 있다: 그 지도의 누름은 답이 아니다
+    if (ctx.reg.place(q.id)?.region.key !== mapRegion) return;
     devLog('ans', { q: q.id, mode: q.mode, phase, tap: tap.type === 'cell' ? tap.id : tap.type });
     if (q.mode === 'type') return toast(L.typeUseInput);
     if (tap.type !== 'cell') return toast(L.tap(tap.type));
@@ -702,7 +710,8 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
       return;
     }
     const t = q.id;
-    if (hintLevel === 0) {
+    // 옛 이름 찾기는 1단계 문장이 지금 이름을 말해 답이 드러나므로 바로 후보 좁히기로
+    if (hintLevel === 0 && !q.old) {
       if (curIsles.includes(t)) {
         hintLevel = 1;
         hintText = { clue: L.isleWhere(ctx.reg, t, true), ref: '' };
@@ -744,7 +753,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
 
   function askExit() {
     const d = deckOf();
-    root.querySelector('.pq-t')!.textContent = d?.kind === 'check' ? L.exitCheck : d?.kind === 'type' ? L.exitType : L.exitSaved;
+    root.querySelector('.pq-t')!.textContent = d?.kind === 'check' ? L.exitCheck : d?.kind === 'type' ? L.exitType : d?.kind === 'old' ? L.exitOld : L.exitSaved;
     ui.scrim.hidden = false;
     (root.querySelector('[data-pact="stay"]') as HTMLElement).focus();
   }
@@ -759,7 +768,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     focusFrom = (ui.act.contains(b) || ui.opts.contains(b)) && a !== 'next' ? a ?? null : null;
     if (a === 'exit') askExit();
     else if (a === 'stay') ui.scrim.hidden = true;
-    else if (a === 'leave') { ui.scrim.hidden = true; if (slot === 'check' || slot === 'type') setDeck(null); onExit(); }
+    else if (a === 'leave') { ui.scrim.hidden = true; if (slot === 'check' || slot === 'type' || slot === 'old') setDeck(null); onExit(); }
     else if (a === 'next') next();
     else if (a === 'hint') hint();
     else if (a === 'dk') dontKnow();

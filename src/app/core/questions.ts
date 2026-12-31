@@ -1,6 +1,7 @@
 // 문제 차례 만들기(설계서 3.4): 과 · 바로 찾기 · 전체 연습 · 시험 · 복습
 import type { Registry } from '../registry.ts';
 import { pick, shuffle, type Rng } from './rng.ts';
+import type { OldName } from '../oldnames.ts';
 
 /** type = 쓰기 연습(테두리 친 칸의 이름을 쓴다 — core/typing.ts, 2026-12-22) */
 export type Mode = 'meet' | 'choose' | 'find' | 'type';
@@ -13,6 +14,19 @@ export interface Question {
   pass?: 1;                  // 바로 찾기 첫 바퀴
   final?: true;              // 과 마무리(섞어 찾기)
   scope?: 'lesson' | 'wide'; // 복습 지도 범위: 상자 1~2 는 과 범위, 3 이상은 넓은 화면
+  old?: { name: string; story: string }; // 옛 이름 찾기: 묻는 옛 이름과 답한 뒤 보여 줄 설명(그 화면 말)
+}
+
+/** 옛 이름 찾기 한 판의 문제 수 */
+export const OLD_ROUND = 10;
+
+/**
+ * 옛 이름 찾기(2027-01-01): 등록된 곳 가운데 OLD_ROUND 곳을 섞어 고른다(그곳이 든 과 범위의 찾기). 이 창에서 이미 낸 곳(seen)은 뒤로 미룬다
+ */
+export function oldNameQuestions(reg: Registry, list: readonly OldName[], lang: 'ko' | 'en', rng: Rng, seen: ReadonlySet<string> = new Set()): Question[] {
+  const all = shuffle(list.filter((o) => reg.place(o.id)), rng);
+  return [...all.filter((o) => !seen.has(o.id)), ...all.filter((o) => seen.has(o.id))].slice(0, OLD_ROUND)
+    .map((o) => ({ mode: 'find', id: o.id, scope: 'lesson', old: lang === 'en' ? { name: o.en, story: o.storyEn } : { name: o.ko, story: o.storyKo } }));
 }
 
 /** 블록 크기: 두 곳씩 만나고 찾는다. 곳이 홀수면 마지막 블록은 한 곳(고르기 없음) */

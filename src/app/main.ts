@@ -7,7 +7,7 @@ import { better, browserKV, checkBests, checkBestUnits, checkDaily, checkDeck, c
 import { createDeck, isDone, type Deck } from './core/deck.ts';
 import { dayOf, get } from './core/mastery.ts';
 import { dailyFor, todayReview, unitMain } from './core/next.ts';
-import { allQuestions, lessonQuestions, nationTypeQuestions, quickQuestions, reviewQuestions, typeQuestions } from './core/questions.ts';
+import { allQuestions, lessonQuestions, nationTypeQuestions, oldNameQuestions, quickQuestions, reviewQuestions, typeQuestions } from './core/questions.ts';
 import { rngFrom } from './core/rng.ts';
 import { usableDeck } from './core/session.ts';
 import { gaArgs, lessonCompleteParams, onMissingUnit, registerUnits, studyKeys, unitsToLoad } from './core/units.ts';
@@ -20,6 +20,7 @@ import { mountPlay, type PlayEnd, type Slot } from './ui/play.ts';
 import { L, setLang } from './text/ui.ts';
 import { initAnalytics, track } from './analytics.ts';
 import { shownIn } from './sidos.ts';
+import type { OldName } from './oldnames.ts';
 
 interface NavState { s?: 'play' | 'summary' | 'result'; sum?: SummaryState; res?: ResultState; root?: true; src?: string }
 
@@ -108,6 +109,7 @@ async function boot() {
     checkDeck: null,
     checkStart: 0,
     typeDeck: null,
+    oldDeck: null,
     daily: saved.daily,
     dailyEmd: saved.dailyEmd,
     last: store.read(K.last, checkLast),
@@ -185,6 +187,27 @@ async function boot() {
     ctx.save();
     track('game_start', { mode: 'type', ...(set ? { region: 'korea', unit: `nation_${set}` } : gaArgs(reg, region)) });
   }
+  /** 옛 이름 찾기(2027-01-01): 자료는 처음 열 때만 받는다. 이 창에서 낸 곳은 다음 판에서 뒤로 미루고, 다 냈으면 처음부터 */
+  let oldNames: readonly OldName[] | null = null;
+  let oldSeen = new Set<string>();
+  let oldLoad = false;
+  function loadOldNames() {
+    if (!root.firstElementChild) root.innerHTML = `<div class="page"><div class="pg-one"><p class="h-desc">${L.loading}</p></div></div>`;
+    if (oldLoad) return;
+    oldLoad = true;
+    const here = () => parseRoute(location.hash, location.search, known).route.name === 'old';
+    import('./oldnames.ts').then((m) => { oldNames = m.OLD_NAMES; if (here()) render(true); })
+      .catch(() => { if (here()) { toast(L.oldFail); ctx.go({ name: 'home' }, { replace: true }); } })
+      .finally(() => { oldLoad = false; });
+  }
+  function newOld(list: readonly OldName[]) {
+    const s = seed();
+    const qs = oldNameQuestions(reg, list, L.lang, rngFrom(s), oldSeen);
+    if (qs.some((x) => oldSeen.has(x.id))) oldSeen = new Set();
+    for (const x of qs) oldSeen.add(x.id);
+    ctx.oldDeck = createDeck('old', qs, { seed: s });
+    track('game_start', { mode: 'old', region: 'korea' });
+  }
   function newReview(): boolean {
     const today = ctx.today();
     const plan = todayReview(reg, ctx.mastery, today, dailyFor(ctx.daily, today).n, dailyFor(ctx.dailyEmd, today).n);
@@ -252,6 +275,11 @@ async function boot() {
       ctx.typeSet = null;
       ctx.go({ name: 'typeSet' }, { replace: true });
       toast(L.typeEnd(set ? L.typeNatName : L.region(reg.region(d.region!)!), e.finished.firstTry, first.length));
+    } else if (d.kind === 'old') {
+      ctx.oldDeck = null;
+      track('game_complete', { mode: 'old', region: 'korea', score: e.finished.firstTry, total: e.finished.total });
+      ctx.go({ name: 'home' }, { replace: true });
+      toast(L.oldEnd(e.finished.firstTry, e.finished.total));
     } else if (d.kind === 'review') {
       ctx.otherDeck = null;
       ctx.save();
@@ -295,7 +323,7 @@ async function boot() {
     setFull(true);
     document.title = titled(L.studying);
     // 판에 든 동 단원(판 단원·문제 곳의 단원)의 지도 경계를 미리 받는다(prefetchTopo)
-    const d = slot === 'lesson' ? ctx.lessonDeck : slot === 'other' ? ctx.otherDeck : slot === 'type' ? ctx.typeDeck : ctx.checkDeck;
+    const d = slot === 'lesson' ? ctx.lessonDeck : slot === 'other' ? ctx.otherDeck : slot === 'type' ? ctx.typeDeck : slot === 'old' ? ctx.oldDeck : ctx.checkDeck;
     if (d) prefetchTopo([d.region ?? '', ...d.queue.map((q) => reg.unitOf(q.id)?.key ?? '')]);
     current = mountPlay(root, ctx, slot, onEnd, () => ctx.go(slot === 'type' ? { name: 'typeSet' } : { name: 'home' }));
   }
@@ -424,6 +452,16 @@ async function boot() {
         if (st.s !== 'play') history.replaceState(keepRoot({ s: 'play' }), '', location.href);
         lastKey = keyOf(route, { s: 'play' });
         return play('other');
+      }
+      case 'old': {
+        const d = ctx.oldDeck;
+        if (!(st.s === 'play' && d && !isDone(d))) {
+          if (!oldNames) return loadOldNames();
+          newOld(oldNames);
+        }
+        if (st.s !== 'play') history.replaceState(keepRoot({ s: 'play' }), '', location.href);
+        lastKey = keyOf(route, { s: 'play' });
+        return play('old');
       }
       case 'type': {
         const d = ctx.typeDeck;

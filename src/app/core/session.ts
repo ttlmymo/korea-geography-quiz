@@ -41,7 +41,8 @@ export function step(reg: Registry, deck: Deck, mastery: Mastery, daily: Daily |
     const emd = ids.filter(own).length;
     if (ids.length - emd) dl = { ...dl, n: dl.n + ids.length - emd };
     if (emd) de = { ...de, n: de.n + emd };
-  } else if (d.kind !== 'check' && d.kind !== 'type') {
+  } else if (d.kind !== 'check' && d.kind !== 'type' && d.kind !== 'old') {
+    // 옛 이름 찾기는 이름을 외웠는지 재는 판이 아니라 기록(숙달·복습 날·오늘 푼 수)을 건드리지 않는다
     m = markFront(m, d.missed, today);
   }
   return { deck: d, mastery: m, daily: dl, dailyEmd: de, finished: summary(d) };

@@ -110,7 +110,7 @@ export const UI_KO = {
   sideAria: '이번에 공부할 곳',
   st: { no: '✕ 헷갈림', ok: '○ 맞힘', met: '살펴봄', new: '풀기 전' },
   confused: '헷갈린 곳',
-  kind: { review: '오늘 복습', mix: '전체 연습', check: '시험', type: '쓰기 연습' } as Record<string, string>,
+  kind: { review: '오늘 복습', mix: '전체 연습', check: '시험', type: '쓰기 연습', old: '옛 이름 찾기' } as Record<string, string>,
   studying: '공부 중',
   // 문제 화면(합본 디자인 3.3): 문제 이름은 큰 글씨, 나머지는 작은 글씨. 이어 붙이면 prompt 와 같은 문장(pre · big · post)
   promptParts(reg: Registry, mode: 'meet' | 'choose' | 'find' | 'type', id: string): { pre: string; big: string; post: string } {
@@ -284,6 +284,13 @@ export const UI_KO = {
   typeUnknown: '이 지역에 없는 이름이에요. 다시 써 보세요',
   typeUseInput: '이름을 써서 답해 주세요',
   exitType: '그만하면 다음에는 처음부터 다시 풀어요. 맞게 쓴 곳은 기록에 남아요',
+  /* 옛 이름 찾기(#/old, 2027-01-01) */
+  oldLead: '하슬라는 지금 어디일까요? 옛 이름으로 푸는 10문제',
+  oldAsk: '지금 어디일까요?',
+  oldTell: (old: string, now: string) => `${old} → 지금 ${now}`,
+  oldEnd: (ok: number, n: number) => `옛 이름 찾기 끝! ${n}문제 중 ${ok}문제를 한 번에 찾았어요`,
+  exitOld: '그만하면 이번 판은 남지 않아요. 다음에는 새 문제로 시작해요',
+  oldFail: '문제를 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요',
   dong: ['동까지 공부하기', '구 하나를 골라 그 구의 동을 익혀요'],
   // 동 단원(계획서 E5): 구 고르기(#/kr/{지역}/emd) · 단원 쪽(#/kr/{지역}/emd/{단원})
   /** 구 고르기 큰 제목: '어느 구의 동을
@@ -616,7 +623,7 @@ export const UI_EN: UI = {
   sideAria: 'Places in this round',
   st: { no: '✕ Mixed up', ok: '○ Right', met: 'Met', new: 'Not yet' },
   confused: 'Mixed up',
-  kind: { review: "Today's review", mix: 'Full practice', check: 'Test', type: 'Typing practice' },
+  kind: { review: "Today's review", mix: 'Full practice', check: 'Test', type: 'Typing practice', old: 'Old names' },
   studying: 'Studying',
   promptParts(reg: Registry, mode: 'meet' | 'choose' | 'find' | 'type', id: string) {
     const p = reg.place(id)!;
@@ -757,6 +764,12 @@ export const UI_EN: UI = {
   typeUnknown: "That name isn't in this area. Try again",
   typeUseInput: 'Answer by typing the name',
   exitType: 'If you stop, this round starts over. Names you got right stay recorded',
+  oldLead: 'Where is Haseulla today? 10 questions with old names',
+  oldAsk: 'Where is it today?',
+  oldTell: (old: string, now: string) => `${old} → ${now} today`,
+  oldEnd: (ok: number, n: number) => `Old names done! ${ok} of ${n} right on the first try`,
+  exitOld: 'If you stop, this round is not kept. Next time you start with new questions',
+  oldFail: "Couldn't load the questions. Check your connection and try again",
   dong: ['Down to neighborhoods', 'Pick a district and learn its neighborhoods'],
   // 동 단원(설계안 EN_EMD — 2026-11-16 전에는 영어 앱에 열지 않아 'Which district?' 하나였다). 낱말은 unitWord: 'Which city or county?' · 'Seoul: 25 districts'
   pickTitle: (w: UnitWord) => `Which ${w.one}?`,
