@@ -1,6 +1,6 @@
 {
  "_note": "운영 기준 목록(계획서 E9): 지금 운영에 나간 색인 쪽과 그 lastmod·내용 지문(tools/site-rules.mjs contentHash — 제목·설명·본문 글, 데이터 판 이름 뺌). 방침 두 쪽의 lastmod 는 본문 시행일이다. tools/check.mjs 7 이 이것과 견줘 새 색인 쪽 상한(한 배포 5개)·빠진 쪽·lastmod 내용 기준을 본다. 운영에 배포한 뒤 그 빌드로 node tools/check.mjs --write-baseline --from \"<배포 설명>\" 을 돌려 다시 쓴다",
- "from": "2027-01-01 '공부 전'·'개수' 문구",
+ "from": "2027-01-01 방침 2항 '자동으로'·시행일",
  "pages": [
   {"path":"/","lastmod":"2027-01-01","hash":"8d817bf3e5fcc09d"},
   {"path":"/en/","lastmod":"2027-01-01","hash":"2d3f35bf19634b14"},
@@ -556,7 +556,7 @@
   {"path":"/en/contact/","lastmod":"2026-11-20","hash":"a39238e5320ccbfe"},
   {"path":"/sources/","lastmod":"2026-12-26","hash":"c3e7313a42c888a4"},
   {"path":"/en/sources/","lastmod":"2026-12-26","hash":"044825a927e0d88f"},
-  {"path":"/privacy.html","lastmod":"2026-11-16","hash":"e4afb4ccfee97508"},
-  {"path":"/privacy-en.html","lastmod":"2026-11-16","hash":"58fc5649829765a8"}
+  {"path":"/privacy.html","lastmod":"2027-01-01","hash":"c85a68c93d31f366"},
+  {"path":"/privacy-en.html","lastmod":"2027-01-01","hash":"c8cc9c6b2ef18937"}
  ]
 }
