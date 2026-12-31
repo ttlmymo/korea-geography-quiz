@@ -206,3 +206,13 @@ test('가이드 G7: 옛 시흥군·광주군·양주군에서 나온 시는 군�
     assert.equal(seen.size, ids.length, `${old} 에서 나온 시가 이어짐`);
   }
 });
+
+test('가이드 G11: 나뉜 두 동(세종 반곡·집현, 영종 운서1·2)과 합친 동(나주 세 동, 광명2·3)은 서로 맞닿음', () => {
+  for (const [code, names] of [['36110', ['반곡동', '집현동']], ['28155', ['운서1동', '운서2동']], ['12170', ['영강동', '영산동', '이창동']], ['41210', ['광명2동', '광명3동']]] as [string, string[]][]) {
+    const u = J(`emd/${code}.json`) as { items: { id: string; ko: string }[]; neighbors: Record<string, string[]> };
+    const ids = names.map((ko) => { const it = u.items.find((x) => x.ko === ko); assert.ok(it, `${code} 에 ${ko}`); return it.id; });
+    const seen = new Set([ids[0]]), todo = [ids[0]];
+    while (todo.length) for (const n of u.neighbors[todo.pop()!] ?? []) if (ids.includes(n) && !seen.has(n)) { seen.add(n); todo.push(n); }
+    assert.equal(seen.size, ids.length, `${names.join('·')} 이 이어짐`);
+  }
+});

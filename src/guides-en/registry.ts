@@ -49,6 +49,10 @@ const TEXT: Record<string, { title: string; description: string }> = {
     title: 'When Did the Counties of Gyeonggi-do Become Cities? The Order of Its 28 Cities',
     description: 'In 1949 Suwon was the only city in what is now Gyeonggi-do; by 2013, when Yeoju became a city, there were 28. This guide traces the order using the laws that created each city and a map colored by the year, and covers the vanished cities of Songtan and Migeum.',
   },
+  'admin-changes-2026': {
+    title: 'Every Administrative Change in Korea in 2026: Provinces, Districts, Towns and Neighborhoods by Date',
+    description: 'A dated list of the administrative areas that changed in Korea in 2026, from the notices of the Ministry of the Interior and Safety: the Jeonnam-Gwangju merger, new districts in Incheon and Hwaseong, three townships that became towns, and neighborhoods that were split or renamed.',
+  },
   'recall-practice': {
     title: 'Memorizing Administrative Areas with Map Quizzes: Recall Beats Rereading',
     description: 'Research suggests that trying to recall a hidden name sticks longer than reading it again. This guide covers that research, what is still unsettled about review spacing, and how Fill the Map uses it to order your study.',

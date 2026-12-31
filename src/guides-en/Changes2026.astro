@@ -1,0 +1,126 @@
+---
+// G11 English pair of guides/Changes2026.astro (same meaning). Dates come from lib/changes-2026.ts, which checks the names against the current
+// boundary edition. No Korean text on English pages.
+import RegionMap from '../components/RegionMap.astro';
+import DongMap from '../components/DongMap.astro';
+import { href } from '../lib/paths';
+import { guideIfEn } from './registry';
+import { dongMapOf, emdNamesOf, TONE_FILL, type Tone } from '../lib/geo';
+import { CHANGES, IN_2026, IN_2027, DAYS_2026, COUNTS, HWASEONG, JG, OLD_GWANGJU, changeOf, kindsOf, noticeUrl, placeIdOf, placePathOf, type Change } from '../lib/changes-2026';
+
+const num = (x: number) => x.toLocaleString('en-US');
+const diff = (a: number, b: number) => (a === b ? 'no change' : b > a ? `+${num(b - a)}` : `−${num(a - b)}`);
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const date = (c: Change) => `${MONTH[c.ymd[1] - 1]} ${c.ymd[2]}`;
+const names = (l: { en: string }[]) => l.map((x) => x.en).join(', ');
+const link = (key: string) => href(`/en${placePathOf(changeOf(key))}`);
+const WHERE: Record<string, string> = { unseo: 'Jung-gu, Incheon (now Yeongjong-gu)', yangji: 'Cheoin-gu, Yongin-si, Gyeonggi-do', hwaseong: 'Hwaseong-si, Gyeonggi-do', daeso: 'Eumseong-gun, Chungcheongbuk-do', jeonnam: 'Jeollanam-do and Gwangju', incheon: 'Jung-gu, Dong-gu and Seo-gu, Incheon', anyang: 'Manan-gu, Anyang-si, Gyeonggi-do', jiphyeon: 'Sejong', guji: 'Dalseong-gun, Daegu', godeok: 'Pyeongtaek-si, Gyeonggi-do', yeongsanpo: 'Naju-si, Jeonnam-Gwangju', gwangmyeong: 'Gwangmyeong-si, Gyeonggi-do' };
+const WHAT: Record<string, string> = {
+  hwaseong: 'Four districts created: Manse-gu, Hyohaeng-gu, Byeongjeom-gu and Dongtan-gu', jeonnam: 'Merged into the Jeonnam-Gwangju Integrated Special City', incheon: 'Now Jemulpo-gu, Yeongjong-gu, Seohae-gu and Geomdan-gu',
+  jiphyeon: 'Jiphyeon-dong split off from Bangok-dong',
+};
+const what = (c: Change) => WHAT[c.key] ?? `${names(c.old)} → ${names(c.now)}`;
+const GU_EN: Record<string, string> = { 만세구: 'Manse-gu', 효행구: 'Hyohaeng-gu', 병점구: 'Byeongjeom-gu', 동탄구: 'Dongtan-gu' };
+
+const gg: Record<string, Tone> = Object.fromEntries(CHANGES.filter((c) => c.region === 'gyeonggi').map((c) => [placeIdOf(c), c.ymd[0] === 2026 ? 'a' : 'd']));
+const jg: Record<string, Tone> = Object.fromEntries(JG.items.map((x) => [x.id, OLD_GWANGJU.includes(x.id) ? 'c' : 'a']));
+const sj = placeIdOf(changeOf('jiphyeon'));
+const sjMap = dongMapOf(sj, emdNamesOf(sj).map((d) => d.ko), true, { focus: changeOf('jiphyeon').now.map((x) => x.ko) });
+const eumseong = kindsOf('daeso').n, dalseong = kindsOf('guji').n, yongin = kindsOf('yangji').n;
+const g1 = guideIfEn('korea-divisions-2026'), g2 = guideIfEn('legal-vs-administrative-dong'), g3 = guideIfEn('incheon-reform-2026'), g4 = guideIfEn('autonomous-vs-general-gu'), g9 = guideIfEn('numbered-dong-names');
+const notices = [...new Set(CHANGES.map((c) => c.ntt))].map((ntt) => ({ ntt, c: CHANGES.find((x) => x.ntt === ntt)! }));
+---
+<div class="summary">
+  <b>Key points</b>
+  <span>1. In 2026 there were {IN_2026.length} changes on {DAYS_2026} different dates. On July 1, the Jeonnam-Gwangju Integrated Special City was launched and the districts of Incheon were reorganized on the same day.</span>
+  <span>2. Hwaseong-si gained four districts, and three townships became towns: Yangji in Yongin, Daeso in Eumseong and Guji in Dalseong.</span>
+  <span>3. Two more places changed on January 1, 2027. Yeongsanpo-eup returned in Naju, and Gwangmyeong 2-dong and 3-dong became one.</span>
+</div>
+
+<h2>All changes by date</h2>
+<p>The Ministry of the Interior and Safety publishes a notice each time administrative areas change. We read every notice that took effect in 2026 and picked out the changes to the names or numbers of provinces, districts, towns, townships and neighborhoods.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">In effect from</th><th scope="col">Place</th><th scope="col">Change</th></tr></thead>
+  <tbody>
+    {IN_2026.map((c) => <tr><td>{date(c)}</td><td>{WHERE[c.key]}</td><td>{what(c)}</td></tr>)}
+    {IN_2027.map((c) => <tr><td>{date(c)},<br />2027</td><td>{WHERE[c.key]}</td><td>{what(c)}</td></tr>)}
+  </tbody>
+</table></div>
+
+<h2>The changes in numbers</h2>
+<div class="tbl"><table class="nums">
+  <thead><tr><th scope="col">Type</th><th scope="col" class="num">End<br />2025</th><th scope="col" class="num">End<br />2026</th><th scope="col" class="num">Change</th><th scope="col" class="num">Jan 1,<br />2027</th></tr></thead>
+  <tbody>{COUNTS.map((c) => <tr><td>{c.en}</td><td class="num">{num(c.y25)}</td><td class="num">{num(c.y26)}</td><td class="num">{diff(c.y25, c.y26)}</td><td class="num">{num(c.y27)}</td></tr>)}</tbody>
+</table></div>
+<p>There are three fewer townships (myeon) and three more towns (eup) because three townships became towns. There are three more neighborhoods (dong) because Unseo-dong, Bangok-dong and Godeok-dong were each split in two. These figures are counted from boundary data for administrative neighborhoods, so they may differ slightly from the ministry's official figures.{g1 && <> For the number in each province, see <a href={href(`/en/guide/${g1.slug}/`)}>{g1.title}</a>.</>}</p>
+
+<h2>From 17 provinces and cities to 16</h2>
+<p>On July 1, Jeollanam-do and Gwangju Metropolitan City merged to form the Jeonnam-Gwangju Integrated Special City. The border between the two is gone, but the 27 cities, counties and districts inside kept their names and areas. The map below uses different colors for the five districts of the old Gwangju Metropolitan City and the 22 cities and counties of the old Jeollanam-do.</p>
+<RegionMap en region="jeonnam-gwangju" tone={jg} labels label="Map of the Jeonnam-Gwangju Integrated Special City: the five districts of the old Gwangju Metropolitan City and the 22 cities and counties of the old Jeollanam-do in different colors" />
+<p class="d-key"><span><i class="sw" style={`background:${TONE_FILL.c}`} aria-hidden="true"></i>Old Gwangju Metropolitan City ({OLD_GWANGJU.length})</span> <span><i class="sw" style={`background:${TONE_FILL.a}`} aria-hidden="true"></i>Old Jeollanam-do ({JG.items.length - OLD_GWANGJU.length})</span></p>
+
+<h2>Two places with new districts: Hwaseong and Incheon</h2>
+<h3>Hwaseong-si: four districts</h3>
+<p>On February 1, <a href={link('hwaseong')}>Hwaseong-si</a> created Manse-gu, Hyohaeng-gu, Byeongjeom-gu and Dongtan-gu. No town, township or neighborhood disappeared or was added; the existing 29 were divided among the four districts. So addresses now have a district name between "Hwaseong-si" and the town, township or neighborhood. For example, Namyang-eup, Hwaseong-si became Namyang-eup, Manse-gu, Hwaseong-si.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">District</th><th scope="col">Towns, townships and neighborhoods</th></tr></thead>
+  <tbody>{HWASEONG.map((g) => <tr><td>{GU_EN[g.ko]}<br /><span class="meta">{g.dongs.length} areas</span></td><td>{names(g.dongs)}</td></tr>)}</tbody>
+</table></div>
+<p>These four are general gu, districts whose heads are not elected.{g4 && <> How they differ from the districts of Seoul is explained in <a href={href(`/en/guide/${g4.slug}/`)}>{g4.title}</a>.</>}</p>
+<h3>Incheon: from eight districts to nine</h3>
+<p>On July 1, Jung-gu and Dong-gu in Incheon became Jemulpo-gu and Yeongjong-gu, and Seo-gu was divided into Seohae-gu and Geomdan-gu. The neighborhoods kept their names and areas; only the district they belong to changed.{g3 && <> A table and maps showing where each neighborhood went are in <a href={href(`/en/guide/${g3.slug}/`)}>{g3.title}</a>.</>}</p>
+
+<h2>Townships that became towns: Yangji, Daeso and Guji</h2>
+<p>Article 10 of the Local Autonomy Act says that a town (eup) must be mostly urban in form and have a population of 20,000 or more. In 2026, three townships (myeon) became towns.</p>
+<ul>
+  <li><b>Yangji-eup (January 2)</b>: Yangji-myeon in Cheoin-gu, <a href={link('yangji')}>Yongin-si</a>, became a town. Yongin-si now has {yongin.읍} towns and {yongin.면} townships.</li>
+  <li><b>Daeso-eup (March 25)</b>: This is the first new town in <a href={link('daeso')}>Eumseong-gun</a> in 53 years, since Geumwang-eup in 1973. Eumseong-gun now has {eumseong.읍} towns and {eumseong.면} townships.</li>
+  <li><b>Guji-eup (September 30)</b>: This is the seventh town in <a href={link('guji')}>Dalseong-gun</a>, Daegu. Dalseong-gun now has {dalseong.읍} towns and {dalseong.면} townships.</li>
+</ul>
+
+<h2>Neighborhoods that were split or renamed</h2>
+<h3>Split in two: Unseo-dong, Bangok-dong and Godeok-dong</h3>
+<ul>
+  <li><b>Unseo 1-dong and Unseo 2-dong (January 1)</b>: The Incheon International Airport Expressway is the boundary between them. They were in Jung-gu at the time and have been part of <a href={link('unseo')}>Yeongjong-gu</a> since July 1.</li>
+  <li><b>Jiphyeon-dong (July 20)</b>: It split off from Bangok-dong in <a href={link('jiphyeon')}>Sejong</a>. Sejong went from 14 administrative neighborhoods to 15.</li>
+  <li><b>Godeok 1-dong and Godeok 2-dong (October 12)</b>: Godeok-dong in <a href={link('godeok')}>Pyeongtaek-si</a> was split in two.</li>
+</ul>
+<DongMap map={sjMap} label="Larger map of Bangok-dong and Jiphyeon-dong in Sejong" kmText=" km" />
+<p class="meta">Bangok-dong and Jiphyeon-dong in Sejong. Until July 19, the two areas together were Bangok-dong.</p>
+<h3>Renamed: Anyang 8-dong and Anyang 9-dong</h3>
+<p>On July 1, Anyang 8-dong in Manan-gu, <a href={link('anyang')}>Anyang-si</a>, became Myeonghak-dong, and Anyang 9-dong became Byeongmogan-dong. The name Myeonghak is said to come from a story about a rock where a crane cried, and Byeongmogan from land shaped like a bottle, with a narrow neck and a wide interior. The city asked residents in 2025, and among the households that took part, 85.3% in Anyang 8-dong and 79.8% in Anyang 9-dong were in favor. Only the names of the administrative neighborhoods changed, so Anyang-dong, the legal neighborhood used in addresses, stays the same.{g2 && <> It helps to read about <a href={href(`/en/guide/${g2.slug}/`)}>the difference between legal and administrative neighborhoods</a> as well.</>}{g9 && <> Why neighborhood names have numbers is explained in <a href={href(`/en/guide/${g9.slug}/`)}>the guide to numbered neighborhoods</a>.</>}</p>
+
+<h2>Gyeonggi-do changed most often</h2>
+<p>Of the {IN_2026.length} changes in 2026, {IN_2026.filter((c) => c.region === 'gyeonggi').length} were in Gyeonggi-do. Counting Gwangmyeong-si on January 1, 2027, five of its cities changed.</p>
+<RegionMap en region="gyeonggi" tone={gg} labels label="Map of Gyeonggi-do: Yongin-si, Hwaseong-si, Anyang-si and Pyeongtaek-si, which changed in 2026, and Gwangmyeong-si, which changed on January 1, 2027, are colored" />
+<p class="d-key"><span><i class="sw" style={`background:${TONE_FILL.a}`} aria-hidden="true"></i>Changed in 2026 (Yongin, Hwaseong, Anyang, Pyeongtaek)</span> <span><i class="sw" style={`background:${TONE_FILL.d}`} aria-hidden="true"></i>Changed on January 1, 2027 (Gwangmyeong)</span></p>
+
+<h2>Two changes on January 1, 2027</h2>
+<ul>
+  <li><b>Yeongsanpo-eup, Naju-si</b>: Yeonggang-dong, Yeongsan-dong and Ichang-dong in <a href={link('yeongsanpo')}>Naju-si</a> merged to form Yeongsanpo-eup. The name returned 45 years after the town was abolished in 1981. Under Article 10 of the Local Autonomy Act, as amended on June 2, 2026, when a city with both urban and rural areas merges two or more neighborhoods back into a former town, it can become a town even with fewer than 20,000 people. Naju-si is reported to be the first to use this provision.</li>
+  <li><b>Gwangmyeong 2·3-dong</b>: Gwangmyeong 2-dong and Gwangmyeong 3-dong in <a href={link('gwangmyeong')}>Gwangmyeong-si</a> became one neighborhood. The legal neighborhoods used in addresses do not change.</li>
+</ul>
+
+<h2>Changes left out of the table</h2>
+<ul>
+  <li><b>Legal neighborhood name</b>: On March 1, the legal neighborhood Osan-dong in Hwaseong-si was renamed Yeoul-dong. The administrative neighborhoods did not change.</li>
+  <li><b>Area moved between neighborhoods</b>: On October 12, Dongsak-dong in Pyeongtaek-si took over the parts of the legal neighborhoods Bijeon-dong and Segyo-dong that Tongbok-dong had been in charge of. The names and number of neighborhoods did not change.</li>
+  <li><b>Branch offices</b>: Branch offices were set up in Daeso-myeon, Eumseong-gun (February 25) and Jinwon-myeon, Jangseong-gun (October 23). A branch office shares the work of a town or township, so the number of towns and townships did not change.</li>
+</ul>
+
+<h2>How much of this is in Fill the Map?</h2>
+<p>The maps in Fill the Map are as of October 1, 2026. Everything up to Guji-eup on September 30 is in the maps and questions. The later changes, Godeok 1-dong and 2-dong in Pyeongtaek, Yeongsanpo-eup in Naju and Gwangmyeong 2·3-dong, still appear under their old names.</p>
+<div class="cta"><b>Try it on the map</b><a class="btn" href={href('/en/#/kr')}>Choose a region to start</a></div>
+
+<h2>Sources</h2>
+<ul class="src">
+  <li>Dates and changes: Ministry of the Interior and Safety, notices of changes to administrative and legal neighborhoods (in Korean), in effect from — {notices.map((x, i) => <>{i > 0 && ' · '}<a href={noticeUrl(x.ntt)}>{`${MONTH[x.c.ymd[1] - 1]} ${x.c.ymd[2]}, ${x.c.ymd[0]}`}</a></>)}</li>
+  <li>Changes left out of the table: Ministry of the Interior and Safety, same series — <a href={noticeUrl(124059)}>Yeoul-dong, Hwaseong-si</a> · <a href={noticeUrl(124293)}>branch office, Eumseong-gun</a> · <a href={noticeUrl(131063)}>branch office, Jangseong-gun</a></li>
+  <li>Requirements for a town: Korea Law Information Center, <a href="https://www.law.go.kr/법령/지방자치법/제10조">Local Autonomy Act, Article 10</a> (paragraph 3 amended June 2, 2026)</li>
+  <li>Boundary in Unseo-dong: Kiho Ilbo, <a href="https://v.daum.net/v/20251230115314752">report on the split</a> (December 30, 2025)</li>
+  <li>Daeso-eup: Joongdo Ilbo, <a href="https://m.joongdo.co.kr/view.php?key=20260329010009600">report on the opening ceremony</a> (March 29, 2026)</li>
+  <li>Neighborhood names in Anyang-si: The Fact, <a href="https://news.tf.co.kr/read/national/2264958.htm">report on the residents' survey</a> (November 21, 2025)</li>
+  <li>Jiphyeon-dong: Newspim, <a href="https://www.newspim.com/news/view/20260716001128">report on the new neighborhood</a> (July 16, 2026)</li>
+  <li>Yeongsanpo-eup: Financial News, <a href="https://www.fnnews.com/news/202612301259374846">report on the return of the town</a> (December 30, 2026)</li>
+  <li>Numbers: boundary data for administrative neighborhoods as of December 31, 2025 and October 1, 2026 were compared, and later changes were added or subtracted according to the ministry's notices.</li>
+</ul>

@@ -1,0 +1,121 @@
+---
+// G11 '2026년에 바뀐 행정구역 총정리'. 날짜·내용은 행정안전부 변경내역 공고(lib/changes-2026.ts 가 판과 대조). 인천·전남광주는 G3·G1 과 겹치지 않게 짧게
+import RegionMap from '../components/RegionMap.astro';
+import DongMap from '../components/DongMap.astro';
+import { href } from '../lib/paths';
+import { guideIf } from './registry';
+import { dongMapOf, emdNamesOf, TONE_FILL, type Tone } from '../lib/geo';
+import { CHANGES, IN_2026, IN_2027, DAYS_2026, COUNTS, HWASEONG, JG, OLD_GWANGJU, changeOf, kindsOf, noticeUrl, placeIdOf, placePathOf, type Change } from '../lib/changes-2026';
+
+const num = (x: number) => x.toLocaleString('ko-KR');
+const diff = (a: number, b: number) => (a === b ? '그대로' : b > a ? `+${num(b - a)}` : `−${num(a - b)}`);
+const date = (c: Change) => `${c.ymd[1]}월 ${c.ymd[2]}일`;
+const names = (l: { ko: string }[]) => l.map((x) => x.ko).join('·');
+const link = (key: string) => href(placePathOf(changeOf(key)));
+const WHERE: Record<string, string> = { unseo: '인천 중구(지금 영종구)', yangji: '경기 용인시 처인구', hwaseong: '경기 화성시', daeso: '충북 음성군', jeonnam: '전라남도·광주광역시', incheon: '인천 중구·동구·서구', anyang: '경기 안양시 만안구', jiphyeon: '세종특별자치시', guji: '대구 달성군', godeok: '경기 평택시', yeongsanpo: '광주특별시 나주시', gwangmyeong: '경기 광명시' };
+const WHAT: Record<string, string> = {
+  hwaseong: '만세구·효행구·병점구·동탄구를 새로 둠', jeonnam: '합쳐서 전남광주통합특별시', incheon: '제물포구·영종구·서해구·검단구',
+  jiphyeon: '반곡동에서 집현동이 갈라져 나옴',
+};
+const what = (c: Change) => WHAT[c.key] ?? `${names(c.old)} → ${names(c.now)}`;
+const gg: Record<string, Tone> = Object.fromEntries(CHANGES.filter((c) => c.region === 'gyeonggi').map((c) => [placeIdOf(c), c.ymd[0] === 2026 ? 'a' : 'd']));
+const jg: Record<string, Tone> = Object.fromEntries(JG.items.map((x) => [x.id, OLD_GWANGJU.includes(x.id) ? 'c' : 'a']));
+const sj = placeIdOf(changeOf('jiphyeon'));
+const sjMap = dongMapOf(sj, emdNamesOf(sj).map((d) => d.ko), false, { focus: ['반곡동', '집현동'] });
+const g1 = guideIf('korea-divisions-2026'), g2 = guideIf('legal-vs-administrative-dong'), g3 = guideIf('incheon-reform-2026'), g4 = guideIf('autonomous-vs-general-gu'), g9 = guideIf('numbered-dong-names');
+const notices = [...new Set(CHANGES.map((c) => c.ntt))].map((ntt) => ({ ntt, c: CHANGES.find((x) => x.ntt === ntt)! }));
+---
+<div class="summary">
+  <b>이 글의 핵심</b>
+  <span>1. 2026년에는 {DAYS_2026}번의 날짜에 걸쳐 {IN_2026.length}건이 바뀌었어요. 7월 1일에 전남광주통합특별시 출범과 인천의 구 개편이 함께 있었어요.</span>
+  <span>2. 화성시에 구 네 곳이 생겼고, 용인 양지·음성 대소·달성 구지가 면에서 읍이 됐어요.</span>
+  <span>3. 2027년 1월 1일에도 두 곳이 바뀌었어요. 나주에 영산포읍이 돌아왔고, 광명2동과 광명3동이 하나가 됐어요.</span>
+</div>
+
+<h2>날짜순으로 한눈에</h2>
+<p>행정안전부는 행정구역이 바뀔 때마다 바뀐 내용을 공고해요. 2026년에 시행된 공고를 모두 읽고, 시·도와 구, 읍·면·동의 이름이나 수가 달라진 것만 골랐어요.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">시행일</th><th scope="col">곳</th><th scope="col">바뀐 내용</th></tr></thead>
+  <tbody>
+    {IN_2026.map((c) => <tr><td>{date(c)}</td><td>{WHERE[c.key]}</td><td>{what(c)}</td></tr>)}
+    {IN_2027.map((c) => <tr><td>2027년<br />{date(c)}</td><td>{WHERE[c.key]}</td><td>{what(c)}</td></tr>)}
+  </tbody>
+</table></div>
+
+<h2>수로 보면</h2>
+<div class="tbl"><table class="nums">
+  <thead><tr><th scope="col">종류</th><th scope="col" class="num">2025년 말</th><th scope="col" class="num">2026년 말</th><th scope="col" class="num">변화</th><th scope="col" class="num">2027. 1. 1.</th></tr></thead>
+  <tbody>{COUNTS.map((c) => <tr><td>{c.ko}</td><td class="num">{num(c.y25)}</td><td class="num">{num(c.y26)}</td><td class="num">{diff(c.y25, c.y26)}</td><td class="num">{num(c.y27)}</td></tr>)}</tbody>
+</table></div>
+<p>면이 3곳 줄고 읍이 3곳 늘어난 것은 면 세 곳이 읍이 됐기 때문이에요. 동이 3곳 늘어난 것은 운서동·반곡동·고덕동이 둘씩으로 나뉘었기 때문이고요. 이 수는 행정동 경계 자료로 센 값이라, 행정안전부의 공식 수와 조금 다를 수 있어요.{g1 && <> 시·도마다 몇 곳인지는 <a href={href(`/guide/${g1.slug}/`)}>{g1.title}</a>에 있어요.</>}</p>
+
+<h2>시·도가 17곳에서 16곳으로</h2>
+<p>7월 1일에 전라남도와 광주광역시가 합쳐져 전남광주통합특별시가 됐어요. 시·도의 경계는 달라졌지만 그 안의 시·군·구 27곳은 이름과 구역이 그대로예요. 아래 지도에서 옛 광주광역시의 구 다섯 곳과 옛 전라남도의 시·군 스물두 곳을 색으로 나눴어요.</p>
+<RegionMap region="jeonnam-gwangju" tone={jg} labels label="전남광주통합특별시 지도: 옛 광주광역시의 구 다섯 곳과 옛 전라남도의 시·군 스물두 곳을 다른 색으로 칠함" />
+<p class="d-key"><span><i class="sw" style={`background:${TONE_FILL.c}`} aria-hidden="true"></i>옛 광주광역시({OLD_GWANGJU.length}곳)</span> <span><i class="sw" style={`background:${TONE_FILL.a}`} aria-hidden="true"></i>옛 전라남도({JG.items.length - OLD_GWANGJU.length}곳)</span></p>
+
+<h2>구가 새로 생긴 두 곳: 화성과 인천</h2>
+<h3>화성시: 구 네 곳</h3>
+<p>2월 1일에 <a href={link('hwaseong')}>화성시</a>가 만세구·효행구·병점구·동탄구를 뒀어요. 읍·면·동은 하나도 없어지거나 새로 생기지 않고, 29곳이 네 구에 나뉘어 들어갔어요. 그래서 주소에서 '화성시'와 읍·면·동 사이에 구 이름이 들어가요. 예를 들어 '화성시 남양읍'은 '화성시 만세구 남양읍'이 됐어요.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">구</th><th scope="col">읍·면·동</th></tr></thead>
+  <tbody>{HWASEONG.map((g) => <tr><td>{g.ko}<br /><span class="meta">{g.dongs.length}곳</span></td><td>{names(g.dongs)}</td></tr>)}</tbody>
+</table></div>
+<p>이 네 구는 구청장을 뽑지 않는 일반구예요.{g4 && <> 서울의 구와 무엇이 다른지는 <a href={href(`/guide/${g4.slug}/`)}>{g4.title}</a>에 정리했어요.</>}</p>
+<h3>인천: 8개 구에서 9개 구로</h3>
+<p>7월 1일에 인천의 중구·동구가 제물포구·영종구로 바뀌었고, 서구는 서해구와 검단구로 나뉘었어요. 동의 이름과 구역은 그대로이고 속한 구만 달라졌어요.{g3 && <> 옛 동이 어느 구로 갔는지는 <a href={href(`/guide/${g3.slug}/`)}>{g3.title}</a>에 표와 지도로 있어요.</>}</p>
+
+<h2>면이 읍으로: 양지·대소·구지</h2>
+<p>지방자치법 제10조는 읍이 되려면 대부분이 도시 모양을 갖추고 인구가 2만 명 이상이어야 한다고 정해요. 2026년에는 면 세 곳이 읍이 됐어요.</p>
+<ul>
+  <li><b>양지읍(1월 2일)</b>: <a href={link('yangji')}>용인시</a> 처인구 양지면이 읍이 됐어요. 용인시의 읍은 {kindsOf('yangji').n.읍}곳, 면은 {kindsOf('yangji').n.면}곳이 됐어요.</li>
+  <li><b>대소읍(3월 25일)</b>: <a href={link('daeso')}>음성군</a>에 새 읍이 생긴 것은 1973년 금왕읍 뒤로 53년 만이에요. 음성군은 {kindsOf('daeso').ko}이 됐어요.</li>
+  <li><b>구지읍(9월 30일)</b>: 대구 <a href={link('guji')}>달성군</a>의 일곱 번째 읍이에요. 달성군은 {kindsOf('guji').ko}이 됐어요.</li>
+</ul>
+
+<h2>동이 나뉘거나 이름이 바뀐 곳</h2>
+<h3>둘로 나뉜 동: 운서동·반곡동·고덕동</h3>
+<ul>
+  <li><b>운서1동·운서2동(1월 1일)</b>: 인천국제공항고속도로를 경계로 나눴어요. 그때는 중구였고, 7월 1일부터는 <a href={link('unseo')}>영종구</a>에 속해요.</li>
+  <li><b>집현동(7월 20일)</b>: <a href={link('jiphyeon')}>세종시</a> 반곡동에서 갈라져 나왔어요. 세종시의 행정동은 14곳에서 15곳이 됐어요.</li>
+  <li><b>고덕1동·고덕2동(10월 12일)</b>: <a href={link('godeok')}>평택시</a> 고덕동이 둘로 나뉘었어요.</li>
+</ul>
+<DongMap map={sjMap} label="세종시 반곡동과 집현동 확대 지도" />
+<p class="meta">세종시 반곡동과 집현동. 7월 19일까지는 두 곳을 합친 땅이 반곡동이었어요.</p>
+<h3>이름이 바뀐 동: 안양8동·안양9동</h3>
+<p>7월 1일에 <a href={link('anyang')}>안양시</a> 만안구의 안양8동은 명학동, 안양9동은 병목안동이 됐어요. 명학동은 학이 울었던 바위가 있었다는 이야기에서, 병목안동은 병의 목처럼 들어가는 곳은 좁고 안은 넓은 땅 모양에서 온 이름이라고 해요. 안양시는 2025년에 주민 의견을 물었고, 참여한 세대 가운데 안양8동은 85.3%, 안양9동은 79.8%가 찬성했어요. 바뀐 것은 행정동 이름이라, 주소에 쓰는 법정동 '안양동'은 그대로예요.{g2 && <> <a href={href(`/guide/${g2.slug}/`)}>법정동과 행정동의 차이</a>도 함께 보면 이해하기 쉬워요.</>}{g9 && <> 동 이름에 숫자가 붙는 까닭은 <a href={href(`/guide/${g9.slug}/`)}>동 이름 숫자 글</a>에 있어요.</>}</p>
+
+<h2>경기도에서 가장 자주 바뀌었어요</h2>
+<p>2026년의 {IN_2026.length}건 가운데 {IN_2026.filter((c) => c.region === 'gyeonggi').length}건이 경기도예요. 2027년 1월 1일의 광명시까지 더하면 다섯 시가 바뀌었어요.</p>
+<RegionMap region="gyeonggi" tone={gg} labels label="경기 지도: 2026년에 바뀐 용인시·화성시·안양시·평택시와 2027년 1월 1일에 바뀐 광명시를 칠함" />
+<p class="d-key"><span><i class="sw" style={`background:${TONE_FILL.a}`} aria-hidden="true"></i>2026년에 바뀐 시(용인·화성·안양·평택)</span> <span><i class="sw" style={`background:${TONE_FILL.d}`} aria-hidden="true"></i>2027년 1월 1일에 바뀐 시(광명)</span></p>
+
+<h2>2027년 1월 1일에 바뀐 두 곳</h2>
+<ul>
+  <li><b>나주시 영산포읍</b>: <a href={link('yeongsanpo')}>나주시</a>의 영강동·영산동·이창동이 합쳐져 영산포읍이 됐어요. 영산포읍은 1981년에 없어졌다가 45년 만에 돌아온 이름이에요. 2026년 6월 2일에 바뀐 지방자치법 제10조에 따라, 도시와 농촌이 함께 있는 시에서 동 두 곳 이상을 합쳐 옛 읍으로 되돌릴 때는 인구가 2만 명이 안 돼도 읍이 될 수 있어요. 나주시는 이 조항을 쓴 첫 사례라고 해요.</li>
+  <li><b>광명2·3동</b>: <a href={link('gwangmyeong')}>광명시</a>의 광명2동과 광명3동이 한 동이 됐어요. 주소에 쓰는 법정동은 달라지지 않아요.</li>
+</ul>
+
+<h2>표에 넣지 않은 변경</h2>
+<ul>
+  <li><b>법정동 이름</b>: 3월 1일에 화성시의 법정동 오산동이 여울동으로 바뀌었어요. 행정동은 그대로예요.</li>
+  <li><b>동 사이의 구역</b>: 10월 12일에 평택시 통복동이 맡던 법정동 비전동·세교동 구역을 동삭동이 맡게 됐어요. 동의 이름과 수는 그대로예요.</li>
+  <li><b>출장소</b>: 음성군 대소면(2월 25일)과 장성군 진원면(10월 23일)에 출장소가 생겼어요. 출장소는 읍·면의 일을 나눠 맡는 사무소라 읍·면의 수는 그대로예요.</li>
+</ul>
+
+<h2>채움지도에는 어디까지 들어 있나요</h2>
+<p>채움지도의 지도는 2026년 10월 1일 기준이에요. 9월 30일의 구지읍까지는 지도와 문제에 들어 있고, 그 뒤에 바뀐 평택 고덕1동·고덕2동, 나주 영산포읍, 광명2·3동은 아직 옛 이름으로 나와요.</p>
+<div class="cta"><b>지도에서 바로 해 보기</b><a class="btn" href={href('/#/kr')}>지역 골라 시작하기</a></div>
+
+<h2>출처</h2>
+<ul class="src">
+  <li>바뀐 날과 내용: 행정안전부, 행정기관(행정동) 및 관할구역(법정동) 변경내역 — {notices.map((x, i) => <>{i > 0 && ' · '}<a href={noticeUrl(x.ntt)}>{x.c.ymd.join('. ')}. 시행</a></>)}</li>
+  <li>표에 넣지 않은 변경: 행정안전부, 같은 공고 — <a href={noticeUrl(124059)}>화성시 여울동</a> · <a href={noticeUrl(124293)}>음성군 출장소</a> · <a href={noticeUrl(131063)}>장성군 출장소</a></li>
+  <li>읍의 설치 기준: 국가법령정보센터, <a href="https://www.law.go.kr/법령/지방자치법/제10조">지방자치법 제10조</a>(제3항 2026. 6. 2. 개정)</li>
+  <li>운서동의 경계: 기호일보, <a href="https://v.daum.net/v/20251230115314752">인천 중구, 내년 1월 1일부터 운서동 분동</a>(2025. 12. 30.)</li>
+  <li>대소읍: 중도일보, <a href="https://m.joongdo.co.kr/view.php?key=20260329010009600">음성군, 대소읍 개청식 개최…53년 만에 세 번째 읍 출범</a>(2026. 3. 29.)</li>
+  <li>안양시 동 이름: 더팩트, <a href="https://news.tf.co.kr/read/national/2264958.htm">안양시 "안양8동→명학동·안양9동→병목안동 명칭 변경, 주민 찬성"</a>(2025. 11. 21.)</li>
+  <li>집현동: 뉴스핌, <a href="https://www.newspim.com/news/view/20260716001128">세종 집현동 행정복지센터 20일 개청</a>(2026. 7. 16.)</li>
+  <li>영산포읍: 파이낸셜뉴스, <a href="https://www.fnnews.com/news/202612301259374846">나주 영산포읍 45년 만에 되살아난다</a>(2026. 12. 30.)</li>
+  <li>수: 행정동 경계 자료의 2025년 12월 31일 기준과 2026년 10월 1일 기준을 견주고, 그 뒤의 변경은 행정안전부 공고대로 더하고 뺐어요.</li>
+</ul>

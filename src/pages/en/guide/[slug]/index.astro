@@ -14,8 +14,9 @@ import SameName from '../../../../guides-en/SameName.astro';
 import NumberedDong from '../../../../guides-en/NumberedDong.astro';
 import IncheonIslands from '../../../../guides-en/IncheonIslands.astro';
 import GyeonggiCities from '../../../../guides-en/GyeonggiCities.astro';
+import Changes2026 from '../../../../guides-en/Changes2026.astro';
 
-const BODY: Record<string, unknown> = { 'seoul-25-gu': SeoulGu, 'recall-practice': Recall, 'korea-divisions-2026': KrDivisions, 'incheon-reform-2026': IncheonReform, 'autonomous-vs-general-gu': GuTypes, 'legal-vs-administrative-dong': LegalDong, 'same-name-districts': SameName, 'numbered-dong-names': NumberedDong, 'incheon-islands': IncheonIslands, 'gyeonggi-cities-history': GyeonggiCities };
+const BODY: Record<string, unknown> = { 'seoul-25-gu': SeoulGu, 'recall-practice': Recall, 'korea-divisions-2026': KrDivisions, 'incheon-reform-2026': IncheonReform, 'autonomous-vs-general-gu': GuTypes, 'legal-vs-administrative-dong': LegalDong, 'same-name-districts': SameName, 'numbered-dong-names': NumberedDong, 'incheon-islands': IncheonIslands, 'gyeonggi-cities-history': GyeonggiCities, 'admin-changes-2026': Changes2026 };
 
 export function getStaticPaths() {
   return visibleGuidesEn().map((g) => ({ params: { slug: g.slug }, props: { g } }));
