@@ -189,3 +189,20 @@ test('가이드 G9: 옛 대명1동에서 나온 여섯 동은 서로 붙어 있�
   const o = J('emd/28720.json') as { items: { id: string }[]; neighbors: Record<string, string[]> };
   for (const it of o.items) assert.equal((o.neighbors[it.id] ?? []).length, 0);
 });
+
+test('가이드 G7: 옛 시흥군·광주군·양주군에서 나온 시는 군마다 서로 이어진 한 덩어리', () => {
+  // 묶음은 src/lib/gg-cities.ts 의 old 칸과 같다(그 파일이 묶음 수 6·3·5 를 빌드에서 확인)
+  const OLD: Record<string, string[]> = { siheung: ['안양시', '광명시', '과천시', '의왕시', '군포시', '시흥시'], gwangju: ['성남시', '하남시', '광주시'], yangju: ['의정부시', '동두천시', '구리시', '남양주시', '양주시'] };
+  const items = (J('units.json').regions as { key: string; items: { id: string; ko: string }[] }[]).find((r) => r.key === 'gyeonggi')!.items;
+  // 이웃 자료는 일반구 단위(안양 만안구 41171 등) → 구를 그 시(코드 끝자리 0)로 묶는다
+  const raw = J('neighbors.json').sgg as Record<string, string[]>, own = new Set(items.map((x) => x.id));
+  const cityOf = (id: string) => { const c = id.slice(0, -1) + '0'; return own.has(id) ? id : own.has(c) ? c : id; };
+  const nb = new Map<string, Set<string>>();
+  for (const [id, list] of Object.entries(raw)) { const c = cityOf(id); if (!nb.has(c)) nb.set(c, new Set()); for (const n of list) if (cityOf(n) !== c) nb.get(c)!.add(cityOf(n)); }
+  for (const [old, names] of Object.entries(OLD)) {
+    const ids = names.map((ko) => items.find((x) => x.ko === ko)!.id);
+    const seen = new Set([ids[0]]), todo = [ids[0]];
+    while (todo.length) for (const n of nb.get(todo.pop()!) ?? []) if (ids.includes(n) && !seen.has(n)) { seen.add(n); todo.push(n); }
+    assert.equal(seen.size, ids.length, `${old} 에서 나온 시가 이어짐`);
+  }
+});

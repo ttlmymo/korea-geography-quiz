@@ -44,17 +44,18 @@ const UPDATED: Record<string, string> = {
   // 점검 7 은 기준일(11-06)보다 늦기만 하면 통과해 이 어긋남을 잡지 못한다. → 배포일 2026-11-16 으로 바꿈(/sources/ 도)
   // 2026-11-17 서울 과 이름을 방위로 바꿔(사용자 결정 — '도심과 서북' → '북서쪽' 등) 첫 카드 '서울 1과 · 북서쪽 6개 구'가 됨
   // 2026-12-26 홈 아래에 설명 글·지역 지도·가이드 링크(components/HomeMore.astro, 한·영)
-  '/': '2026-12-26',
+  // 2027-01-01 가이드 G7 을 더하고 홈의 가이드 목록을 최근 5편으로(한·영)
+  '/': '2027-01-01',
   // 영어 동 공부(설계안 docs/EN_EMD_PLAN_2026-11-16.md 9절): 영어 앱에 세종·제주(과 없는 지역)도 열려 영문 홈 설명이 'Seoul, Incheon, Gyeonggi and 11 more regions' →
   // 'all 16 provinces and cities of Korea'(lib/regions.ts scopeEn)로 바뀜. 전국 확대(79b1863)와 같은 날 2026-11-16 에 두 번째로 내보냄(사용자 결정 11-16 '오늘 배포') —
   // 날짜가 운영 기준과 같아 점검 7 을 지나지 못하므로, 배포 빌드로 운영 기준 목록을 먼저 다시 쓰고 내보냈다(docs/WORKLOG.md 2026-11-16 영어 동 공부 배포)
   // 2026-11-17 서울 과 이름: 첫 카드 'Seoul lesson 1 · Northwest, 6 districts'
-  '/en/': '2026-12-26',
+  '/en/': '2027-01-01',
   // 2026-11-17 서울 과 이름: '배우는 순서' 글과 과 표(구 쪽 25 × 한·영의 '서울 N과 …에서' 줄은 아래 GU_PAGES_UPDATED)
   // 2026-11-18 쪽 아래의 출처 표기 줄을 뺌(사용자 결정 — 출처는 /sources/ 에만, 한·영 같게): 서울·경기·인천 허브와 구 쪽 25 × 한·영(아래 GU_PAGES_UPDATED)
   '/seoul/': '2026-12-26',   // 2026-12-26 '지도에서 먼저 볼 곳' 문단을 더함
   '/en/seoul/': '2026-12-26',
-  '/blank-map/': '2026-12-26',   // 2026-12-26 설명 글을 붙여 검색에 엶(사용자 지시)
+  '/blank-map/': '2027-01-01',   // 2026-12-26 설명 글을 붙여 검색에 엶(사용자 지시) · 2027-01-01 표 머리 '시·군·구 수'
   '/en/blank-map/': '2026-12-26',
   '/blank-map/korea/': '2026-12-26',
   '/en/blank-map/korea/': '2026-12-26',
@@ -128,20 +129,20 @@ const UPDATED: Record<string, string> = {
   '/en/jeonnam-gwangju/': '2026-11-20',
   '/jeju/': '2026-11-19',
   '/en/jeju/': '2026-11-19',
-  '/guide/': '2026-11-19',
+  '/guide/': '2027-01-01',   // 2027-01-01 G7
   // 2026-11-19 한국어 쪽마다 영어 쪽(사용자 지시) — 새 영어 쪽은 만든 날
   '/en/incheon/': '2026-11-19',
   '/en/gyeonggi/': '2026-11-19',
   '/en/about/': '2026-12-26',
   '/en/contact/': '2026-11-19',
   '/en/sources/': '2026-12-26',
-  '/en/guide/': '2026-11-19',
+  '/en/guide/': '2027-01-01',
   '/guide/korea-divisions-2026/': '2026-11-19',
   '/guide/legal-vs-administrative-dong/': '2026-11-19',
   '/guide/incheon-reform-2026/': '2026-11-20',
   '/guide/autonomous-vs-general-gu/': '2026-11-20',
   '/guide/seoul-25-gu/': '2026-11-19',
-  '/guide/recall-practice/': '2026-11-20',
+  '/guide/recall-practice/': '2027-01-01',
 };
 
 const later = (a: string, b?: string | null) => (b && b > a ? b : a);

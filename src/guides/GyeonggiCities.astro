@@ -1,0 +1,83 @@
+---
+// G7 '경기도의 군은 언제 시가 됐을까'. 날짜·법률은 국가법령정보센터 연혁 법령 원문(lib/gg-cities.ts 가 판과 대조), 시의 설치 기준은 지방자치법 제10조
+import RegionMap from '../components/RegionMap.astro';
+import { href } from '../lib/paths';
+import { guideIf } from './registry';
+import { region, TONE_FILL, type Tone } from '../lib/geo';
+import { GG_LAWS, GG_CITIES, GG_GUN, GG_GONE, GG_PERIODS, GG_BY1989 as B, lawOf, periodOf, yearOf } from '../lib/gg-cities';
+
+const r = region('gyeonggi');
+const idOf = (ko: string) => r.items.find((x) => x.ko === ko)!.id;
+const place = (ko: string) => href(`/gyeonggi/${r.items.find((x) => x.ko === ko)!.slug}/`);
+const PT: Tone[] = ['a', 'c', 'd', 'e'];
+const byPeriod: Record<string, Tone> = Object.fromEntries(GG_CITIES.map((c) => [idOf(c.ko), PT[periodOf(c)]]));
+const OLD: Record<string, Tone> = { siheung: 'a', gwangju: 'c', yangju: 'd' };
+const byOld: Record<string, Tone> = Object.fromEntries(GG_CITIES.filter((c) => c.old).map((c) => [idOf(c.ko), OLD[c.old!]]));
+const short = (ko: string) => ko.replace(/시$/, '');
+const inP = (i: number) => GG_CITIES.filter((c) => periodOf(c) === i);
+const oldOf = (k: string) => GG_CITIES.filter((c) => c.old === k).map((c) => c.ko);
+const date = (ymd: readonly number[]) => `${ymd[0]}. ${ymd[1]}. ${ymd[2]}.`;
+const rows = GG_LAWS.map((l) => ({ l, list: GG_CITIES.filter((c) => c.law === l.key).map((c) => c.ko), gone: GG_GONE.filter((g) => g.law === l.key).map((g) => g.ko) })).filter((x) => x.list.length || x.gone.length);
+const lawUrl = (seq: number) => `https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=${seq}`;
+const g4 = guideIf('autonomous-vs-general-gu');
+---
+<div class="summary">
+  <b>이 글의 핵심</b>
+  <span>1. 지금 경기도의 31개 시·군 가운데 시가 {GG_CITIES.length}곳, 군이 {GG_GUN.length}곳({GG_GUN.join('·')})이에요. 1949년에 이미 시였던 곳은 수원 하나뿐이었어요.</span>
+  <span>2. 시는 서울 둘레에서 먼저 늘었어요. 서울과 맞닿은 {B.ringAll}곳 가운데 {B.ring}곳이 1989년까지 시가 됐고, 가장자리 {B.edgeAll}곳 가운데에서는 {B.edge}곳뿐이었어요.</span>
+  <span>3. 1989년까지는 대부분 군의 읍 하나가 떨어져 나와 시가 됐고, 1992년 고양부터는 군 전체가 통째로 시가 됐어요.</span>
+</div>
+
+<h2>1949년에는 수원 하나였어요</h2>
+<p>1949년 8월 15일에 지방자치법이 시행됐어요. 지금 경기도에 있는 31곳 가운데 그날 이미 시였던 곳은 수원 하나예요. 그 뒤 64년 동안 시가 하나둘 늘어, 2013년 9월 23일 여주가 시가 되면서 {GG_CITIES.length}곳이 됐어요. 그사이 생겼다가 다른 시와 합쳐져 사라진 시도 두 곳 있어요.</p>
+<p>시가 되려면 법률이 있어야 해요. 지방자치법 제10조는 시가 될 곳은 대부분이 도시 모양을 갖추고 인구가 5만 명 이상이어야 한다고 정해요. 그래서 경기도의 시는 모두 그 시를 만드는 법률이 따로 있고, 법률의 시행일이 곧 시가 된 날이에요.</p>
+
+<h2>시가 된 해를 지도에 칠해 보면</h2>
+<p>28개 시를 시가 된 해에 따라 네 묶음으로 칠했어요. 칠하지 않은 세 곳은 지금도 군이에요. 일찍 시가 된 곳은 서울 둘레에 모여 있고, 늦게 시가 된 곳은 바깥으로 퍼져 있어요.</p>
+<RegionMap region="gyeonggi" tone={byPeriod} labels label="경기 지도: 시가 된 해에 따라 네 가지 색으로 칠함, 연천군·가평군·양평군은 칠하지 않음" />
+<p class="d-key">{GG_PERIODS.map((p, i) => <span><i class="sw" style={`background:${TONE_FILL[PT[i]]}`} aria-hidden="true"></i>{p.from}~{p.to}년({inP(i).length}곳)</span>)} <span>칠하지 않은 곳: 지금도 군</span></p>
+<p>서울과 맞닿은 {B.ringAll}곳 가운데 {B.ring}곳이 1989년까지 시가 됐어요. 반대로 경기도 가장자리의 {B.edgeAll}곳 가운데 1989년까지 시가 된 곳은 바닷가의 시흥·안산과 남쪽의 평택, 세 곳뿐이에요. 그 사이에 있는 {B.restAll}곳은 {B.rest}곳이 1989년까지 시가 됐어요. 서울과 맞닿았는데도 늦은 곳은 고양(1992)·남양주(1995)·김포(1998)·양주(2003)예요. 이 네 곳은 군 전체가 한꺼번에 시가 된 곳이에요.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">시가 된 날</th><th scope="col">시가 된 곳</th><th scope="col">근거 법률</th></tr></thead>
+  <tbody>{rows.map((x) => <tr><td>{date(x.l.ymd)}</td><td>{[...x.list.map(short), ...x.gone.map((g) => `${short(g)}(사라짐)`)].join(' · ')}</td><td>{x.l.ko}(법률 {x.l.no})</td></tr>)}</tbody>
+</table></div>
+<p>한 해에 시가 가장 많이 생긴 때는 1989년 1월 1일이에요. 오산·의왕·군포·시흥·하남에 지금은 없는 미금까지 여섯 곳이 한 법률로 시가 됐어요. 평택은 1986년에 평택읍이 평택시가 됐고, 1995년에 송탄시·평택군과 합쳐 지금의 평택시가 됐어요. 표에는 처음 시가 된 1986년에 적었어요.</p>
+
+<h2>두 가지 길: 읍이 떨어져 나오거나, 군이 통째로 바뀌거나</h2>
+<p>1989년까지 생긴 시는 대부분 군 안에서 커진 읍 하나가 떨어져 나온 거예요. 안양시는 시흥군 안양읍이었고, 의정부시는 양주군 의정부읍이었어요. 읍이 시가 되어 나가도 남은 군은 그대로 군으로 남았어요. 이렇게 군의 일부가 시가 된 곳이 {GG_CITIES.filter((c) => c.way === 'part').length}곳이에요.</p>
+<p>1992년 2월 1일에는 고양군 전체가 고양시가 됐어요. 1996년부터 2013년까지 시가 된 파주·이천·용인·안성·김포·화성·광주·양주·포천·여주도 모두 군 전체가 시가 된 곳이에요. 이 시들을 만든 법률의 이름에는 '도농복합형태의 시'라는 말이 들어 있어요. 도시와 농촌이 함께 있는 시라는 뜻이에요. 지방자치법 제10조 제2항은 인구 5만 명 이상의 도시 지역이 있는 군 같은 곳을 이런 시로 할 수 있다고 정해요. 그래서 이 열 곳에는 지금도 동과 함께 읍과 면이 있어요. 1992년에 시가 된 고양시는 지금 읍·면 없이 동만 있어요.</p>
+<p>남은 하나는 남양주시예요. 1995년 1월 1일에 미금시와 남양주군을 합쳐 남양주시를 만들었어요.</p>
+
+<h2>세 군에서 시가 열네 곳 나왔어요</h2>
+<p>옛 지도를 보면 지금의 시 여러 곳이 같은 군에 있었어요. 특히 시흥군·광주군·양주군 세 군에서 시가 {oldOf('siheung').length + oldOf('gwangju').length + oldOf('yangju').length}곳 나왔어요.</p>
+<RegionMap region="gyeonggi" tone={byOld} labels label="경기 지도: 옛 시흥군·광주군·양주군에서 나온 시를 군마다 다른 색으로 칠함" />
+<p class="d-key"><span><i class="sw" style={`background:${TONE_FILL.a}`} aria-hidden="true"></i>옛 시흥군</span> <span><i class="sw" style={`background:${TONE_FILL.c}`} aria-hidden="true"></i>옛 광주군</span> <span><i class="sw" style={`background:${TONE_FILL.d}`} aria-hidden="true"></i>옛 양주군</span></p>
+<ul>
+  <li><b>시흥군 → {oldOf('siheung').length}곳</b>: 안양읍(1973), 소하읍(1981, 광명), 과천면(1986)이 차례로 시가 됐고, 1989년에 의왕·군포가 시가 되면서 남은 땅이 시흥시가 되어 시흥군은 없어졌어요. 1986년에 생긴 안산시에도 시흥군 땅 일부가 들어갔어요.</li>
+  <li><b>광주군 → {oldOf('gwangju').length}곳</b>: 1973년에 성남, 1989년에 하남이 떨어져 나갔고, 남은 광주군이 2001년에 광주시가 됐어요. <a href={place('광주시')}>경기도 광주시</a>는 전남광주통합특별시와 다른 곳이에요.</li>
+  <li><b>양주군 → {oldOf('yangju').length}곳</b>: 1963년에 의정부, 1981년에 동두천이 시가 됐어요. 1980년에는 양주군에서 남양주군이 갈라졌고, 그 남양주군에서 구리(1986)가 시로 나갔어요. 남은 두 군은 남양주시(1995)와 양주시(2003)가 됐어요.</li>
+</ul>
+<p>이 세 군은 서울에도 땅을 내줬어요. 1962년 11월 21일에 공포된 법률로 광주군 언주면·중대면, 시흥군 신동면, 양주군 노해면 같은 곳이 서울에 들어갔어요.</p>
+
+<h2>사라진 시 둘: 송탄시와 미금시</h2>
+<p>1981년 7월 1일에 평택군 송탄읍이 송탄시가 됐어요. 1995년 5월 10일에 송탄시는 평택시·평택군과 합쳐져 지금의 평택시가 됐어요. 미금시는 1989년 1월 1일에 남양주군 미금읍이 시가 된 곳이에요. 1995년 1월 1일에 남양주군과 합쳐져 남양주시가 됐어요. 그래서 오래된 책이나 지도에는 송탄시와 미금시가 나와요.</p>
+<p>1981년 7월 1일은 인천이 직할시가 되어 경기도에서 나간 날이기도 해요. 1995년 3월 1일에는 경기도의 강화군과 옹진군이 인천광역시로 옮겨 갔어요.</p>
+
+<h2>지도에서 외울 때는</h2>
+<ol>
+  <li><b>서울 둘레부터</b>: 1989년까지 시가 된 서울 옆 여덟 곳(의정부·구리·하남·성남·과천·안양·광명·부천)을 먼저 짚어 보세요.</li>
+  <li><b>옛 군으로 묶기</b>: '시흥군에서 여섯, 광주군에서 셋, 양주군에서 다섯'처럼 묶으면 붙어 있는 시들이 한 덩어리로 기억돼요.</li>
+  <li><b>군 셋은 따로</b>: 지금도 군인 곳은 북쪽의 연천군과 동쪽의 가평군·양평군 세 곳뿐이에요. 이 셋만 외워 두면 나머지는 모두 시예요.</li>
+</ol>
+<p>수원시나 성남시처럼 안에 구가 있는 시도 있어요.{g4 && <> 시 안의 구가 서울의 구와 어떻게 다른지는 <a href={href(`/guide/${g4.slug}/`)}>{g4.title}</a>에 정리했어요.</>}</p>
+<div class="cta"><b>지도에서 바로 해 보기</b><a class="btn" href={href('/#/kr/gyeonggi')}>경기 31개 시·군 공부하기</a></div>
+
+<h2>출처</h2>
+<ul class="src">
+  <li>시가 된 날과 법률: 국가법령정보센터 연혁 법령 — {GG_LAWS.filter((l) => l.key !== '1949').map((l, i) => <>{i > 0 && ' · '}<a href={lawUrl(l.seq)}>법률 {l.no}</a></>)}</li>
+  <li>수원: 국가법령정보센터, <a href={lawUrl(6749)}>지방자치법(법률 제32호, 1949. 8. 15. 시행)</a> 부칙 · 한국민족문화대백과사전, <a href="https://encykorea.aks.ac.kr/Article/E0031604">수원시</a></li>
+  <li>시의 설치 기준: 국가법령정보센터, <a href="https://www.law.go.kr/법령/지방자치법/제10조">지방자치법 제10조</a>(법률 제21544호, 2026. 10. 15. 시행)</li>
+  <li>서울 편입과 인천: 국가법령정보센터, <a href={lawUrl(2670)}>서울특별시·도·군·구의관할구역변경에관한법률(법률 제1172호)</a> · <a href={lawUrl(2656)}>대구직할시및인천직할시설치에관한법률(법률 제3424호)</a> · <a href={lawUrl(2642)}>법률 제4802호 제10조(1995. 3. 1. 시행)</a></li>
+  <li>남양주군이 갈라진 해(1980): 남양주시청, <a href="https://www.nyj.go.kr/www/contents.do?key=2518">행정연혁</a></li>
+  <li>시·군 이름과 자리: 2026년 10월 1일 기준 행정동 경계를 썼어요.</li>
+</ul>

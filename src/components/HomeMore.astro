@@ -14,7 +14,9 @@ interface Props { lang?: 'ko' | 'en' }
 const { lang = 'ko' } = Astro.props;
 const en = lang === 'en';
 const hubs = HUBS.filter((s) => !en || s.hub!.en).map((s) => ({ t: (en ? s.hub!.en! : s.hub!.ko)[0], h: href(`${en ? '/en' : ''}/${s.key}/`) }));
-const guides = (en ? visibleGuidesEn() : visibleGuides()).map((g) => ({ t: g.title, h: href(`${en ? '/en' : ''}/guide/${g.slug}/`) }));
+// 가이드는 가장 최근에 고친 글 HOME_GUIDES 편만(2027-01-01 사용자 결정): 전부 늘어놓으면 가이드 목록 쪽과 겹치는 문장이 50% 를 넘는다(점검 5). 나머지는 '가이드 모두 보기'
+const HOME_GUIDES = 5;
+const guides = [...(en ? visibleGuidesEn() : visibleGuides())].sort((a, b) => b.updated.localeCompare(a.updated)).slice(0, HOME_GUIDES).map((g) => ({ t: g.title, h: href(`${en ? '/en' : ''}/guide/${g.slug}/`) }));
 const type = href(en ? '/en/#/type' : '/#/type'), blank = href(en ? '/en/blank-map/' : '/blank-map/'), all = href(en ? '/en/guide/' : '/guide/');
 ---
 <div class="wrap home-more">
@@ -36,7 +38,7 @@ const type = href(en ? '/en/#/type' : '/#/type'), blank = href(en ? '/en/blank-m
   </section>
   <nav class="hm-maps" aria-labelledby="hm-maps">
     <h2 id="hm-maps">{en ? 'Maps by region' : '지역별 지도'}</h2>
-    <p class="hm-sub">{en ? 'See a map with the names on it, and where each place is.' : '이름이 적힌 지도와 곳마다의 위치를 볼 수 있어요.'}</p>
+    <p class="hm-sub">{en ? 'See a map with the names on it, and where each place is.' : '이름이 적힌 지도와 각 지역의 위치를 볼 수 있어요.'}</p>
     <ul class="hm-list">{hubs.map((x) => <li><a href={x.h}>{x.t}</a></li>)}</ul>
   </nav>
   {guides.length > 0 && (

@@ -45,6 +45,10 @@ const TEXT: Record<string, { title: string; description: string }> = {
     title: 'Which District Is It In? A Map Guide to the Islands of Incheon',
     description: 'Incheon has 197 islands. This guide shows with maps and tables which town, township or district the islands of Ganghwa-gun, Ongjin-gun and Yeongjong-gu belong to, which ones have a bridge, and in what order to learn them.',
   },
+  'gyeonggi-cities-history': {
+    title: 'When Did the Counties of Gyeonggi-do Become Cities? The Order of Its 28 Cities',
+    description: 'In 1949 Suwon was the only city in what is now Gyeonggi-do; by 2013, when Yeoju became a city, there were 28. This guide traces the order using the laws that created each city and a map colored by the year, and covers the vanished cities of Songtan and Migeum.',
+  },
   'recall-practice': {
     title: 'Memorizing Administrative Areas with Map Quizzes: Recall Beats Rereading',
     description: 'Research suggests that trying to recall a hidden name sticks longer than reading it again. This guide covers that research, what is still unsettled about review spacing, and how Fill the Map uses it to order your study.',

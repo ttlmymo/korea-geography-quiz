@@ -1,0 +1,87 @@
+---
+// G7 English pair of guides/GyeonggiCities.astro (same meaning). Dates and laws come from lib/gg-cities.ts, which checks the names and counts
+// against the current boundary edition. No Korean text on English pages.
+import RegionMap from '../components/RegionMap.astro';
+import { href } from '../lib/paths';
+import { guideIfEn } from './registry';
+import { region, enNameOf, TONE_FILL, type Tone } from '../lib/geo';
+import { GG_LAWS, GG_CITIES, GG_GUN, GG_GONE, GG_PERIODS, GG_BY1989 as B, periodOf } from '../lib/gg-cities';
+
+const r = region('gyeonggi');
+const idOf = (ko: string) => r.items.find((x) => x.ko === ko)!.id;
+const en = (ko: string) => enNameOf(idOf(ko));
+const place = (ko: string) => href(`/en/gyeonggi/${r.items.find((x) => x.ko === ko)!.slug}/`);
+const PT: Tone[] = ['a', 'c', 'd', 'e'];
+const byPeriod: Record<string, Tone> = Object.fromEntries(GG_CITIES.map((c) => [idOf(c.ko), PT[periodOf(c)]]));
+const OLD: Record<string, Tone> = { siheung: 'a', gwangju: 'c', yangju: 'd' };
+const byOld: Record<string, Tone> = Object.fromEntries(GG_CITIES.filter((c) => c.old).map((c) => [idOf(c.ko), OLD[c.old!]]));
+const inP = (i: number) => GG_CITIES.filter((c) => periodOf(c) === i);
+const oldOf = (k: string) => GG_CITIES.filter((c) => c.old === k);
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const date = (ymd: readonly number[]) => `${MONTH[ymd[1] - 1]} ${ymd[2]}, ${ymd[0]}`;
+const GONE_EN: Record<string, string> = Object.fromEntries(GG_GONE.map((g) => [g.ko, g.en]));
+const rows = GG_LAWS.map((l) => ({ l, list: GG_CITIES.filter((c) => c.law === l.key).map((c) => en(c.ko)), gone: GG_GONE.filter((g) => g.law === l.key).map((g) => `${GONE_EN[g.ko]} (no longer exists)`) })).filter((x) => x.list.length || x.gone.length);
+const lawUrl = (seq: number) => `https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=${seq}`;
+const g4 = guideIfEn('autonomous-vs-general-gu');
+const part = GG_CITIES.filter((c) => c.way === 'part').length;
+---
+<div class="summary">
+  <b>Key points</b>
+  <span>1. Of the 31 cities and counties of Gyeonggi-do today, {GG_CITIES.length} are cities (si) and {GG_GUN.length} are counties (gun): {GG_GUN.map(en).join(', ')}. In 1949, Suwon was the only one that was already a city.</span>
+  <span>2. Cities appeared first around Seoul. Of the {B.ringAll} places that border Seoul, {B.ring} had become cities by 1989; of the {B.edgeAll} places on the edge of the province, only {B.edge} had.</span>
+  <span>3. Up to 1989, most cities began as a single town (eup) that split off from its county. From Goyang in 1992 onward, whole counties became cities at once.</span>
+</div>
+
+<h2>In 1949 there was only Suwon</h2>
+<p>The Local Autonomy Act took effect on August 15, 1949. Of the 31 places in Gyeonggi-do today, Suwon was the only one that was already a city on that day. Over the next 64 years more cities were added one by one, and when Yeoju became a city on September 23, 2013, the count reached {GG_CITIES.length}. Two other cities were created in between and later disappeared when they merged with others.</p>
+<p>A place becomes a city only by law. Article 10 of the Local Autonomy Act says that a city must be mostly urban in form and have a population of 50,000 or more. So every city in Gyeonggi-do has its own law that created it, and the day that law took effect is the day it became a city.</p>
+
+<h2>Color the map by the year each became a city</h2>
+<p>The 28 cities are colored in four groups by the year they became cities. The three places left white are still counties. The places that became cities early are gathered around Seoul, and the later ones spread outward.</p>
+<RegionMap en region="gyeonggi" tone={byPeriod} labels label="Map of Gyeonggi-do: cities colored in four colors by the year they became cities; Yeoncheon-gun, Gapyeong-gun and Yangpyeong-gun are not colored" />
+<p class="d-key">{GG_PERIODS.map((p, i) => <span><i class="sw" style={`background:${TONE_FILL[PT[i]]}`} aria-hidden="true"></i>{p.from}–{p.to} ({inP(i).length})</span>)} <span>White: still a county</span></p>
+<p>Of the {B.ringAll} places that border Seoul, {B.ring} had become cities by 1989. On the other hand, of the {B.edgeAll} places on the edge of Gyeonggi-do, only three had become cities by 1989: Siheung and Ansan on the coast and Pyeongtaek in the south. Of the {B.restAll} places in between, {B.rest} had become cities by 1989. The places that border Seoul but became cities late are Goyang (1992), Namyangju (1995), Gimpo (1998) and Yangju (2003). In all four, the whole county became a city at once.</p>
+<div class="tbl"><table>
+  <thead><tr><th scope="col">Became a city on</th><th scope="col">Cities</th><th scope="col">Law</th></tr></thead>
+  <tbody>{rows.map((x) => <tr><td>{date(x.l.ymd)}</td><td>{[...x.list, ...x.gone].join(', ')}</td><td>{x.l.en} (Act No. {x.l.no.replace(/\D/g, '')})</td></tr>)}</tbody>
+</table></div>
+<p>The year with the most new cities was 1989. On January 1, 1989, a single law made six places cities: Osan, Uiwang, Gunpo, Siheung, Hanam, and Migeum, which no longer exists. Pyeongtaek became a city twice: Pyeongtaek-eup became Pyeongtaek-si in 1986, and in 1995 it merged with Songtan-si and Pyeongtaek-gun to form today's Pyeongtaek-si. The table lists it under 1986, when it first became a city. Law names in the table are English translations of the Korean titles.</p>
+
+<h2>Two paths: a town splits off, or a whole county changes</h2>
+<p>Most of the cities created up to 1989 began as a single town that had grown inside its county and then split off. Anyang-si was Anyang-eup of Siheung-gun, and Uijeongbu-si was Uijeongbu-eup of Yangju-gun. When the town left to become a city, the rest stayed behind as a county. In all, {part} cities began as part of a county in this way.</p>
+<p>On February 1, 1992, all of Goyang-gun became Goyang-si. The ten places that became cities from 1996 to 2013, Paju, Icheon, Yongin, Anseong, Gimpo, Hwaseong, Gwangju, Yangju, Pocheon and Yeoju, were also whole counties that became cities. The titles of the laws that created them call them "urban-rural cities," meaning cities that contain both urban and rural areas. Article 10(2) of the Local Autonomy Act allows places such as a county with an urban area of 50,000 or more people to become this kind of city. That is why these ten still have towns (eup) and townships (myeon) alongside their neighborhoods (dong). Goyang-si, which became a city in 1992, now has only neighborhoods, with no towns or townships.</p>
+<p>The one remaining case is Namyangju-si. On January 1, 1995, Migeum-si and Namyangju-gun were merged to form Namyangju-si.</p>
+
+<h2>Fourteen cities came from three counties</h2>
+<p>Old maps show that many of today's cities were once in the same county. Three counties in particular, Siheung-gun, Gwangju-gun and Yangju-gun, produced {oldOf('siheung').length + oldOf('gwangju').length + oldOf('yangju').length} cities.</p>
+<RegionMap en region="gyeonggi" tone={byOld} labels label="Map of Gyeonggi-do: cities that came from the old Siheung-gun, Gwangju-gun and Yangju-gun, each county in a different color" />
+<p class="d-key"><span><i class="sw" style={`background:${TONE_FILL.a}`} aria-hidden="true"></i>Old Siheung-gun</span> <span><i class="sw" style={`background:${TONE_FILL.c}`} aria-hidden="true"></i>Old Gwangju-gun</span> <span><i class="sw" style={`background:${TONE_FILL.d}`} aria-hidden="true"></i>Old Yangju-gun</span></p>
+<ul>
+  <li><b>Siheung-gun → {oldOf('siheung').length} cities</b>: Anyang-eup (1973), Soha-eup (1981, now Gwangmyeong) and Gwacheon-myeon (1986) became cities in turn. In 1989 Uiwang and Gunpo became cities, the land that was left became Siheung-si, and Siheung-gun ceased to exist. Part of Siheung-gun also went into Ansan-si, created in 1986.</li>
+  <li><b>Gwangju-gun → {oldOf('gwangju').length} cities</b>: Seongnam split off in 1973 and Hanam in 1989, and the rest of Gwangju-gun became Gwangju-si in 2001. <a href={place('광주시')}>Gwangju-si in Gyeonggi-do</a> is a different place from the Jeonnam-Gwangju Integrated Special City.</li>
+  <li><b>Yangju-gun → {oldOf('yangju').length} cities</b>: Uijeongbu became a city in 1963 and Dongducheon in 1981. In 1980 Namyangju-gun split off from Yangju-gun, and Guri (1986) later left Namyangju-gun as a city. The two remaining counties became Namyangju-si (1995) and Yangju-si (2003).</li>
+</ul>
+<p>These three counties also gave land to Seoul. Under a law promulgated on November 21, 1962, areas such as Eonju-myeon and Jungdae-myeon of Gwangju-gun, Sindong-myeon of Siheung-gun and Nohae-myeon of Yangju-gun became part of Seoul.</p>
+
+<h2>Two vanished cities: Songtan and Migeum</h2>
+<p>On July 1, 1981, Songtan-eup of Pyeongtaek-gun became Songtan-si. On May 10, 1995, Songtan-si merged with Pyeongtaek-si and Pyeongtaek-gun to form today's Pyeongtaek-si. Migeum-si was created on January 1, 1989, from Migeum-eup of Namyangju-gun. On January 1, 1995, it merged with Namyangju-gun to form Namyangju-si. That is why old books and maps show Songtan-si and Migeum-si.</p>
+<p>July 1, 1981 is also the day Incheon became a directly governed city and left Gyeonggi-do. On March 1, 1995, Ganghwa-gun and Ongjin-gun of Gyeonggi-do moved to Incheon Metropolitan City.</p>
+
+<h2>When you learn them on the map</h2>
+<ol>
+  <li><b>Start around Seoul</b>: First find the eight places next to Seoul that became cities by 1989: Uijeongbu, Guri, Hanam, Seongnam, Gwacheon, Anyang, Gwangmyeong and Bucheon.</li>
+  <li><b>Group them by old county</b>: Grouping them as "six from Siheung-gun, three from Gwangju-gun, five from Yangju-gun" makes neighboring cities stick together as one block.</li>
+  <li><b>Learn the three counties separately</b>: The only places that are still counties are Yeoncheon-gun in the north and Gapyeong-gun and Yangpyeong-gun in the east. Learn these three, and everything else is a city.</li>
+</ol>
+<p>Some cities, such as Suwon-si and Seongnam-si, have districts (gu) inside them.{g4 && <> How those districts differ from the districts of Seoul is explained in <a href={href(`/en/guide/${g4.slug}/`)}>{g4.title}</a>.</>}</p>
+<div class="cta"><b>Try it on the map</b><a class="btn" href={href('/en/#/kr/gyeonggi')}>Learn the 31 cities and counties of Gyeonggi-do</a></div>
+
+<h2>Sources</h2>
+<ul class="src">
+  <li>Dates and laws: Korea Law Information Center, historical laws — {GG_LAWS.filter((l) => l.key !== '1949').map((l, i) => <>{i > 0 && ' · '}<a href={lawUrl(l.seq)}>Act No. {l.no.replace(/\D/g, '')}</a></>)}</li>
+  <li>Suwon: Korea Law Information Center, <a href={lawUrl(6749)}>Local Autonomy Act (Act No. 32, in force August 15, 1949)</a>, addenda · Encyclopedia of Korean Culture, <a href="https://encykorea.aks.ac.kr/Article/E0031604">Suwon-si</a></li>
+  <li>Requirements for a city: Korea Law Information Center, <a href="https://www.law.go.kr/법령/지방자치법/제10조">Local Autonomy Act, Article 10</a> (Act No. 21544, in force October 15, 2026)</li>
+  <li>Transfers to Seoul and Incheon: Korea Law Information Center, <a href={lawUrl(2670)}>Act No. 1172 (1962)</a> · <a href={lawUrl(2656)}>Act No. 3424 (1981)</a> · <a href={lawUrl(2642)}>Act No. 4802, Article 10 (in force March 1, 1995)</a></li>
+  <li>Year Namyangju-gun split off (1980): Namyangju City, <a href="https://www.nyj.go.kr/www/contents.do?key=2518">administrative history</a></li>
+  <li>City and county names and locations: administrative boundaries as of October 1, 2026.</li>
+</ul>
