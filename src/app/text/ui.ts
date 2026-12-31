@@ -193,7 +193,7 @@ export const UI_KO = {
   stNext: (n: number) => `다음에 배울 ${n}곳`,
   stAfterReview: (n: number) => `복습 뒤에 배울 ${n}곳`,
   stFirst: (n: number) => `처음 배울 ${n}곳`,
-  stNotYet: (n: number) => `${n}곳 · 아직`,
+  stNotYet: (n: number) => `${n}곳 · 공부 전`,
   /** 과 카드 네모 줄의 설명: '6곳 중 2곳 다 익힘, 4곳 익히는 중' / '5곳 모두 익히는 중' */
   dotsAria: (total: number, parts: [string, number][]) => (parts.length === 1 ? `${total}곳 모두 ${parts[0][0]}` : `${total}곳 중 ${parts.map(([s, n]) => `${n}곳 ${s}`).join(', ')}`),
   /** 과 카드의 짧은 이름: 종로구 → 종로 */
@@ -221,7 +221,7 @@ export const UI_KO = {
   /** 지역 고르기 칸의 한 줄: '25개 구 · 5과' */
   regionMeta: (count: string, n: number) => `${count} · ${n}과`,
   filledTag: (f: number, n: number) => `${f}/${n} 채움`,
-  notYet: '아직',
+  notYet: '공부 전',
   soon: '준비 중',
   /** 지역 고르기 지도 */
   pickerMap: '전국 지도. 열린 지역을 누르면 그 지역으로 가요',
@@ -295,7 +295,7 @@ export const UI_KO = {
   pickHead: (r: string, n: number, w: UnitWord) => `${r} ${n}개 ${w.one}`,
   pickHelp: '이름을 누르면 그곳의 과가 나와요',
   /** 구 고르기 지도 범례: 칸 하나 = 구 하나의 동 진도 */
-  pickKey: ['아직', '동을 익히는 중', '동을 다 익힘'],
+  pickKey: ['공부 전', '동을 익히는 중', '동을 다 익힘'],
   pickMap: (r: string) => `${r} 동 진도 지도. 칸을 누르면 그곳 동 단원으로 가요`,
   /** 단원 목록 칸: '17곳 · 3과' */
   unitMeta: (n: number, lessons: number) => `${n}곳 · ${lessons}과`,
@@ -377,7 +377,7 @@ export const UI_KO = {
   blankAfter: '종이로 다시 떠올리기 · 이 과 백지도 인쇄',
   /** 공부 화면 지도의 키보드 안내(aria-label)와 커서 칸 안내(읽기 자리) */
   mapKeys: '지도 — 화살표 키로 칸을 옮기고 Enter 로 누르세요. H 는 힌트',
-  cursorAt: (k: number, n: number) => `고를 칸 ${n}곳 가운데 ${k}번째 칸`,
+  cursorAt: (k: number, n: number) => `누를 수 있는 칸 ${n}곳 가운데 ${k}번째 칸`,
   // 지도 보기 화면 아래의 출처 줄('행정동 경계: 통계청 SGIS(공공누리 제1유형) · vuski/admdongkor(CC BY 4.0), 단순화·합침 가공')은 2026-11-18 사용자 결정으로 뺌
   // ('밑에 출처도 삭제 — 서울뿐 아니라 다른 도시도 전부'). 출처는 데이터 출처 쪽(/sources/)에만 둔다
   // 영어 동 단원 화면에 남겼던 이름 표기 안내('Neighborhood names: Revised Romanization of Korean (numbers as digits)')도 같은 날 사용자 결정으로 뺌

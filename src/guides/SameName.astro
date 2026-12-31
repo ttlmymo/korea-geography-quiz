@@ -33,7 +33,7 @@ const gu = guideIf('autonomous-vs-general-gu'), ic = guideIf('incheon-reform-202
 <h2>이름이 같은 구와 군은 일곱 가지예요</h2>
 <p>전국의 시·군·구 가운데 다른 곳과 이름이 똑같은 것은 일곱 가지예요. 다섯 가지는 중구·동구·서구·남구·북구이고, 나머지 둘은 강서구와 고성군이에요. 가운데나 방위를 이름으로 쓰는 다섯 가지만 더해도 {dirTotal}곳이에요.</p>
 <div class="tbl"><table>
-  <thead><tr><th scope="col">이름</th><th scope="col" class="num">곳 수</th><th scope="col">있는 곳</th></tr></thead>
+  <thead><tr><th scope="col">이름</th><th scope="col" class="num">개수</th><th scope="col">있는 곳</th></tr></thead>
   <tbody>{SAME_NAMES.map((k) => <tr><td>{k}</td><td class="num">{n(k)}</td><td>{samePlaces(k).map((p) => p.region).join(' · ')}</td></tr>)}</tbody>
 </table></div>
 <p>여기서 센 구는 구청장을 주민이 뽑는 자치구예요. 경북 포항시에도 남구와 북구가 있지만, 시 안에 둔 일반구라서 따로 봤어요.{gu && <> 두 가지 구가 어떻게 다른지는 <a href={href(`/guide/${gu.slug}/`)}>자치구와 일반구 글</a>에 있어요.</>}</p>

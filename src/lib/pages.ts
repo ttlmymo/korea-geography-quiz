@@ -143,6 +143,7 @@ const UPDATED: Record<string, string> = {
   '/guide/autonomous-vs-general-gu/': '2026-11-20',
   '/guide/seoul-25-gu/': '2026-11-19',
   '/guide/recall-practice/': '2027-01-01',
+  '/guide/same-name-districts/': '2027-01-01',   // 표 머리 '개수'
 };
 
 const later = (a: string, b?: string | null) => (b && b > a ? b : a);
