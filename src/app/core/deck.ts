@@ -3,8 +3,11 @@ import type { Mode, Question } from './questions.ts';
 import { learnQuestions } from './questions.ts';
 import { rngFrom } from './rng.ts';
 
-/** type = 쓰기 연습, old = 옛 이름 찾기(둘 다 시험처럼 저장하지 않는다 — ctx.typeDeck · ctx.oldDeck) */
-export type Kind = 'lesson' | 'quick' | 'mix' | 'check' | 'review' | 'type' | 'old';
+/** 이름을 대고 그곳을 찾는 별도 판: old = 옛 이름 찾기, heritage = 세계유산 찾기(기록·복습을 건드리지 않고 저장하지 않는다 — ctx.namedDeck) */
+export type NamedKind = 'old' | 'heritage';
+export const isNamed = (k: string | undefined): k is NamedKind => k === 'old' || k === 'heritage';
+/** type = 쓰기 연습(시험처럼 저장하지 않는다 — ctx.typeDeck) */
+export type Kind = 'lesson' | 'quick' | 'mix' | 'check' | 'review' | 'type' | NamedKind;
 export type Result = 'correct' | 'wrong' | 'dontknow';
 
 export interface Answer {
@@ -85,7 +88,7 @@ export function answer(d: Deck, a: Answer): Deck {
     if (n < MAX_RETRY) {
       next.retries = { ...d.retries, [q.id]: n + 1 };
       // 쓰기 연습은 다시 낼 때도 쓰기로(그 밖은 찾기)
-      next.queue = reinsert(d.queue, d.pos, { mode: q.mode === 'type' ? 'type' : 'find', id: q.id, retry: n + 1, ...(q.scope ? { scope: q.scope } : {}), ...(q.old ? { old: q.old } : {}) });
+      next.queue = reinsert(d.queue, d.pos, { mode: q.mode === 'type' ? 'type' : 'find', id: q.id, retry: n + 1, ...(q.scope ? { scope: q.scope } : {}), ...(q.named ? { named: q.named } : {}) });
     } else if (!d.missed.includes(q.id)) {
       next.missed = [...d.missed, q.id];
     }

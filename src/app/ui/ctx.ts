@@ -29,8 +29,8 @@ export interface Ctx {
   typePick?: { region: string; unit: 'sgg' | 'emd' | 'gu' | 'all' | 'rand'; emd: string | null };
   /** 지금 쓰기 연습 판이 전국 시·군·구 판이면 그 종류(전체 all · 무작위 rand, 2026-12-26). 그 판은 지역이 여럿이라 typeDeck.region 이 null */
   typeSet?: 'all' | 'rand' | null;
-  /** 옛 이름 찾기 판(2027-01-01 — 저장하지 않는다) */
-  oldDeck: Deck | null;
+  /** 옛 이름 찾기 · 세계유산 찾기 판(2027-01-01 — 저장하지 않는다). 어느 판인지는 kind */
+  namedDeck: Deck | null;
   daily: Daily | null;
   /** 오늘 푼 동 수(동 복습을 따로 셀 때, 계획서 N32 — kgq_dailyemd_v1) */
   dailyEmd: Daily | null;

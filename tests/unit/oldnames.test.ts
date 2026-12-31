@@ -6,7 +6,7 @@ import path from 'node:path';
 import { OLD_NAMES } from '../../src/app/oldnames.ts';
 import { createDeck, current, restoreDeck, summary } from '../../src/app/core/deck.ts';
 import type { Mastery } from '../../src/app/core/mastery.ts';
-import { OLD_ROUND, oldNameQuestions } from '../../src/app/core/questions.ts';
+import { NAMED_ROUND, namedQuestions } from '../../src/app/core/questions.ts';
 import { rngFrom } from '../../src/app/core/rng.ts';
 import { step } from '../../src/app/core/session.ts';
 import { UI_EN, UI_KO } from '../../src/app/text/ui.ts';
@@ -17,7 +17,7 @@ const read = (rel: string) => JSON.parse(fs.readFileSync(path.join(root, rel), '
 const T = 20000;
 
 test('자료: 곳·옛 이름이 겹치지 않고, 등록된 시·군·구이며, 지금 이름과 다르다', () => {
-  assert.ok(OLD_NAMES.length >= OLD_ROUND * 4);
+  assert.ok(OLD_NAMES.length >= NAMED_ROUND * 4);
   for (const k of ['id', 'ko', 'en'] as const) assert.equal(new Set(OLD_NAMES.map((o) => o[k])).size, OLD_NAMES.length, k);
   for (const o of OLD_NAMES) {
     const p = reg.place(o.id);
@@ -41,19 +41,19 @@ test('자료: 설명은 소개 글의 문장 그대로이고 그 옛 이름이 �
 
 test('판: 10문제, 같은 곳 없음, 과 범위 찾기, 그 화면 말의 이름·설명, 이미 낸 곳은 뒤로', () => {
   for (let s = 1; s <= 30; s++) {
-    const a = oldNameQuestions(reg, OLD_NAMES, 'ko', rngFrom(s));
-    assert.equal(a.length, OLD_ROUND);
-    assert.equal(new Set(a.map((q) => q.id)).size, OLD_ROUND);
-    assert.ok(a.every((q) => q.mode === 'find' && q.scope === 'lesson' && q.old));
-    const b = oldNameQuestions(reg, OLD_NAMES, 'en', rngFrom(s + 100), new Set(a.map((q) => q.id)));
+    const a = namedQuestions(reg, OLD_NAMES, 'ko', rngFrom(s));
+    assert.equal(a.length, NAMED_ROUND);
+    assert.equal(new Set(a.map((q) => q.id)).size, NAMED_ROUND);
+    assert.ok(a.every((q) => q.mode === 'find' && q.scope === 'lesson' && q.named));
+    const b = namedQuestions(reg, OLD_NAMES, 'en', rngFrom(s + 100), new Set(a.map((q) => q.id)));
     assert.ok(b.every((q) => !a.some((x) => x.id === q.id)));
     const o = OLD_NAMES.find((x) => x.id === b[0].id)!;
-    assert.deepEqual(b[0].old, { name: o.en, story: o.storyEn });
+    assert.deepEqual(b[0].named, { name: o.en, story: o.storyEn });
   }
 });
 
 test('한 판: 틀린 문제는 옛 이름 그대로 다시 나오고, 숙달·오늘 푼 수는 바뀌지 않는다', () => {
-  const qs = oldNameQuestions(reg, OLD_NAMES, 'ko', rngFrom(7));
+  const qs = namedQuestions(reg, OLD_NAMES, 'ko', rngFrom(7));
   const mastery: Mastery = {};
   let d = createDeck('old', qs, { seed: 7 });
   let daily = null as Parameters<typeof step>[3];
@@ -62,27 +62,27 @@ test('한 판: 틀린 문제는 옛 이름 그대로 다시 나오고, 숙달·�
   let n = 0;
   while (current(d)) {
     const q = current(d)!;
-    if (q.retry) { assert.equal(q.id, wrongId); assert.deepEqual(q.old, qs[0].old); }
+    if (q.retry) { assert.equal(q.id, wrongId); assert.deepEqual(q.named, qs[0].named); }
     const r = step(reg, d, mastery, daily, q.id === wrongId ? { result: 'dontknow' } : { result: 'correct' }, T);
     assert.deepEqual(r.mastery, {});
     assert.equal(r.daily.n, 0);
     d = r.deck; daily = r.daily; fin = r.finished; n++;
   }
-  assert.equal(n, OLD_ROUND + 2);
-  assert.equal(fin?.firstTry, OLD_ROUND - 1);
-  assert.equal(summary(d).total, OLD_ROUND);
+  assert.equal(n, NAMED_ROUND + 2);
+  assert.equal(fin?.firstTry, NAMED_ROUND - 1);
+  assert.equal(summary(d).total, NAMED_ROUND);
   assert.equal(restoreDeck(d), null);   // 저장하지 않는 판
 });
 
 test('문구: 두 말 모두 있고 홈의 보기(하슬라)는 자료에 있다', () => {
   for (const L of [UI_KO, UI_EN]) {
-    assert.ok(L.kind.old && L.oldAsk && L.exitOld && L.oldFail);
-    assert.match(L.oldEnd(7, 10), /7/);
+    assert.ok(L.kind.old && L.named.old.ask && L.exitNamed && L.namedFail);
+    assert.match(L.named.old.end(7, 10), /7/);
   }
-  assert.equal(UI_KO.oldTell('하슬라', '강릉시'), '하슬라 → 지금 강릉시');
+  assert.equal(UI_KO.named.old.tell('하슬라', '강릉시'), '하슬라 → 지금 강릉시');
   const h = OLD_NAMES.find((o) => o.ko === '하슬라')!;
-  assert.ok(UI_KO.oldLead.includes(h.ko) && UI_EN.oldLead.includes(h.en));
-  assert.ok(UI_KO.oldLead.includes(`${OLD_ROUND}문제`) && UI_EN.oldLead.includes(`${OLD_ROUND} questions`));
+  assert.ok(UI_KO.named.old.lead.includes(h.ko) && UI_EN.named.old.lead.includes(h.en));
+  assert.ok(UI_KO.named.old.lead.includes(`${NAMED_ROUND}문제`) && UI_EN.named.old.lead.includes(`${NAMED_ROUND} questions`));
 });
 
 test('지역이 섞인 판: 지도를 없앨 때 누름 수신기를 모두 떼고, 다른 지역 지도의 누름은 답으로 받지 않는다', () => {

@@ -19,6 +19,7 @@ export type Route =
   | { name: 'explore'; region: string; slug: string | null }
   | { name: 'review' }
   | { name: 'old' }                                  // 옛 이름 찾기(#/old, 2027-01-01 — 여러 지역이 섞인 10문제)
+  | { name: 'heritage' }                             // 세계유산 찾기(#/heritage, 2027-01-01 — 위와 같은 틀)
   | { name: 'rank' };
 
 /** 경로가 가리키는 지역·과·곳이 있는지 묻는다(색인에서). lesson·slug 의 region 은 동 단원 키일 수도 있다(단원 파일을 받기 전에는 동 색인으로 판정) */
@@ -69,7 +70,7 @@ function match(parts: string[], k: Known): Route | null {
   if (a === 'review' && parts.length === 1) return { name: 'review' };
   if (a === 'rank' && parts.length === 1) return { name: 'rank' };
   if (a === 'type' && parts.length === 1) return { name: 'typeSet' };
-  if (a === 'old' && parts.length === 1) return { name: 'old' };
+  if ((a === 'old' || a === 'heritage') && parts.length === 1) return { name: a };
   if (a !== 'kr') return null;
   if (parts.length === 1) return { name: 'regions' };
   if (!k.region(region)) return null;
@@ -143,6 +144,7 @@ export function toHash(r: Route): string {
     case 'review': return '#/review';
     case 'typeSet': return '#/type';
     case 'old': return '#/old';
+    case 'heritage': return '#/heritage';
     case 'rank': return '#/rank';
   }
 }

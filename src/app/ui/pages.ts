@@ -549,11 +549,11 @@ export function homePage(ctx: Ctx): Page {
   // 일반구(E7)는 그 일반구가 든 시 칸
   const reviewCells = [...new Set(reviewHere.map((id) => (inRegion.has(id) ? id : reg.place(id)?.item.si ?? cellOfUnitKey(reg, reg.unitOf(id)?.key ?? reg.place(id)?.region.key ?? '') ?? id)))].filter((id) => inRegion.has(id));
   const maps: Record<string, MapSpec> = { main: { ...homeMap(ctx, r, f, { focus: focusIds, review: reviewCells, reviewDay, unit: unitCells.filter((id) => inRegion.has(id)) }), ...viewSpec(r, mv) } };
-  // 옛 이름 찾기(2027-01-01): 지역과 상관없는 10문제 판이라 지역 구역(h-main)과 과 목록 사이에 한 줄
-  const old = `<a class="h-old" href="${link({ name: 'old' })}" data-card="old"><span class="h-ot">${esc(L.kind.old)}</span><span class="h-os">${esc(L.oldLead)}</span><i aria-hidden="true">→</i></a>`;
+  // 옛 이름 찾기 · 세계유산 찾기(2027-01-01): 지역과 상관없는 10문제 판이라 지역 구역(h-main)과 과 목록 사이에 한 줄씩
+  const named = (['old', 'heritage'] as const).map((k) => `<a class="h-named" href="${link({ name: k })}" data-card="${k}"><span class="h-nt">${esc(L.kind[k])}</span><span class="h-ns">${esc(L.named[k].lead)}</span><i aria-hidden="true">→</i></a>`).join('');
   const html = `<div class="page home">${tabs}
     <div class="h-main">${hero}${prog}${mapCol}</div>
-    ${old}${path}${more}</div>`;
+    ${named}${path}${more}</div>`;
   return { html, maps };
 }
 

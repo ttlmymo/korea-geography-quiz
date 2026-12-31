@@ -4,7 +4,7 @@
 // (좁은 화면은 단추 띠가 위로 늘어나고 지도 칸이 줄어든다). 같은 DOM 을 CSS 가 두 배치로 놓는다(app.css).
 // 답 하나는 core/session 의 step() 으로 판·숙달·오늘 푼 수에 함께 반영하고 곧바로 저장한다(문제마다 저장).
 // 지도는 같은 지역이면 그대로 두고 상태만 바꾼다
-import { current, manualNext, progress, type Answer, type Deck, type Summary } from '../core/deck.ts';
+import { current, isNamed, manualNext, progress, type Answer, type Deck, type Summary } from '../core/deck.ts';
 import { get } from '../core/mastery.ts';
 import type { Question } from '../core/questions.ts';
 import { step } from '../core/session.ts';
@@ -26,7 +26,7 @@ import { ICON, esc } from './dom.ts';
 import { STAGE_SCALE_MIN, insetPad, shapesOf, wholeView } from './maps.ts';
 import { gaArgs } from '../core/units.ts';
 
-export type Slot = 'lesson' | 'other' | 'check' | 'type' | 'old';
+export type Slot = 'lesson' | 'other' | 'check' | 'type' | 'named';
 export interface PlayEnd { deck: Deck; finished: Summary; newly: string[] }
 type Phase = 'ask' | 'met' | 'ok' | 'wrong' | 'dk' | 'fixed' | 'cok' | 'cno' | 'tok' | 'tno';
 
@@ -92,17 +92,17 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
   const typeIn = typeForm.querySelector('input') as HTMLInputElement;
   /** 판정한 때 — 조합 끝 Enter 와 이어진 Enter 가 겹쳐 들어와 판정 글을 보기도 전에 넘어가지 않게 */
   let judgedAt = 0;
-  const deckOf = (): Deck | null => (slot === 'lesson' ? ctx.lessonDeck : slot === 'other' ? ctx.otherDeck : slot === 'type' ? ctx.typeDeck : slot === 'old' ? ctx.oldDeck : ctx.checkDeck);
+  const deckOf = (): Deck | null => (slot === 'lesson' ? ctx.lessonDeck : slot === 'other' ? ctx.otherDeck : slot === 'type' ? ctx.typeDeck : slot === 'named' ? ctx.namedDeck : ctx.checkDeck);
   const setDeck = (d: Deck | null) => {
     if (slot === 'lesson') ctx.lessonDeck = d;
     else if (slot === 'other') ctx.otherDeck = d;
     else if (slot === 'type') ctx.typeDeck = d;
-    else if (slot === 'old') ctx.oldDeck = d;
+    else if (slot === 'named') ctx.namedDeck = d;
     else ctx.checkDeck = d;
   };
   const nm = (id: string) => placeName(ctx.reg, id);
   /** 단원이 섞이는 판(오늘 복습)의 곳 이름: 동은 '종로구 청운효자동'(계획서 N12). 과·단원 판은 동 이름만 */
-  const listName = (id: string) => (['review', 'old'].includes(deckOf()?.kind ?? '') ? L.fullName(ctx.reg, id) : nm(id));
+  const listName = (id: string) => (deckOf()?.kind === 'review' || isNamed(deckOf()?.kind) ? L.fullName(ctx.reg, id) : nm(id));
 
   let map: SvgMap | null = null;
   let shapes: Shapes | null = null;      // 지금 지도의 칸 모양(섬 상자 자리 고르기에 쓴다)
@@ -180,9 +180,9 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     const l = r && d.lesson !== null ? ctx.reg.lesson(r.key, d.lesson) : null;
     // 전국 시·군·구 쓰기 연습(지역 없는 쓰기 판, 2026-12-26): '전국 시·군·구 쓰기 연습'
     if (d.kind === 'type' && !r) return `${L.typeNatName} ${L.kind.type}`;
-    // 옛 이름 찾기: '옛 이름 찾기 · 강원'(지금 문제의 지역 — 어느 지도인지 알려 준다)
-    const at = d.kind === 'old' && q ? ctx.reg.place(q.id)?.region : null;
-    if (at) return `${L.kind.old} · ${L.region(at)}`;
+    // 옛 이름·세계유산 찾기: '옛 이름 찾기 · 강원'(지금 문제의 지역 — 어느 지도인지 알려 준다)
+    const at = isNamed(d.kind) && q ? ctx.reg.place(q.id)?.region : null;
+    if (at) return `${L.kind[d.kind]} · ${L.region(at)}`;
     return l ? `${L.region(r!)} ${L.lessonNo(l.no)} · ${L.lesson(l)}` : `${r ? `${L.region(r)} ` : ''}${L.kind[d.kind] ?? ''}`;
   }
 
@@ -192,7 +192,8 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
    */
   function band(): string {
     if (!q) return '';
-    const p = q.old ? { pre: '', big: q.old.name, post: L.oldAsk } : L.promptParts(ctx.reg, q.mode, q.id);
+    const nk = deckOf()?.kind;
+    const p = q.named && isNamed(nk) ? { pre: q.named.pre ?? '', big: q.named.name, post: L.named[nk].ask } : L.promptParts(ctx.reg, q.mode, q.id);
     // 오늘 복습(단원이 섞임)의 동 문제는 단원 이름을 앞에 한 번(N12: '종로구 · 청운효자동을 찾아 누르세요'), 일반구 문제는 시 이름('수원시 · 장안구를'),
     // 여러 지역에 같은 이름이 있는 시·군·구는 지역 이름('부산 · 중구를' — E11, 영어 'Busan ·'). 동 단원 이름은 L.unitName(영어 'Jongno-gu ·' — EN_EMD 7.1)
     // 앞 이름 셈은 text/ui.ts mixPre(시험이 두 말 출력을 견준다)
@@ -225,9 +226,9 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     const lineText = L.line(ctx.reg, id);
     // 이름 이야기 한 줄(app/story.ts — 원문 확인한 소개 글의 한 문장): 만나기·고르기 맞음·모르겠어요·고침·손으로 넘기는 맞음 카드에만.
     // 틀린 뒤·자동으로 넘어가는 맞음·시험에는 싣지 않는다(판정 글에 눈이 가게)
-    // 옛 이름 찾기는 그 옛 이름이 나오는 문장을 싣는다
-    const storyText = q.old?.story ?? storyOf(id, L.lang);
-    const story = storyText ? `<p class="fb-story"><span class="st-tag">${esc(L.storyTag)}</span>${esc(storyText)}</p>` : '';
+    // 옛 이름·세계유산 찾기는 그 이름의 설명을 싣는다
+    const storyText = q.named?.story ?? storyOf(id, L.lang);
+    const story = storyText ? `<p class="fb-story"><span class="st-tag">${esc(isNamed(d.kind) ? L.named[d.kind].tag : L.storyTag)}</span>${esc(storyText)}</p>` : '';
     const line = lineText ? `<p class="fb-line">${esc(lineText)}</p>` : '';
     if (q.mode === 'meet') {
       if (phase === 'ask') return `${line}${story}${hintP(L.meetAct)}`;
@@ -259,7 +260,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     }
     if (phase === 'wrong') {
       const t = L.wrong(ctx.reg, wrongInfo(ctx.reg, id, picked!), false);
-      const tell = q.old ? `<p class="fb-line">${esc(L.oldTell(q.old.name, nm(id)))}</p>` : '';
+      const tell = q.named && isNamed(d.kind) ? `<p class="fb-line">${esc(L.named[d.kind].tell(q.named.name, nm(id)))}</p>` : '';
       return `${title(`✕ ${esc(t.title)}`)}${tell}<p class="fb-line">${esc(whereOf(t.where, id))}</p>${hintP(`○ ${t.act}`)}`;
     }
     if (phase === 'dk') { const t = L.dontKnow(ctx.reg, id); return `${title(esc(t.title))}${line}${story}${hintP(t.act)}`; }
@@ -386,8 +387,8 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     };
     const pairs: string[] = [];
     for (const x of d.log) if (x.result === 'wrong' && x.tapped) { const k = `${nm(x.id)} ↔ ${nm(x.tapped)}`; if (!pairs.includes(k)) pairs.push(k); }
-    // 쓰기 연습·옛 이름 찾기는 이름이 곧 답이라, 아직 답하지 않은 곳과 지금 풀고 있는 곳(다시 낸 문제 포함)의 이름을 가린다
-    const hide = (id: string) => (d.kind === 'type' || d.kind === 'old') && (!d.log.some((x) => x.id === id) || (q?.id === id && phase === 'ask'));
+    // 쓰기 연습·옛 이름 찾기·세계유산 찾기는 이름이 곧 답이라, 아직 답하지 않은 곳과 지금 풀고 있는 곳(다시 낸 문제 포함)의 이름을 가린다
+    const hide = (id: string) => (d.kind === 'type' || isNamed(d.kind)) && (!d.log.some((x) => x.id === id) || (q?.id === id && phase === 'ask'));
     ui.list.innerHTML = ids.map((id) => {
       const [c, t] = st(id);
       const now = q?.id === id;
@@ -481,7 +482,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     const f = fillsOf(ctx.mastery, place.region);
     const guide = L.lang === 'en' ? L.short : L.name;
     map.setDimLabels(wide ? [] : place.region.items.filter((it) => !scope.includes(it.id) && f[it.id] > 0).map((it) => ({ id: it.id, text: guide(it) })));
-    paintKey(wide, split, d.kind === 'review' || d.kind === 'old');
+    paintKey(wide, split, d.kind === 'review' || isNamed(d.kind));
     fitBox = boxOf(fit);
     curPad = placeMap();
     map.setHome(fitBox, curPad, map.isZoomed());
@@ -710,8 +711,8 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
       return;
     }
     const t = q.id;
-    // 옛 이름 찾기는 1단계 문장이 지금 이름을 말해 답이 드러나므로 바로 후보 좁히기로
-    if (hintLevel === 0 && !q.old) {
+    // 옛 이름·세계유산 찾기는 1단계 문장이 지금 이름을 말해 답이 드러나므로 바로 후보 좁히기로
+    if (hintLevel === 0 && !q.named) {
       if (curIsles.includes(t)) {
         hintLevel = 1;
         hintText = { clue: L.isleWhere(ctx.reg, t, true), ref: '' };
@@ -753,7 +754,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
 
   function askExit() {
     const d = deckOf();
-    root.querySelector('.pq-t')!.textContent = d?.kind === 'check' ? L.exitCheck : d?.kind === 'type' ? L.exitType : d?.kind === 'old' ? L.exitOld : L.exitSaved;
+    root.querySelector('.pq-t')!.textContent = d?.kind === 'check' ? L.exitCheck : d?.kind === 'type' ? L.exitType : isNamed(d?.kind) ? L.exitNamed : L.exitSaved;
     ui.scrim.hidden = false;
     (root.querySelector('[data-pact="stay"]') as HTMLElement).focus();
   }
@@ -768,7 +769,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     focusFrom = (ui.act.contains(b) || ui.opts.contains(b)) && a !== 'next' ? a ?? null : null;
     if (a === 'exit') askExit();
     else if (a === 'stay') ui.scrim.hidden = true;
-    else if (a === 'leave') { ui.scrim.hidden = true; if (slot === 'check' || slot === 'type' || slot === 'old') setDeck(null); onExit(); }
+    else if (a === 'leave') { ui.scrim.hidden = true; if (slot === 'check' || slot === 'type' || slot === 'named') setDeck(null); onExit(); }
     else if (a === 'next') next();
     else if (a === 'hint') hint();
     else if (a === 'dk') dontKnow();

@@ -1,9 +1,9 @@
 // 옛 이름 찾기(2027-01-01 사용자 승인, 학습 계획 R6)의 자료: 곳마다 옛 이름(또는 옛 나라 이름) 하나와 설명 문장.
 // 설명은 새로 쓰지 않는다 — 원문 확인을 마친 소개 글(한 seoul-intro·intro-kr, 영 intro-en)의 문장을 그대로 옮긴 것(tests/unit/oldnames.test.ts 가 대조한다).
 // 소개 글을 고치면 여기도 함께 고친다. 판을 열 때만 받는다(main.ts 의 동적 import — 부팅 묶음에 넣지 않는다)
-export interface OldName { id: string; ko: string; en: string; storyKo: string; storyEn: string }
+import type { NamedItem } from './core/questions.ts';
 
-export const OLD_NAMES: readonly OldName[] = [
+export const OLD_NAMES: readonly NamedItem[] = [
   { id: 'kr:sgg:12150', ko: "승평", en: "Seungpyeong", // 순천시
     storyKo: "순천은 통일신라 경덕왕 16년(757)에 승평군이라 불렸어요.",
     storyEn: "In the 16th year of King Gyeongdeok of Silla (757), Suncheon was called Seungpyeong-gun." },
