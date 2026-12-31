@@ -126,11 +126,11 @@ export function dontKnowKo(reg: Registry, id: string): { title: string; act: str
 
 /**
  * 찾기 힌트 1단계 문장(core/hint.ts): 기준 칸에서 본 정답 쪽. 오답 문장(wrongKo where)과 같은 꼴 —
- * '중구는 이번 판에서 본 종로구의 남쪽 옆이에요' · '중구는 용산구에서 북쪽 방향이에요'
+ * '중구는 앞에서 본 종로구의 남쪽 옆이에요' · '중구는 용산구에서 북쪽 방향이에요'
  */
 export function hintKo(reg: Registry, h: HintRef, target: string): { clue: string; ref: string } {
   const t = nm(reg, target), r = nm(reg, h.ref);
-  const pre = h.why === 'round' ? '이번 판에서 본 ' : h.why === 'known' ? '잘 아는 ' : '';
+  const pre = h.why === 'round' ? '앞에서 본 ' : h.why === 'known' ? '잘 아는 ' : '';
   return {
     clue: h.adjacent ? `${eunNeun(t)} ${pre}${r}의 ${DIR_KO[h.dir]} 옆이에요` : `${eunNeun(t)} ${pre}${r}에서 ${DIR_KO[h.dir]} 방향이에요`,
     ref: `점선으로 두른 칸이 ${ieyo(r)}`,

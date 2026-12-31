@@ -97,7 +97,7 @@ export const UI_KO = {
   hintClue: (reg: Registry, h: HintRef, target: string) => hintKo(reg, h, target),
   /** 찾기 힌트 2단계 */
   hintNarrow: '밝게 남은 칸 가운데 정답이 있어요',
-  checkNote: '힌트 없이 한 번에 판정해요',
+  checkNote: '힌트 없이 풀고, 한 번 답하면 바로 채점해요',
   quickNote: '힌트 없이 찾아요. 맞힌 곳은 배우기를 건너뛰어요',
   autoNote: '잠시 뒤 다음 문제로 넘어가요',
   tapMarked: '○ 표시한 칸을 눌러 보세요',
@@ -107,8 +107,8 @@ export const UI_KO = {
   exitCheck: '시험을 그만하면 이번 시험 결과는 남지 않아요',
   exitSaved: '지금까지 푼 것은 저장돼요. 홈에서 이어서 할 수 있어요',
   resetView: '⤢ 전체 보기',
-  sideAria: '이번 판의 곳',
-  st: { no: '✕ 헷갈림', ok: '○ 맞힘', met: '만남', new: '아직' },
+  sideAria: '이번에 공부할 곳',
+  st: { no: '✕ 헷갈림', ok: '○ 맞힘', met: '살펴봄', new: '풀기 전' },
   confused: '헷갈린 곳',
   kind: { review: '오늘 복습', mix: '전체 연습', check: '시험', type: '쓰기 연습' } as Record<string, string>,
   studying: '공부 중',
@@ -125,16 +125,16 @@ export const UI_KO = {
   findNote: '틀려도 괜찮아요. 정답이 어느 쪽에 있는지 알려 드려요',
   /** 머리의 문제 수 낱말: '17 / 19 문제' */
   qUnit: '문제',
-  /** '이번 판의 곳' 목록에서 지금 묻는 곳 */
+  /** '이번에 공부할 곳' 목록에서 지금 묻는 곳 */
   stNow: '지금 문제',
-  stHidden: '이름 가림',  // 쓰기 연습: 아직 쓰지 않은 곳의 이름(목록에서 답이 보이지 않게)
+  stHidden: '정답 숨김',  // 쓰기 연습: 아직 쓰지 않은 곳의 이름(목록에서 답이 보이지 않게)
   /** 지도 위 캡션 */
   mapCap: (mode: string): string => (mode === 'meet' ? '이름표를 보며 만나요' : '이름을 가린 지도'),
   /** 지도 아래 조작 안내: [마우스, 터치] */
   mapHelp: ['끌어서 옮기고, 휠로 확대해요', '끌어서 옮기고, 두 손가락으로 확대해요'],
   /** 문제 지도 범례(한강은 legendRiver) */
   /** ctxOther: 오늘 복습 판(과 범위 지도)의 바탕 칸 — 머리가 '오늘 복습'이라 '이번 과'가 무엇인지 맞지 않아서 */
-  playKey: { pick: '고를 칸', outlined: '테두리 친 칸', ctxLesson: '이번 과 아님', ctxScreen: '이번 화면 아님', ctxOther: '다른 과', hintOff: '힌트로 뺀 칸', hintRef: '힌트 기준 칸' },
+  playKey: { pick: '누를 수 있는 칸', outlined: '테두리 친 칸', ctxLesson: '이번 과에 없는 곳', ctxScreen: '지금 문제에 없는 곳', ctxOther: '다른 과', hintOff: '힌트로 뺀 칸', hintRef: '힌트 기준 칸' },
   // 홈
   notes: { saved: '기록은 이 브라우저에만 저장돼요', noStore: '이 창에서는 기록이 저장되지 않아요. 창을 닫으면 처음으로 돌아가요', inApp: '앱 안에서 연 화면이에요. 기록은 이 앱 안에만 남아요 · 크롬·사파리 같은 브라우저로 열면 그 브라우저에 따로 쌓여요' },
   rangeMap: (r: string, no: string) => `${r} ${no} 범위 지도`,
@@ -162,7 +162,7 @@ export const UI_KO = {
   settings: '설정',
   // 2026-11-18 사용자 결정(안 2 — 전 문구 '정답을 맞히면 잠시 뒤 저절로 …' · '한 판에서 같은 곳을 처음 두 번 맞혔을 때는 …'가 어색하다)
   autoNext: ['정답을 맞히면 다음 문제로 자동으로 넘어가기', '새로 맞힌 곳은 처음 두 번까지 위치 설명이 나와요. 이때는 [다음]을 눌러야 넘어가요'],
-  legend: ['아직', '익히는 중', '익히는 중', '다 익힘'],
+  legend: ['공부 전', '익히는 중', '익히는 중', '다 익힘'],
   // 홈(합본 디자인 3.2): 지역 탭 · 큰 제목 · 진도 · 과 카드 줄. 제목의 '\n' 은 줄바꿈
   homeTabs: '지역 고르기',
   tabDue: '오늘 복습 있음',
@@ -259,12 +259,12 @@ export const UI_KO = {
   typeArea: '지역',
   typeLevel: '단위',
   typeWhich: (w: string) => `어느 ${w}`,
-  typeRnd: '아무 곳',
+  typeRnd: '무작위',
   typeNatAll: (n: number) => `시·군·구 전체 ${n}곳`,
   typeNatRand: (n: number) => `시·군·구 무작위 ${n}곳`,
   typeNatName: '전국 시·군·구',
   typeUnitOpt: (name: string, n: number) => `${name} · ${n}곳`,
-  typeRndAria: '아무 곳이나 고르기',
+  typeRndAria: '무작위로 고르기',
   typeSgg: (count: string) => count,
   typeDong: (n: number) => `동 ${n}곳`,
   typeGu: (n: number) => `일반구 ${n}곳`,
@@ -283,7 +283,7 @@ export const UI_KO = {
   typeFollowWrong: '표시한 곳의 이름을 그대로 따라 써 보세요',
   typeUnknown: '이 지역에 없는 이름이에요. 다시 써 보세요',
   typeUseInput: '이름을 써서 답해 주세요',
-  exitType: '그만하면 이번 판은 처음부터 다시 해요. 맞게 쓴 곳은 기록에 남아요',
+  exitType: '그만하면 다음에는 처음부터 다시 풀어요. 맞게 쓴 곳은 기록에 남아요',
   dong: ['동까지 공부하기', '구 하나를 골라 그 구의 동을 익혀요'],
   // 동 단원(계획서 E5): 구 고르기(#/kr/{지역}/emd) · 단원 쪽(#/kr/{지역}/emd/{단원})
   /** 구 고르기 큰 제목: '어느 구의 동을
@@ -367,7 +367,7 @@ export const UI_KO = {
   // 2026-11-18 사용자가 정한 문구(전 '${r}의 곳을 누르면 위치와 이웃이 나와요' — '서울의 곳'이 어색하다). 지역 이름은 쓰지 않는다
   exploreEmpty: (_r: string) => '지도에서 한 곳을 누르면 위치와 주변에 위치한 곳을 알려 줘요',
   touching: '맞닿은 곳',
-  practice: (no: string) => `이곳이 든 ${no} 연습하기`,
+  practice: (no: string) => `이곳이 있는 ${no} 연습하기`,
   readMore: '자세히 읽기',
   /** 공부 카드·둘러보기의 이야기 한 줄 앞 꼬리표(app/story.ts) */
   storyTag: '역사',
@@ -384,7 +384,7 @@ export const UI_KO = {
   // 그 밖
   mapFail: '지도를 불러오지 못했어요. 연결을 확인하고 새로 고쳐 주세요',
   loadFail: ['지도를 불러오지 못했어요', '연결을 확인하고 새로 고쳐 주세요'],
-  reviewEnd: '오늘 복습 끝! 칠한 곳이 더 단단해졌어요',
+  reviewEnd: '오늘 복습 끝! 기억이 더 단단해졌어요',
   mixEnd: (r: string) => `${r} 전체 연습 끝!`,
   back: '뒤로',
   /** 섬 상자 글(축척은 상자마다 막대로 — map/isles.ts insetScale. 2026-11-15 전에는 '먼 섬 · 축척 다름') */
@@ -629,10 +629,10 @@ export const UI_EN: UI = {
   findNote: "It's okay to get it wrong. We'll show you which way the answer lies",
   qUnit: 'questions',
   stNow: 'Now',
-  stHidden: 'Name hidden',
+  stHidden: 'Answer hidden',
   mapCap: (mode: string) => (mode === 'meet' ? 'Meet it by its label' : 'Map with names hidden'),
   mapHelp: ['Drag to move, scroll to zoom', 'Drag to move, pinch to zoom'],
-  playKey: { pick: 'Choices', outlined: 'Outlined', ctxLesson: 'Not this lesson', ctxScreen: 'Not on this screen', ctxOther: 'Other lessons', hintOff: 'Ruled out by hint', hintRef: 'Hint landmark' },
+  playKey: { pick: 'Choices', outlined: 'Outlined', ctxLesson: 'Not this lesson', ctxScreen: 'Not in this question', ctxOther: 'Other lessons', hintOff: 'Ruled out by hint', hintRef: 'Hint landmark' },
   notes: { saved: 'Your progress is saved in this browser only', noStore: "This window can't save progress. Closing it starts over", inApp: 'You opened this inside an app. Progress stays in that app · A browser such as Chrome or Safari keeps its own record' },
   rangeMap: (r: string, no: string) => `Map of ${r} ${no}`,
   newSub: 'Meet the places one by one on the map, then find them with the names hidden',
