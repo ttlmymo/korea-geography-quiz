@@ -1852,13 +1852,16 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
     opt.onTap?.(tap, { px, py });
   }
 
+  // 지도 칸(host)은 지역이 바뀌어도 같은 요소라, 없앨 때 누름 수신기를 함께 뗀다. 안 떼면 앞 지역 지도가 새 지도의 누름에도 답을 넣는다
+  // (여러 지역이 섞이는 오늘 복습·옛 이름 찾기에서 맞게 눌러도 앞 지역의 칸을 누른 것이 됐다 — 2027-01-01)
+  const off = new AbortController();
   const interaction = opt.interaction ?? 'full';
   if (interaction === 'full') {
-    host.addEventListener('pointerdown', onDown);
-    host.addEventListener('pointermove', onMove);
-    host.addEventListener('pointerup', (e) => onUp(e));
-    host.addEventListener('pointercancel', (e) => onUp(e, true));
-    host.addEventListener('wheel', onWheel, { passive: false });
+    host.addEventListener('pointerdown', onDown, { signal: off.signal });
+    host.addEventListener('pointermove', onMove, { signal: off.signal });
+    host.addEventListener('pointerup', (e) => onUp(e), { signal: off.signal });
+    host.addEventListener('pointercancel', (e) => onUp(e, true), { signal: off.signal });
+    host.addEventListener('wheel', onWheel, { passive: false, signal: off.signal });
   } else {
     host.classList.add(interaction === 'tap' ? 'tap-only' : 'static');
     // 누르기만: 쪽 스크롤은 브라우저에 맡기고, 끝난 누름(click)만 칸으로 본다. 모호해도 확대하지 않고 품은 칸으로
@@ -1868,7 +1871,7 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
       const act = mainActive();
       const pr = probeAt(S, x, y, shown.u, act);
       opt.onTap?.(pr.hit && act.has(pr.hit) ? { type: 'cell', id: pr.hit } : { type: 'outside' }, { px: p.x, py: p.y });
-    });
+    }, { signal: off.signal });
   }
 
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
@@ -2031,6 +2034,7 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
     isZoomed: () => zoomedFlag,
     unitsPerPx: () => shown.u,
     destroy() {
+      off.abort();
       finishAnim();
       ro?.disconnect();
       clearTimeout(wheelTimer);
