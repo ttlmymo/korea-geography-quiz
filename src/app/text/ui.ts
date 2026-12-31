@@ -127,6 +127,7 @@ export const UI_KO = {
   qUnit: '문제',
   /** '이번 판의 곳' 목록에서 지금 묻는 곳 */
   stNow: '지금 문제',
+  stHidden: '이름 가림',  // 쓰기 연습: 아직 쓰지 않은 곳의 이름(목록에서 답이 보이지 않게)
   /** 지도 위 캡션 */
   mapCap: (mode: string): string => (mode === 'meet' ? '이름표를 보며 만나요' : '이름을 가린 지도'),
   /** 지도 아래 조작 안내: [마우스, 터치] */
@@ -628,6 +629,7 @@ export const UI_EN: UI = {
   findNote: "It's okay to get it wrong. We'll show you which way the answer lies",
   qUnit: 'questions',
   stNow: 'Now',
+  stHidden: 'Name hidden',
   mapCap: (mode: string) => (mode === 'meet' ? 'Meet it by its label' : 'Map with names hidden'),
   mapHelp: ['Drag to move, scroll to zoom', 'Drag to move, pinch to zoom'],
   playKey: { pick: 'Choices', outlined: 'Outlined', ctxLesson: 'Not this lesson', ctxScreen: 'Not on this screen', ctxOther: 'Other lessons', hintOff: 'Ruled out by hint', hintRef: 'Hint landmark' },

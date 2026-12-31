@@ -380,10 +380,12 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     };
     const pairs: string[] = [];
     for (const x of d.log) if (x.result === 'wrong' && x.tapped) { const k = `${nm(x.id)} ↔ ${nm(x.tapped)}`; if (!pairs.includes(k)) pairs.push(k); }
+    // 쓰기 연습은 이름이 곧 답이라, 아직 쓰지 않은 곳과 지금 풀고 있는 곳(다시 낸 문제 포함)의 이름을 가린다
+    const hide = (id: string) => d.kind === 'type' && (!d.log.some((x) => x.id === id) || (q?.id === id && phase === 'ask'));
     ui.list.innerHTML = ids.map((id) => {
       const [c, t] = st(id);
       const now = q?.id === id;
-      return `<li class="${c}${now ? ' now' : ''}"${now ? ' aria-current="true"' : ''}><span>${esc(listName(id))}</span><span class="ls">${esc(now && phase === 'ask' ? L.stNow : t)}</span></li>`;
+      return `<li class="${c}${now ? ' now' : ''}"${now ? ' aria-current="true"' : ''}>${hide(id) ? `<span class="ln-hid">${esc(L.stHidden)}</span>` : `<span>${esc(listName(id))}</span>`}<span class="ls">${esc(now && phase === 'ask' ? L.stNow : t)}</span></li>`;
     }).join('');
     ui.conf.innerHTML = pairs.length ? `<h3 class="pl-lh">${esc(L.confused)}</h3><ul class="pl-pairs">${pairs.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : '';
     const li = ui.list.querySelector<HTMLElement>('li.now');

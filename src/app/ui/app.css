@@ -267,6 +267,7 @@ html.kb .play .pl-eye, html.kb .play .pr-cap, html.kb .play .pl-note { display: 
   .side-list .ls { flex: none; font-size: 16px; color: var(--ink-2); }
   .side-list li.now { font-weight: 700; background: var(--hl-soft); margin-inline: -10px; padding-inline: 10px; }
   .side-list li.now .ls { color: var(--ink); }
+  .side-list .ln-hid { color: var(--ink-2); }  /* 쓰기 연습: 가린 이름 */
   .pl-conf { flex: none; }
   .pl-conf .pl-lh { margin-top: 20px; }
   .pl-pairs { list-style: none; margin: 0; padding: 0; font-size: 16px; line-height: 24px; }
