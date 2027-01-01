@@ -84,3 +84,12 @@ test('처음 온 사람: 안내는 지도를 가리킨다, 바로 찾기·과 �
   assert.match(html, /data-act="quick" data-arg="seoul:1" data-card="quick"/);
   assert.equal(html.match(/data-card="lesson"/g)?.length, reg.region('seoul')!.lessons.length);
 });
+
+test('주제 넷(옛 이름 · 세계유산 · 기후 그래프 · 접경지역)은 맨 위 줄, 지역 단추 묶음 뒤에 한 번씩(2027-01-02)', () => {
+  const html = homePage(ctxOf({})).html;
+  const bar = html.slice(html.indexOf('class="h-topbar"'), html.indexOf('class="h-main"'));
+  assert.deepEqual([...bar.matchAll(/<a class="h-tab h-sub" href="(#\/[a-z]+)" data-card="([a-z]+)"/g)].map((x) => x[2]), ['old', 'heritage', 'climate', 'border']);
+  assert.ok(bar.indexOf('h-type') < bar.indexOf('h-learn'));
+  for (const k of ['old', 'heritage', 'climate', 'border']) assert.equal(html.split(`data-card="${k}"`).length, 2, k);
+  assert.match(bar, /세계유산<span class="fd"> 찾기<\/span>/);
+});

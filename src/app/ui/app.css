@@ -395,6 +395,18 @@ html.kb .play .pl-eye, html.kb .play .pr-cap, html.kb .play .pl-note { display: 
   .h-tabs.n4 .h-tab.go .u { font-size: 13px; }
 }
 
+/* 맨 위 줄: 지역 단추 · 쓰기 연습 · 다른 지역 + 주제 넷(옛 이름 · 세계유산 · 기후 그래프 · 접경지역, 2027-01-02 사용자 지시 '위쪽으로'). 넓은 화면은 한 줄, 좁으면 주제 넷이 통째로 다음 줄 */
+.h-topbar { display: flex; flex-wrap: wrap; column-gap: 36px; border-bottom: 1px solid var(--line); padding-top: 12px; }
+.h-topbar .h-tabs { border-bottom: 0; padding-top: 0; }
+.h-tab.h-sub { text-decoration: none; color: var(--ink); }
+.h-tab.h-sub:hover { text-decoration: underline; text-underline-offset: 6px; }
+@media (max-width: 599px) {
+  .h-topbar { display: block; padding-top: 0; border-bottom: 0; }
+  .h-topbar .h-tabs { border-bottom: 1px solid var(--line); }
+  .h-tab.h-sub { height: 50px; font-size: 16px; line-height: 20px; }
+  .h-sub .fd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
 /* 주 구역: 폰·한 단은 제목 → 지도 → 단추 → 이름 → 진도. 읽는 차례(DOM)는 제목 → 이름 → 단추 → 진도 → 지도 */
 .h-main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "map" "acts" "names" "prog"; }
 .h-head { grid-area: head; display: flex; flex-direction: column; gap: 6px; padding: 14px 0 12px; }
@@ -481,7 +493,7 @@ html[lang="en"] .h-title { font-size: 28px; letter-spacing: -.02em; }
 }
 
 /* 과 카드 줄: 폰은 행(번호 · 이름 · 꼬리표 · → / 구 이름 / 네모 줄 · 상태), 600 이상은 칸 격자(칸 전체가 링크) */
-/* 옛 이름 찾기 · 세계유산 찾기 한 줄씩(2027-01-01): 폰은 이름 위 · 설명 아래 두 줄, 600 이상은 한 줄 */
+/* 고르는 화면의 칸(지도로 공부하기 · 문제 풀기 — 2027-01-02 까지는 홈의 옛 이름 찾기 등 네 줄이었다): 폰은 이름 위 · 설명 아래 두 줄, 600 이상은 한 줄 */
 .h-named { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; margin-top: 30px; padding: 12px 16px; border: 1px solid var(--ink); border-radius: var(--r-btn); color: var(--ink); text-decoration: none; }
 .h-nt { font-size: 18px; line-height: 26px; font-weight: 700; }
 .h-ns { grid-column: 1; font-size: 16px; line-height: 24px; color: var(--ink-2); }
