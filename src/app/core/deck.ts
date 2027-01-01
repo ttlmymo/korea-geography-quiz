@@ -7,7 +7,8 @@ import { rngFrom } from './rng.ts';
 export type NamedKind = 'old' | 'heritage';
 export const isNamed = (k: string | undefined): k is NamedKind => k === 'old' || k === 'heritage';
 /** type = 쓰기 연습(시험처럼 저장하지 않는다 — ctx.typeDeck) */
-export type Kind = 'lesson' | 'quick' | 'mix' | 'check' | 'review' | 'type' | NamedKind;
+/** climate = 기후 그래프 찾기(문제 id 는 곳이 아니라 관측 지점 — app/climate.ts). 기록·복습과 상관없어 step() 을 거치지 않고 저장하지 않는다 */
+export type Kind = 'lesson' | 'quick' | 'mix' | 'check' | 'review' | 'type' | 'climate' | NamedKind;
 export type Result = 'correct' | 'wrong' | 'dontknow';
 
 export interface Answer {
@@ -87,8 +88,8 @@ export function answer(d: Deck, a: Answer): Deck {
     const n = d.retries[q.id] ?? 0;
     if (n < MAX_RETRY) {
       next.retries = { ...d.retries, [q.id]: n + 1 };
-      // 쓰기 연습은 다시 낼 때도 쓰기로(그 밖은 찾기)
-      next.queue = reinsert(d.queue, d.pos, { mode: q.mode === 'type' ? 'type' : 'find', id: q.id, retry: n + 1, ...(q.scope ? { scope: q.scope } : {}), ...(q.named ? { named: q.named } : {}) });
+      // 쓰기 연습은 다시 낼 때도 쓰기로, 기후 그래프는 같은 보기의 고르기로(그 밖은 찾기)
+      next.queue = reinsert(d.queue, d.pos, d.kind === 'climate' ? { ...q, retry: n + 1 } : { mode: q.mode === 'type' ? 'type' : 'find', id: q.id, retry: n + 1, ...(q.scope ? { scope: q.scope } : {}), ...(q.named ? { named: q.named } : {}) });
     } else if (!d.missed.includes(q.id)) {
       next.missed = [...d.missed, q.id];
     }

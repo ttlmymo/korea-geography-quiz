@@ -114,7 +114,7 @@ export const UI_KO = {
   sideAria: '이번에 공부할 곳',
   st: { no: '✕ 헷갈림', ok: '○ 맞힘', met: '살펴봄', new: '풀기 전' },
   confused: '헷갈린 곳',
-  kind: { review: '오늘 복습', mix: '전체 연습', check: '시험', type: '쓰기 연습', old: '옛 이름 찾기', heritage: '세계유산 찾기' } as Record<string, string>,
+  kind: { review: '오늘 복습', mix: '전체 연습', check: '시험', type: '쓰기 연습', old: '옛 이름 찾기', heritage: '세계유산 찾기', climate: '기후 그래프 찾기' } as Record<string, string>,
   studying: '공부 중',
   // 문제 화면(합본 디자인 3.3): 문제 이름은 큰 글씨, 나머지는 작은 글씨. 이어 붙이면 prompt 와 같은 문장(pre · big · post)
   promptParts(reg: Registry, mode: 'meet' | 'choose' | 'find' | 'type', id: string): { pre: string; big: string; post: string } {
@@ -302,6 +302,15 @@ export const UI_KO = {
       tell: (name: string, at: string) => `${name} → ${at}`,
       end: (ok: number, n: number) => `세계유산 찾기 끝! ${n}문제 중 ${ok}문제를 한 번에 찾았어요`,
     },
+  },
+  /* 기후 그래프 찾기(#/climate), 2027-01-01. 값은 기상청 기후평년값(출처는 /sources/) */
+  climate: {
+    lead: '겨울에도 눈과 비가 많은 곳은 어디일까요? 기온과 강수량으로 푸는 10문제', span: '1991~2020년 평균', ask: '어느 곳의 기후 그래프일까요?', tag: '기후',
+    graph: { temp: '기온(℃)', rain: '강수량(mm)', months: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'], unit: '월' },
+    keyRain: '강수량', keyTemp: '평균기온', table: '달마다 평균기온과 강수량', cols: ['달', '평균기온(℃)', '강수량(mm)'], month: (m: number) => `${m}월`,
+    opts: '보기', map: '보기 네 곳의 위치',
+    picked: (name: string) => `${eulReul(name)} 골랐어요`, tell: (name: string) => `정답은 ${ieyo(name)}`,
+    end: (ok: number, n: number) => `기후 그래프 찾기 끝! ${n}문제 중 ${ok}문제를 한 번에 맞혔어요`,
   },
   exitNamed: '그만하면 이번 판은 남지 않아요. 다음에는 새 문제로 시작해요',
   namedFail: '문제를 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요',
@@ -637,7 +646,7 @@ export const UI_EN: UI = {
   sideAria: 'Places in this round',
   st: { no: '✕ Mixed up', ok: '○ Right', met: 'Met', new: 'Not yet' },
   confused: 'Mixed up',
-  kind: { review: "Today's review", mix: 'Full practice', check: 'Test', type: 'Typing practice', old: 'Old names', heritage: 'World Heritage' },
+  kind: { review: "Today's review", mix: 'Full practice', check: 'Test', type: 'Typing practice', old: 'Old names', heritage: 'World Heritage', climate: 'Climate graphs' },
   studying: 'Studying',
   promptParts(reg: Registry, mode: 'meet' | 'choose' | 'find' | 'type', id: string) {
     const p = reg.place(id)!;
@@ -789,6 +798,14 @@ export const UI_EN: UI = {
       tell: (name: string, at: string) => `${name} → ${at}`,
       end: (ok: number, n: number) => `World Heritage done! ${ok} of ${n} right on the first try`,
     },
+  },
+  climate: {
+    lead: 'Which place gets plenty of snow and rain even in winter? 10 questions with temperature and rainfall', span: '1991–2020 average', ask: 'Which place has this climate graph?', tag: 'Climate',
+    graph: { temp: 'Temp. (°C)', rain: 'Precip. (mm)', months: ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], unit: '' },
+    keyRain: 'Precipitation', keyTemp: 'Average temperature', table: 'Average temperature and precipitation by month', cols: ['Month', 'Average temperature (°C)', 'Precipitation (mm)'], month: (m: number) => MONTHS_EN[m - 1],
+    opts: 'Choices', map: 'Where the four places are',
+    picked: (name: string) => `You chose ${name}`, tell: (name: string) => `The answer is ${name}`,
+    end: (ok: number, n: number) => `Climate graphs done! ${ok} of ${n} right on the first try`,
   },
   exitNamed: 'If you stop, this round is not kept. Next time you start with new questions',
   namedFail: "Couldn't load the questions. Check your connection and try again",

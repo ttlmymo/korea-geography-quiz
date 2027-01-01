@@ -1,6 +1,6 @@
 {
  "_note": "운영 기준 목록(계획서 E9): 지금 운영에 나간 색인 쪽과 그 lastmod·내용 지문(tools/site-rules.mjs contentHash — 제목·설명·본문 글, 데이터 판 이름 뺌). 방침 두 쪽의 lastmod 는 본문 시행일이다. tools/check.mjs 7 이 이것과 견줘 새 색인 쪽 상한(한 배포 5개)·빠진 쪽·lastmod 내용 기준을 본다. 운영에 배포한 뒤 그 빌드로 node tools/check.mjs --write-baseline --from \"<배포 설명>\" 을 돌려 다시 쓴다",
- "from": "2027-01-01 세계유산 찾기",
+ "from": "2027-01-01 기후 그래프 찾기(홈 단추 · /sources/ 기상청 기후평년값)",
  "pages": [
   {"path":"/","lastmod":"2027-01-01","hash":"8855523f6250f817"},
   {"path":"/en/","lastmod":"2027-01-01","hash":"c792e1bf1ca1970e"},
@@ -556,8 +556,8 @@
   {"path":"/en/about/","lastmod":"2026-12-26","hash":"93b3283099717511"},
   {"path":"/contact/","lastmod":"2026-11-06","hash":"7b2d23c803009368"},
   {"path":"/en/contact/","lastmod":"2026-11-20","hash":"a39238e5320ccbfe"},
-  {"path":"/sources/","lastmod":"2026-12-26","hash":"c3e7313a42c888a4"},
-  {"path":"/en/sources/","lastmod":"2026-12-26","hash":"044825a927e0d88f"},
+  {"path":"/sources/","lastmod":"2027-01-01","hash":"d7d2238703aa1e09"},
+  {"path":"/en/sources/","lastmod":"2027-01-01","hash":"07bf68c161e7fece"},
   {"path":"/privacy.html","lastmod":"2027-01-01","hash":"c85a68c93d31f366"},
   {"path":"/privacy-en.html","lastmod":"2027-01-01","hash":"c8cc9c6b2ef18937"}
  ]

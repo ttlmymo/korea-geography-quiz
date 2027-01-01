@@ -209,6 +209,24 @@ async function boot() {
     ctx.namedDeck = createDeck(kind, qs, { seed: s });
     track('game_start', { mode: kind, region: 'korea' });
   }
+  /** 기후 그래프 찾기(2027-01-01): 자료와 화면을 처음 열 때만 받는다. 판은 저장하지 않는다(위와 같다) */
+  const climate: { ui: typeof import('./ui/climate.ts') | null; deck: Deck | null; seen: Set<string>; busy: boolean } = { ui: null, deck: null, seen: new Set(), busy: false };
+  function loadClimate() {
+    if (!root.firstElementChild) root.innerHTML = `<div class="page"><div class="pg-one"><p class="h-desc">${L.loading}</p></div></div>`;
+    if (climate.busy) return;
+    climate.busy = true;
+    const here = () => parseRoute(location.hash, location.search, known).route.name === 'climate';
+    import('./ui/climate.ts').then((m) => { climate.ui = m; if (here()) render(true); })
+      .catch(() => { if (here()) { toast(L.namedFail); ctx.go({ name: 'home' }, { replace: true }); } })
+      .finally(() => { climate.busy = false; });
+  }
+  function newClimate(m: typeof import('./ui/climate.ts')) {
+    const s = seed(), qs = m.climateQuestions(rngFrom(s), climate.seen);
+    if (qs.some((v) => climate.seen.has(v.id))) climate.seen = new Set();
+    for (const v of qs) climate.seen.add(v.id);
+    climate.deck = createDeck('climate', qs, { seed: s });
+    track('game_start', { mode: 'climate', region: 'korea' });
+  }
   function newReview(): boolean {
     const today = ctx.today();
     const plan = todayReview(reg, ctx.mastery, today, dailyFor(ctx.daily, today).n, dailyFor(ctx.dailyEmd, today).n);
@@ -465,6 +483,27 @@ async function boot() {
         if (st.s !== 'play') history.replaceState(keepRoot({ s: 'play' }), '', location.href);
         lastKey = keyOf(route, { s: 'play' });
         return play('named');
+      }
+      case 'climate': {
+        const m = climate.ui, d = climate.deck;
+        if (!m) return loadClimate();
+        if (!(st.s === 'play' && d && !isDone(d))) newClimate(m);
+        if (st.s !== 'play') history.replaceState(keepRoot({ s: 'play' }), '', location.href);
+        lastKey = keyOf(route, { s: 'play' });
+        ctx.homeRegion = null;
+        setFull(true);
+        document.title = titled(L.studying);
+        current = m.mountClimate(root, ctx, climate.deck!, {
+          onDeck: (v) => { climate.deck = v; },
+          onEnd: (s) => {
+            climate.deck = null;
+            track('game_complete', { mode: 'climate', region: 'korea', score: s.firstTry, total: s.total });
+            ctx.go({ name: 'home' }, { replace: true });
+            toast(L.climate.end(s.firstTry, s.total));
+          },
+          onExit: () => { climate.deck = null; ctx.go({ name: 'home' }); },
+        });
+        return;
       }
       case 'type': {
         const d = ctx.typeDeck;

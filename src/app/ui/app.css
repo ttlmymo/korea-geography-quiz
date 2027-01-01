@@ -924,3 +924,76 @@ html[lang="en"] .rg-later b { min-width: 7.5em; }
 .ty-what { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; }
 #app .ty-go .btn { min-height: 56px; }
 @media (min-width: 1024px) { #app .ty-go .btn { width: auto; align-self: flex-start; padding: 0 32px; } }
+
+/* ---------- 기후 그래프 찾기(ui/climate.ts, 2027-01-01) ----------
+   좁은 화면: 문제 → 그래프 + 범례 → 보기 넷 | 작은 지도 → 모르겠어요 · [다음](넘치면 본문이 스크롤).
+   넓은 화면·눕힌 폰(--cols 2): 왼쪽 열(문제 · 보기 | 지도 · 단추) | 오른쪽 그래프 */
+.cl-body { --cols: 1; flex: 1; min-height: 0; overflow-y: auto; }
+.clim .pl-q { min-height: 88px; }
+.cl-graph, .cl-ans { padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px)) max(var(--gutter), env(safe-area-inset-right, 0px)); }
+.cl-graph { position: relative; padding-block: 6px 8px; border-bottom: 1px solid var(--ink); }
+.cg { display: block; fill: var(--ink-3); font-family: var(--font-ui); }
+.cg-grid { stroke: var(--line); }
+.cg-base { stroke: var(--ink); }
+.cg-mark { fill: var(--hl-soft); }
+.cg-rain { fill: #4A90CB; }
+.cg-halo { fill: none; stroke: var(--white); stroke-width: 5; stroke-linejoin: round; }
+.cg-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.cg-dot { fill: var(--ink); stroke: var(--white); stroke-width: 1.5; }
+#app .cl-key { display: flex; gap: 16px; margin-top: 6px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.cl-key span { display: inline-flex; align-items: center; gap: 6px; }
+.ck-rain { width: 12px; height: 12px; border-radius: 2px; background: #4A90CB; }
+.ck-temp { position: relative; width: 18px; height: 2px; background: var(--ink); }
+.ck-temp::after { content: ''; position: absolute; left: 5.5px; top: -2.5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.cl-ans { padding-block: 12px max(16px, calc(8px + env(safe-area-inset-bottom, 0px))); }
+.cl-row { display: flex; gap: 12px; align-items: flex-start; }
+.cl-side { flex: 1 1 0; min-width: 0; }
+.clim .opts { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.clim .opts[hidden] { display: none; }
+.clim .opt { min-height: 48px; padding: 4px 8px 4px 34px; text-align: left; font-size: 16px; line-height: 20px; }
+.clim .opt .k { left: 12px; top: 50%; transform: translateY(-50%); font-size: 16px; font-weight: 700; color: var(--ink); }
+.cl-fb { display: flex; flex-direction: column; gap: 4px; }
+.cl-fb .fb-story { margin-top: 2px; }
+.cl-map { flex: none; border: 1px solid var(--frame); background: var(--map-sea); }
+.cl-map[hidden] { display: none; }
+.cl-map svg { display: block; }
+.cm-out { fill: var(--map-out); }
+.cm-land { fill: var(--m0); stroke: var(--line-mid); stroke-width: .7; }
+.cp { fill: var(--white); stroke: var(--ink); stroke-width: 1.5; }
+.cp.ok { fill: var(--ok-fill); stroke-width: 2.5; }
+.cp.no { stroke-dasharray: 3 2; }
+.cp.off { stroke: var(--line-mid); }
+.cl-map text { font: 700 14px var(--font-ui); fill: var(--ink); }
+.cl-act { display: flex; justify-content: center; margin-top: 4px; }
+#app .clim .pl-dk { width: auto; min-height: 48px; padding: 0 20px; }
+#app .clim .pl-next { margin-top: 10px; }
+@media (min-width: 600px) and (max-width: 1023px) { .cl-row, .cl-act { max-width: 560px; } }
+@media (min-width: 1024px), (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+  .cl-body { --cols: 2; display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "q graph" "ans graph"; }
+  .clim .pl-q { grid-area: q; }
+  .cl-ans { grid-area: ans; }
+  .cl-graph { grid-area: graph; display: flex; flex-direction: column; min-height: 0; border-bottom: 0; }
+  .cl-svg { flex: 0 1 480px; min-height: 0; overflow: hidden; }
+  .cl-act { justify-content: flex-start; }
+}
+@media (min-width: 1024px) {
+  .cl-body { column-gap: 48px; width: 100%; max-width: var(--page-w); margin-inline: auto; padding: 32px var(--gutter); }
+  .clim .pl-q { min-height: 0; padding: 12px 0 20px; }
+  .clim .pl-eye { display: none; }
+  .clim .pq-mid { font-size: 30px; }
+  .cl-ans { padding: 0; }
+  .cl-graph { padding: 12px 0 0; border-top: 2px solid var(--ink); }
+  #app .cl-key { font-size: 16px; line-height: 24px; }
+  .clim .opt { min-height: 52px; font-size: 18px; line-height: 24px; }
+  #app .clim .pl-dk { padding: 0 14px 0 0; }
+}
+@media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+  .cl-body { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); overflow-y: auto; }
+  .clim .pl-q { min-height: 0; border-bottom: 0; }
+  .clim .pq-mid { font-size: 18px; }
+  .cl-ans { padding-top: 0; }
+  .clim .opt { min-height: 44px; }
+}
+/* 영어 보기: 눕힌 폰의 좁은 안쪽 여백(문제 화면 규칙)을 되돌리고, 가장 좁은 폰은 'Daegwallyeong' 이 낱말 가운데서 끊기지 않게 글자를 줄인다 */
+html[lang="en"] .clim .opt { padding: 4px 8px 4px 34px; }
+@media (max-width: 359px) { html[lang="en"] .clim .opt { padding: 4px 4px 4px 28px; font-size: 14px; } html[lang="en"] .clim .opt .k { left: 10px; } }
