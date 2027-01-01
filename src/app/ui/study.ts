@@ -14,6 +14,7 @@ import { L, ctxNamer } from '../text/ui.ts';
 import type { Ctx } from './ctx.ts';
 import { ICON, esc } from './dom.ts';
 import { STAGE_SCALE_MIN, insetPad, loadEast, putEast, shapesOf, wholeView } from './maps.ts';
+import { loadPhotos, openViewer, photoKey, photosHtml, type PhotoFile } from './photos.ts';
 
 const en = L.lang === 'en';
 const nameOf = (o: StudyItem | Site) => (en ? o.en : o.ko);
@@ -36,6 +37,10 @@ export function mountStudy(root: HTMLElement, ctx: Ctx, region: string) {
   let home: Box | null = null;
   let curPad: Pad = { t: 12, r: 12, b: 12, l: 12 };
   let alive = true;
+  // 사진 목록은 화면을 연 뒤에 받는다(실패하면 사진 없이 설명만). openPhotos 는 사진을 모두 펼친 유산
+  let photos: PhotoFile = {};
+  const openPhotos = new Set<number>();
+  let viewer: ReturnType<typeof openViewer> | null = null;
   let last = -1;   // 마지막으로 연 유산 줄 — 목록으로 돌아오면 그 줄을 다시 보인다
 
   const sggOf = (id: string) => reg.region(regionOf(reg, id))!.items.find((i) => i.id === id)!;
@@ -82,9 +87,11 @@ export function mountStudy(root: HTMLElement, ctx: Ctx, region: string) {
       <ul class="sd-l">${SITES.map((s) => { const its = itemsOfSite(s.site), ids = new Set(its.flatMap((o) => o.ids)); return `<li><button type="button" data-sd="site" data-arg="${s.site}"><span class="sd-y num">${s.year}</span><span class="sd-n">${esc(nameOf(s))}</span><span class="sd-w">${esc(ids.size === 1 ? L.name(sggOf([...ids][0])) : t.places(its.length))}</span></button></li>`; }).join('')}</ul>${quizBtn()}`;
   }
 
+  const pics = (o: StudyItem) => { const i = ITEMS.indexOf(o); return photosHtml(ctx.base, photos[photoKey(o)], i, nameOf(o), openPhotos.has(i)); };
+
   function siteHtml(s: Site): string {
     const its = itemsOfSite(s.site), note = (en ? s.noteEn : s.noteKo) ?? storyOf(its[0]);
-    return `${back('all', t.toAll)}${head(nameOf(s), t.listed(s.year), its.length > 1 ? hideBtn() : '')}<p class="sd-p">${esc(note)}</p>${rows(its)}`;
+    return `${back('all', t.toAll)}${head(nameOf(s), t.listed(s.year), its.length > 1 ? hideBtn() : '')}<p class="sd-p">${esc(note)}</p>${its.length === 1 ? pics(its[0]) : ''}${rows(its)}`;
   }
 
   function regionHtml(): string {
@@ -97,7 +104,7 @@ export function mountStudy(root: HTMLElement, ctx: Ctx, region: string) {
     const list = ITEMS.filter((o) => o.ids.includes(id)).sort((a, b) => order.get(a.site)! - order.get(b.site)!);
     const from = SITES.find((s) => s.site === st.from);
     return `${from ? back('from', t.toList(nameOf(from))) : back('region', t.toList(L.region(reg.region(st.region)!)))}${head(L.name(sggOf(id)), t.count(list.length))}
-      <ul class="sd-s">${list.length ? list.map((o) => { const s = SITES.find((x) => x.site === o.site)!; return `<li><h3>${esc(nameOf(o))}</h3><p>${esc(storyOf(o))}</p>${itemsOfSite(o.site).length > 1 ? `<button class="btn-text" type="button" data-sd="site" data-arg="${o.site}">${esc(t.more(nameOf(s)))} →</button>` : ''}</li>`; }).join('') : ''}</ul>`;
+      <ul class="sd-s">${list.length ? list.map((o) => { const s = SITES.find((x) => x.site === o.site)!; return `<li data-li="${ITEMS.indexOf(o)}"><h3>${esc(nameOf(o))}</h3><p>${esc(storyOf(o))}</p>${pics(o)}${itemsOfSite(o.site).length > 1 ? `<button class="btn-text" type="button" data-sd="site" data-arg="${o.site}">${esc(t.more(nameOf(s)))} →</button>` : ''}</li>`; }).join('') : ''}</ul>`;
   }
 
   /** 지도에서 칠하는 칸 */
@@ -202,6 +209,17 @@ export function mountStudy(root: HTMLElement, ctx: Ctx, region: string) {
     if (!alive || !b) return;
     const a = b.dataset.sd, arg = Number(b.dataset.arg);
     if (a === 'reset') { map?.resetView(true); return; }
+    if (a === 'photo' || a === 'photos') {
+      const at = Number(b.dataset.n ?? 0), cell = (n: number) => ui.band.querySelector<HTMLElement>(`[data-sd="photo"][data-arg="${arg}"][data-n="${n}"]`);
+      if (a === 'photos') {
+        const y = ui.band.scrollTop, n = ui.band.querySelectorAll(`[data-sd="photo"][data-arg="${arg}"]`).length;
+        openPhotos.add(arg);
+        paint();
+        ui.band.scrollTop = y;
+        cell(n)?.focus({ preventScroll: true });
+      } else if (!viewer) viewer = openViewer(root, ctx.base, photos[photoKey(ITEMS[arg])], nameOf(ITEMS[arg]), at, (n) => { viewer = null; (cell(n) ?? cell(at))?.focus(); });
+      return;
+    }
     if (a === 'hide' || a === 'show') {
       if (a === 'hide') { st.hide = !st.hide; st.shown.clear(); } else st.shown.add(arg);
       const y = ui.band.scrollTop;
@@ -219,6 +237,9 @@ export function mountStudy(root: HTMLElement, ctx: Ctx, region: string) {
     const row = a === 'region' || a === 'from' ? ui.band.querySelector<HTMLElement>(`[data-sd="item"][data-arg="${last}"]`) : null;
     if (row) { row.scrollIntoView({ block: 'center' }); row.focus({ preventScroll: true }); return; }
     ui.band.querySelector<HTMLElement>('.sd-back')?.focus({ preventScroll: true });
+    // 한 시·군·구에 유산이 여럿이면 누른 유산이 바로 보이게(첫 유산이면 맨 위 그대로)
+    const li = a === 'item' ? ui.band.querySelector<HTMLElement>(`[data-li="${arg}"]`) : null;
+    if (li?.previousElementSibling) ui.band.scrollTop += li.getBoundingClientRect().top - ui.band.getBoundingClientRect().top;
   };
   const onChange = () => { if (alive) go({ region: ui.pick.value }); };
   root.addEventListener('click', onClick);
@@ -235,5 +256,10 @@ export function mountStudy(root: HTMLElement, ctx: Ctx, region: string) {
   ro?.observe(ui.host);
 
   void load();
-  return { destroy() { alive = false; root.removeEventListener('click', onClick); ro?.disconnect(); map?.destroy(); } };
+  loadPhotos(ctx.base).then((f) => { if (!alive) return; photos = f; const y = ui.band.scrollTop; if (st.sel || st.site !== null) { paint(); ui.band.scrollTop = y; } }, () => {});
+  return {
+    /** 뒤로 단추: 사진을 크게 보던 중이면 사진만 닫는다 */
+    pop() { if (!viewer) return false; viewer.close(); return true; },
+    destroy() { alive = false; viewer?.drop(); root.removeEventListener('click', onClick); ro?.disconnect(); map?.destroy(); },
+  };
 }

@@ -316,6 +316,9 @@ export const UI_KO = {
     hide: '지역 이름 가리기', where: '어디일까요?', toAll: '전체 목록', toKorea: '전국 지도', toList: (r: string) => `${r} 목록`, more: (s: string) => `${s} 모두 보기`,
     key: '세계유산이 있는 곳', helpKorea: '지역을 누르면 그 지역 지도가 열려요', helpRegion: '칠한 곳을 누르면 설명이 나와요', mapAria: (s: string) => `${s} 지도`,
     fail: '공부 화면을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요',
+    photoAll: (n: number) => `사진 ${n}장 모두 보기`, photoOpen: (s: string, n: number) => `${s} 사진 ${n} 크게 보기`, photoAlt: (s: string, n: number) => `${s} 사진 ${n}`, photoAria: (s: string) => `${s} 사진`,
+    photoClose: '닫기', photoPrev: '이전 사진', photoNext: '다음 사진', photoFail: '사진을 불러오지 못했어요', photoBy: '사진:',
+    photoOrg: { k: '한국관광공사', h: '국가유산청' } as Record<'k' | 'h', string>, photoType: (n: number) => `공공누리 제${n}유형`,
   },
   /* 기후 그래프 찾기(#/climate), 2027-01-01. 값은 기상청 기후평년값(출처는 /sources/) */
   climate: {
@@ -836,6 +839,9 @@ export const UI_EN: UI = {
     hide: 'Hide locations', where: 'Where is it?', toAll: 'Full list', toKorea: 'Map of Korea', toList: (r: string) => `List for ${r}`, more: (s: string) => `See all of ${s}`,
     key: 'Has a World Heritage Site', helpKorea: 'Tap a region to open its map', helpRegion: 'Tap a colored place to read about it', mapAria: (s: string) => `Map: ${s}`,
     fail: 'Could not load this page. Check your connection and try again',
+    photoAll: (n: number) => `See all ${n} photos`, photoOpen: (s: string, n: number) => `Enlarge photo ${n} of ${s}`, photoAlt: (s: string, n: number) => `${s}, photo ${n}`, photoAria: (s: string) => `Photos of ${s}`,
+    photoClose: 'Close', photoPrev: 'Previous photo', photoNext: 'Next photo', photoFail: 'Could not load this photo', photoBy: 'Photo:',
+    photoOrg: { k: 'Korea Tourism Organization', h: 'Korea Heritage Service' }, photoType: (n: number) => `KOGL Type ${n}`,
   },
   climate: {
     lead: 'Which place gets plenty of snow and rain even in winter? 10 questions with temperature and rainfall', span: '1991–2020 average', ask: 'Which place has this climate graph?', tag: 'Climate',

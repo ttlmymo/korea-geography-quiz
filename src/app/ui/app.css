@@ -1047,6 +1047,31 @@ html[lang="en"] .clim .opt { padding: 4px 8px 4px 34px; }
 #app .sd-s p { margin: 2px 0 0; font-size: 16px; line-height: 1.55; }
 #app .sd .sd-s .btn-text { padding: 0; min-height: 40px; text-align: left; }
 #app .sd-go { flex: none; margin-top: 8px; }
+/* 유산 사진(ui/photos.ts): 세 칸씩. 크게 보기는 화면을 다 쓰는 어두운 창 */
+.sd-ph { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 10px 0 0; padding: 0; }
+#app .sd-s .sd-ph li, .sd-ph li { padding: 0; border: 0; }
+.sd-ph button { display: block; width: 100%; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--line); cursor: zoom-in; }
+.sd-ph img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+#app .sd .sd-pm { display: block; align-self: flex-start; padding: 0; min-height: 44px; }
+.sd-v { box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #12171a; color: #fff; overscroll-behavior: contain; }
+.sd-v[open] { display: flex; flex-direction: column; }
+.sd-v button { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: rgba(18, 23, 26, .6); color: #fff; cursor: pointer; }
+.sd-v svg { width: 24px; height: 24px; }
+.sd-v :focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.sv-t { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(4px + env(safe-area-inset-top)) 8px 4px 16px; }
+#app .sv-n { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 0; font-size: 17px; line-height: 24px; color: #fff; }
+.sv-n span { color: #c9d0d3; }
+.sv-m { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.sv-m img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+#app .sv-f { position: absolute; margin: 0; color: #fff; font-size: 16px; }
+.sv-m button { position: absolute; top: 50%; margin-top: -24px; }
+.sv-p { left: 8px; }
+.sv-x { right: 8px; }
+.sv-c { padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); text-align: center; }
+#app .sv-c p { margin: 0; font-size: 14px; line-height: 21px; color: #c9d0d3; }
+#app .sv-c .sv-h { font-size: 16px; line-height: 24px; color: #fff; }
+.sv-c a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 1024px) { .sv-p { left: 24px; } .sv-x { right: 24px; } }
 .sw.s-dot { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--m3); }
 @media (min-width: 1024px) {
   .sd .x-band { height: auto; gap: 10px; padding-right: 14px; }

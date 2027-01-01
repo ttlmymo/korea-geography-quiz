@@ -338,7 +338,7 @@ async function boot() {
 
   /* ---------- 그리기 ---------- */
 
-  let current: { destroy?(): void; key?(e: KeyboardEvent): boolean } | null = null;
+  let current: { destroy?(): void; key?(e: KeyboardEvent): boolean; pop?(): boolean } | null = null;
   let lastKey = '';
   let gen = 0;   // 화면이 바뀌면 늘어난다. 늦게 붙은 지도는 버린다
   /** 화면 키: 경로 + 화면 상태(문제·요약·결과). 같은 키면 다시 그리지 않는다. 기록을 고친 분기(play 넣기·지우기)도 이 식으로 맞춘다 */
@@ -685,7 +685,7 @@ async function boot() {
     if (pick) { pick.open = false; pick.querySelector<HTMLElement>('summary')?.focus(); e.preventDefault(); return; }
     if (current?.key?.(e)) e.preventDefault();
   });
-  window.addEventListener('popstate', () => render());
+  window.addEventListener('popstate', () => { if (!current?.pop?.()) render(); });
   window.addEventListener('hashchange', () => render());
   // 다른 날로 넘어가 돌아오면 홈 카드(오늘 복습 등)를 새로 고른다
   let shownDay = ctx.today();
