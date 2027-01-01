@@ -549,12 +549,13 @@ export function homePage(ctx: Ctx): Page {
   // 일반구(E7)는 그 일반구가 든 시 칸
   const reviewCells = [...new Set(reviewHere.map((id) => (inRegion.has(id) ? id : reg.place(id)?.item.si ?? cellOfUnitKey(reg, reg.unitOf(id)?.key ?? reg.place(id)?.region.key ?? '') ?? id)))].filter((id) => inRegion.has(id));
   const maps: Record<string, MapSpec> = { main: { ...homeMap(ctx, r, f, { focus: focusIds, review: reviewCells, reviewDay, unit: unitCells.filter((id) => inRegion.has(id)) }), ...viewSpec(r, mv), eastIsles: r.key === 'korea' } };
-  // 옛 이름 찾기 · 세계유산 찾기 · 기후 그래프 찾기 · 접경지역 찾기(2027-01-01): 지역과 상관없는 판이라 지역 구역(h-main)과 과 목록 사이에 한 줄씩
-  const leads = { old: L.named.old, heritage: L.named.heritage, climate: { lead: L.climate.lead, asOf: '' }, border: L.border };
-  const named = (['old', 'heritage', 'climate', 'border'] as const).map((k) => `<a class="h-named" href="${link({ name: k })}" data-card="${k}"><span class="h-nt">${esc(L.kind[k])}</span><span class="h-ns">${esc(leads[k].lead)}${leads[k].asOf && ` <span class="h-as">· ${esc(leads[k].asOf)}</span>`}</span><i aria-hidden="true">→</i></a>`).join('');
-  const html = `<div class="page home">${tabs}
+  // 옛 이름 찾기 · 세계유산 찾기 · 기후 그래프 찾기 · 접경지역 찾기: 지역과 상관없는 판이라 맨 위 탭 줄에 둔다(2027-01-02 사용자 지시 '위쪽으로' — 전에는 과 목록 앞 네 줄).
+  // 넓은 화면은 지역 단추와 같은 줄, 폰은 그 아래 한 줄. 폰에서는 '찾기'를 감춰 네 칸에 든다(읽어 주는 글에는 있다)
+  const leads = { old: L.named.old, heritage: L.named.heritage, climate: L.climate, border: L.border };
+  const named = (['old', 'heritage', 'climate', 'border'] as const).map((k) => `<a class="h-tab h-sub" href="${link({ name: k })}" data-card="${k}" title="${esc(leads[k].lead)}"><span>${esc(L.kind[k]).replace(/ 찾기$/, '<span class="fd"> 찾기</span>')}</span></a>`).join('');
+  const html = `<div class="page home"><div class="h-topbar">${tabs}<nav class="h-tabs h-learn" aria-label="${esc(L.learnTabs)}">${named}</nav></div>
     <div class="h-main">${hero}${prog}${mapCol}</div>
-    ${named}${path}${more}</div>`;
+    ${path}${more}</div>`;
   return { html, maps };
 }
 
