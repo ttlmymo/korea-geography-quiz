@@ -2,7 +2,7 @@
 //   node tools/heritage-check.mjs            확인하고 판단만 출력(아무것도 쓰지 않는다)
 //   node tools/heritage-check.mjs --write    src/app/heritage-check.ts 를 고치고, 정기 작업에 넘길 값(GITHUB_OUTPUT)을 쓴다
 //   --force                                  이번 달에 이미 확인했어도 다시 한다
-// 처리: 같음 → 기준 달만 바꿈 / 새 등재·범위나 이름 바뀜 → 알림만 / 하나 빠짐 → 다음 확인에서도 없으면 문제에서 뺌 / 여럿이 빠짐·자료를 못 읽음 → 알림만
+// 처리: 같음 → 기준 달을 바꾸고 그대로라고 알림 / 새 등재·범위나 이름 바뀜 → 알림만 / 하나 빠짐 → 다음 확인에서도 없으면 문제에서 뺌 / 여럿이 빠짐·자료를 못 읽음 → 알림만
 // 새 등재·바뀜을 처리한 뒤에는 heritage-list.json 을 새 값으로 고친다(고치기 전에는 기준 달이 멈추고 달마다 알림이 온다)
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -58,6 +58,8 @@ export function judge(state, known, rows, world, month) {
     }
   }
   const same = !added.length && !changed.length && !missing.length;
+  // 그대로여도 달마다 알린다(2027-01-01 사용자 지시): 알림이 안 오면 확인이 멈춘 것을 알 수 있다
+  if (!notes.length) notes.push(`바뀐 것이 없어요. 우리나라 세계유산 ${rows.length}건이 그대로예요.\n사이트에는 '${month.slice(0, 4)}년 ${Number(month.slice(5))}월 기준'으로 나와요. 하실 일은 없어요.`);
   const next = { checked: same ? month : state.checked, ran: month, missing, removed };
   return { state: next, deploy: next.checked !== state.checked || removed.length !== state.removed.length, notes };
 }
