@@ -1,0 +1,83 @@
+---
+// G12 English pair of guides/ClimateGraph.astro (same meaning). Numbers come from lib/climate-guide.ts, which checks the sentences against the data. No Korean text on English pages.
+import ClimateGraphs from '../components/ClimateGraphs.astro';
+import ClimateMap from '../components/ClimateMap.astro';
+import { href } from '../lib/paths';
+import { ROWS, S, aug, gap, jan, mm, mmYear, summer, t1, topRain, winter } from '../lib/climate-guide';
+
+const [seoul, cw, sgp, dgl, gn, ad, ul, bn, gj, bs, jj] = ['seoul', 'cheorwon', 'seogwipo', 'daegwallyeong', 'gangneung', 'andong', 'ulleungdo', 'baengnyeongdo', 'geoje', 'busan', 'jeju'].map(S);
+const rest = ROWS.filter((s) => s !== dgl).map(aug);
+---
+<div class="summary">
+  <b>Key points</b>
+  <span>1. The bars show how much rain and snow falls each month (precipitation), and the line shows the average temperature of each month.</span>
+  <span>2. Look at the January temperature, the August temperature, the tallest bar and the winter bars, in that order, and you can narrow down the region.</span>
+  <span>3. Summer is wet everywhere in Korea, so regional differences show up more clearly in winter temperatures and winter bars.</span>
+</div>
+
+<h2>Bars are precipitation, the line is temperature</h2>
+<p>A climate graph puts a place's temperature and precipitation for all twelve months into one picture. This is the climate graph of Seoul.</p>
+<ClimateGraphs en ids={['seoul']} />
+<ul>
+  <li><b>Read the line on the left scale.</b> The January point is {t1(jan(seoul))}°C and the August point is {t1(aug(seoul))}°C.</li>
+  <li><b>Read the bars on the right scale.</b> The tallest bar, July, is {mm(topRain(seoul))} mm. Precipitation includes both rain and snow.</li>
+  <li><b>The letters along the bottom</b> are the months from January to December.</li>
+</ul>
+<p>All the graphs in this guide are averages over the 30 years from 1991 to 2020. The Korea Meteorological Administration calls these 30-year averages climate normals and updates them every 10 years. So a climate graph does not show this year's weather. It shows what the weather of a place is usually like.</p>
+
+<h2>Look at four things in order</h2>
+<h3>1. The January point: how cold is winter?</h3>
+<p>Start with the January point at the far left of the line. In Korea, temperatures differ between regions much more in winter than in summer. January averages {t1(jan(cw))}°C in Cheorwon and {t1(jan(sgp))}°C in Seogwipo. The two places are {t1(jan(sgp) - jan(cw))}°C apart in January but only {t1(aug(sgp) - aug(cw))}°C apart in August.</p>
+<ClimateGraphs en ids={['cheorwon', 'seogwipo']} mark={[1]} notes={[`January ${t1(jan(cw))}°C`, `January ${t1(jan(sgp))}°C`]} />
+<p>Winter cold comes from the Siberian air mass to the north, and this cold air weakens as it moves south. So if the January point is far below 0°C, think first of the north or of high ground. If it is above 0°C, think of the south or the east coast.</p>
+<p>East and west differ even at the same latitude. Gangneung lies at about the same latitude as Seoul, but its January average is {t1(jan(gn))}°C, {t1(jan(gn) - jan(seoul))}°C warmer. The Taebaek Mountains, which run north to south, hold back the cold air.</p>
+
+<h3>2. The August point: is it cool even in summer?</h3>
+<p>Of the 12 places in this guide, 11 have August points between {t1(Math.min(...rest))}°C and {t1(Math.max(...rest))}°C. A point well below that range probably means high ground, because temperature drops with height. Daegwallyeong, more than 770 m above sea level, averages only {t1(aug(dgl))}°C even in August, its hottest month.</p>
+<ClimateGraphs en ids={['seoul', 'daegwallyeong']} mark={[8]} notes={[`August ${t1(aug(seoul))}°C`, `August ${t1(aug(dgl))}°C`]} />
+<p>Also check how far apart the January and August points are. The difference between the average temperatures of the hottest and coldest months is called the annual temperature range. Among the 12 places, it is largest in Cheorwon ({t1(gap(cw))}°C) and smallest in Seogwipo ({t1(gap(sgp))}°C). A steep line points to the north or inland, where winters are cold, and a gentle line points to the south or the coast.</p>
+
+<h3>3. The tallest bar: how much rain is packed into summer?</h3>
+<p>In all 12 places, the wettest month is July or August. The rainy season (jangma) starts in late June, and heavy rain continues until early September. So look at how tall the tallest bar is, not at which month it falls in.</p>
+<ClimateGraphs en ids={['seoul', 'andong']} mark={[7]} notes={[`July ${mm(seoul.rain[6])} mm`, `July ${mm(ad.rain[6])} mm`]} />
+<p>Seoul gets {mm(seoul.rain[6])} mm in July alone, and June to August brings {summer(seoul)}% of its yearly total. Andong gets {mm(ad.rain[6])} mm in July. The inland southeast, where Andong lies, is ringed by mountains. Rain clouds drop their rain as they cross the mountains, so less falls inside. The lowest yearly total of the 12 is on Baengnyeongdo ({mmYear(bn)} mm).</p>
+<p>If several bars are tall together, think of the south coast or Jeju. Geoje gets more than 200 mm every month from May to August.</p>
+
+<h3>4. The winter bars: is there plenty of snow and rain in December, January and February?</h3>
+<p>Finally, look at the two ends of the graph. In most places the winter bars are very short. Ulleungdo is the exception.</p>
+<ClimateGraphs en ids={['seoul', 'ulleungdo']} mark={[1, 2, 12]} notes={[`Winter share ${winter(seoul)}%`, `Winter share ${winter(ul)}%`]} />
+<p>On Ulleungdo, December to February brings {winter(ul)}% of the yearly total, and January ({mm(ul.rain[0])} mm) is wetter than April ({mm(ul.rain[3])} mm). When cold winter air crosses the sea, which is warmer than the air, clouds form. Those clouds run into the mountains of Ulleungdo and drop heavy snow. Ulleungdo is the only one of the 12 places with winter bars this tall.</p>
+
+<h2>The 12 places on a map and in a table</h2>
+<p>The numbers run from the coldest January to the warmest. Follow them on the map: the low numbers gather in the north and inland, and the high numbers along the south coast.</p>
+<ClimateMap label="Map of South Korea: the 12 places with climate graphs, numbered 1 to 12 from the coldest January to the warmest" />
+<div class="tbl"><table class="nums">
+  <thead><tr><th scope="col">Place</th><th scope="col" class="num">Jan (°C)</th><th scope="col" class="num">Aug (°C)</th><th scope="col" class="num">Range (°C)</th><th scope="col" class="num">Year (mm)</th><th scope="col" class="num">Summer</th><th scope="col" class="num">Winter</th></tr></thead>
+  <tbody>{ROWS.map((s, i) => <tr><td>{i + 1}. {s.optEn ?? s.en}</td><td class="num">{t1(jan(s))}</td><td class="num">{t1(aug(s))}</td><td class="num">{t1(gap(s))}</td><td class="num">{mmYear(s)}</td><td class="num">{summer(s)}%</td><td class="num">{winter(s)}%</td></tr>)}</tbody>
+</table></div>
+<p>Range is the annual temperature range. Summer and Winter are the shares of the yearly precipitation that fall in June to August and in December to February.</p>
+
+<h2>Use precipitation to separate similar graphs</h2>
+<p>For places close to each other, the lines almost overlap. In that case, compare the bars.</p>
+<ClimateGraphs en ids={['jeju', 'seogwipo']} mark={[5]} notes={[`May ${mm(jj.rain[4])} mm`, `May ${mm(sgp.rain[4])} mm`]} />
+<ul>
+  <li><b>Jeju and Seogwipo</b>: August averages {t1(aug(jj))}°C in both. But May brings {mm(jj.rain[4])} mm to Jeju and {mm(sgp.rain[4])} mm to Seogwipo. The one with taller bars in spring and early summer is Seogwipo, south of Hallasan Mountain.</li>
+  <li><b>Busan and Geoje</b>: August averages {t1(aug(bs))}°C in Busan and {t1(aug(gj))}°C in Geoje. The yearly total is {mmYear(bs)} mm in Busan and {mmYear(gj)} mm in Geoje, so Geoje is wetter.</li>
+</ul>
+<p>Some places are so alike that the graph alone cannot settle it. Then narrowing it down to a region, such as "somewhere on the south coast," is already a good reading.</p>
+
+<h2>Things to watch for</h2>
+<ul>
+  <li><b>Check the scales first.</b> All the graphs in this guide use the same scales, so you can compare the bars directly. Graphs in books and tests may use different scales, so read the numbers first.</li>
+  <li><b>Do not compare the height of a point with the height of a bar.</b> Points are in °C and bars are in mm, so a point sitting above a bar means nothing.</li>
+  <li><b>The points are not the highest temperatures.</b> They are monthly averages that include both day and night. Even if the August point is 26°C, afternoons are hotter than that.</li>
+</ul>
+<div class="cta"><b>See a graph and name the place</b><p>You get 10 questions from the 12 places. The four choices are always places that the graph can tell apart.</p><a class="btn" href={href('/en/#/climate')}>Climate graphs</a></div>
+
+<h2>Sources</h2>
+<ul class="src">
+  <li>Temperature and precipitation: Korea Meteorological Administration, <a href="https://www.data.go.kr/data/15090165/fileData.do">climate normals</a> (1991–2020, Korea Public Data Portal, in Korean). Averages and shares were calculated from these values.</li>
+  <li>What climate normals are: Korea Meteorological Administration, Open MET Data Portal, <a href="https://data.kma.go.kr/normals/info1.do">guide to climate normals</a> (in Korean)</li>
+  <li>Why regions differ (the Siberian air mass, the Taebaek Mountains, height above sea level, the rainy season, the inland southeast, snow on Ulleungdo): Encyclopedia of Korean Culture, <a href="https://encykorea.aks.ac.kr/Article/E0008503">Climate</a> (in Korean)</li>
+  <li>Winter in Gangneung: Korea Meteorological Administration, <a href="https://www.weather.go.kr/w/climate/statistics/region.do?area=2">climate of the Gangwon region</a> (in Korean)</li>
+</ul>

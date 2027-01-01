@@ -1,0 +1,15 @@
+---
+// 가이드 '기후 그래프 읽는 법'의 전국 지도: 12곳의 자리에 표와 같은 번호를 단다(lib/climate-guide.ts stationMap)
+import { stationMap } from '../lib/climate-guide';
+const { label } = Astro.props as { label: string };
+---
+<div class="gmap" set:html={stationMap(label)} />
+
+<style>
+  .gmap { width: 100%; max-width: 400px; border: 1px solid var(--frame); background: var(--map-sea); }
+  .gmap :global(svg) { display: block; width: 100%; height: auto; }
+  .gmap :global(.gm-out) { fill: var(--map-out); }
+  .gmap :global(.gm-land) { fill: var(--m0); stroke: var(--line-mid); stroke-width: .7; }
+  .gmap :global(.gm-pin) { fill: var(--white); stroke: var(--ink); stroke-width: 1.5; }
+  .gmap :global(text) { font: 700 13px var(--font-ui); fill: var(--ink); }
+</style>

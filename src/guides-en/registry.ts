@@ -53,6 +53,10 @@ const TEXT: Record<string, { title: string; description: string }> = {
     title: 'Every Administrative Change in Korea in 2026: Provinces, Districts, Towns and Neighborhoods by Date',
     description: 'A dated list of the administrative areas that changed in Korea in 2026, from the notices of the Ministry of the Interior and Safety: the Jeonnam-Gwangju merger, new districts in Incheon and Hwaseong, three townships that became towns, and neighborhoods that were split or renamed.',
   },
+  'climate-graph': {
+    title: 'How to Read a Climate Graph: Tell Korean Regions Apart by Bars and Lines',
+    description: 'Bars show precipitation and the line shows temperature. This guide puts climate graphs of 12 places in Korea side by side, including Seoul, Daegwallyeong, Ulleungdo and Jeju, and shows how to narrow down the region from January temperature to winter precipitation.',
+  },
   'recall-practice': {
     title: 'Memorizing Administrative Areas with Map Quizzes: Recall Beats Rereading',
     description: 'Research suggests that trying to recall a hidden name sticks longer than reading it again. This guide covers that research, what is still unsettled about review spacing, and how Fill the Map uses it to order your study.',

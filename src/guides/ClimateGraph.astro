@@ -1,0 +1,83 @@
+---
+// G12 '기후 그래프 읽는 법'. 숫자는 기상청 기후평년값에서 셈하고(lib/climate-guide.ts 가 문장과 대조), 까닭은 한국민족문화대백과사전 '기후'와 기상청 지역별 기후특성
+import ClimateGraphs from '../components/ClimateGraphs.astro';
+import ClimateMap from '../components/ClimateMap.astro';
+import { href } from '../lib/paths';
+import { ROWS, S, aug, gap, jan, mm, mmYear, summer, t1, topRain, winter } from '../lib/climate-guide';
+
+const [seoul, cw, sgp, dgl, gn, ad, ul, bn, gj, bs, jj] = ['seoul', 'cheorwon', 'seogwipo', 'daegwallyeong', 'gangneung', 'andong', 'ulleungdo', 'baengnyeongdo', 'geoje', 'busan', 'jeju'].map(S);
+const rest = ROWS.filter((s) => s !== dgl).map(aug);
+---
+<div class="summary">
+  <b>이 글의 핵심</b>
+  <span>1. 막대는 달마다 내린 비와 눈의 양(강수량), 꺾은선은 달마다의 평균기온이에요.</span>
+  <span>2. 1월 기온, 8월 기온, 가장 긴 막대, 겨울 막대를 차례로 보면 어느 지역인지 좁힐 수 있어요.</span>
+  <span>3. 비는 어디나 여름에 많아서, 지역 차이는 겨울 기온과 겨울 막대에서 더 잘 드러나요.</span>
+</div>
+
+<h2>막대는 강수량, 꺾은선은 기온이에요</h2>
+<p>기후 그래프는 한곳의 기온과 강수량을 열두 달로 나눠 한 장에 그린 그림이에요. 아래는 서울의 기후 그래프예요.</p>
+<ClimateGraphs ids={['seoul']} />
+<ul>
+  <li><b>꺾은선은 왼쪽 눈금</b>으로 읽어요. 1월의 점은 {t1(jan(seoul))}℃, 8월의 점은 {t1(aug(seoul))}℃예요.</li>
+  <li><b>막대는 오른쪽 눈금</b>으로 읽어요. 가장 긴 7월 막대는 {mm(topRain(seoul))}mm예요. 강수량에는 비와 눈이 모두 들어가요.</li>
+  <li><b>가로줄의 숫자</b>는 1월부터 12월까지의 달이에요.</li>
+</ul>
+<p>이 글의 그래프는 모두 1991년부터 2020년까지 30년 동안의 평균이에요. 기상청은 이런 30년 평균을 기후평년값이라 하고 10년마다 새로 내요. 그래서 기후 그래프는 올해의 날씨가 아니라 그곳의 날씨가 보통 어떤지를 보여 줘요.</p>
+
+<h2>네 가지를 차례로 보세요</h2>
+<h3>1. 1월의 점: 겨울이 얼마나 추운가</h3>
+<p>꺾은선의 맨 왼쪽, 1월의 점을 먼저 보세요. 우리나라는 지역에 따라 여름보다 겨울 기온이 훨씬 많이 달라요. 철원의 1월은 {t1(jan(cw))}℃이고 서귀포의 1월은 {t1(jan(sgp))}℃예요. 두 곳의 차이가 1월에는 {t1(jan(sgp) - jan(cw))}℃인데, 8월에는 {t1(aug(sgp) - aug(cw))}℃뿐이에요.</p>
+<ClimateGraphs ids={['cheorwon', 'seogwipo']} mark={[1]} notes={[`1월 ${t1(jan(cw))}℃`, `1월 ${t1(jan(sgp))}℃`]} />
+<p>겨울 추위는 북쪽의 시베리아기단에서 와요. 이 찬 공기는 남쪽으로 올수록 힘이 약해져요. 그래서 1월의 점이 0℃보다 많이 낮으면 북쪽이나 높은 곳, 0℃보다 높으면 남쪽이나 동해안을 먼저 떠올리면 돼요.</p>
+<p>같은 위도라도 동쪽과 서쪽이 달라요. 강릉은 서울과 위도가 비슷한데 1월 평균기온이 {t1(jan(gn))}℃로 서울보다 {t1(jan(gn) - jan(seoul))}℃ 높아요. 남북으로 뻗은 태백산맥이 찬 공기를 막아 주기 때문이에요.</p>
+
+<h3>2. 8월의 점: 여름에도 서늘한가</h3>
+<p>이 글에서 다루는 12곳 가운데 11곳은 8월의 점이 {t1(Math.min(...rest))}~{t1(Math.max(...rest))}℃에 모여 있어요. 여기서 혼자 낮으면 높은 곳일 가능성이 커요. 높은 곳일수록 기온이 낮기 때문이에요. 해발 770m가 넘는 대관령은 가장 더운 8월에도 {t1(aug(dgl))}℃예요.</p>
+<ClimateGraphs ids={['seoul', 'daegwallyeong']} mark={[8]} notes={[`8월 ${t1(aug(seoul))}℃`, `8월 ${t1(aug(dgl))}℃`]} />
+<p>1월의 점과 8월의 점이 얼마나 떨어져 있는지도 함께 보세요. 가장 더운 달과 가장 추운 달의 평균기온 차이를 연교차라고 해요. 12곳 가운데 연교차가 가장 큰 곳은 철원({t1(gap(cw))}℃), 가장 작은 곳은 서귀포({t1(gap(sgp))}℃)예요. 꺾은선이 가파르면 겨울이 추운 북쪽이나 내륙, 완만하면 남쪽이나 바닷가로 좁힐 수 있어요.</p>
+
+<h3>3. 가장 긴 막대: 비가 여름에 얼마나 몰리나</h3>
+<p>12곳 모두 비가 가장 많은 달은 7월 아니면 8월이에요. 장마가 6월 하순에 시작하고, 9월 초순까지 비가 많이 내리기 때문이에요. 그러니 어느 달이 가장 긴지보다 그 막대가 얼마나 긴지를 보세요.</p>
+<ClimateGraphs ids={['seoul', 'andong']} mark={[7]} notes={[`7월 ${mm(seoul.rain[6])}mm`, `7월 ${mm(ad.rain[6])}mm`]} />
+<p>서울은 7월에만 {mm(seoul.rain[6])}mm가 오고, 6~8월 강수량이 한 해의 {summer(seoul)}%예요. 안동의 7월 강수량은 {mm(ad.rain[6])}mm예요. 안동이 있는 영남 내륙은 산지로 둘러싸여 있어서, 비구름이 산을 넘어오는 동안 비를 뿌리고 나면 안쪽에는 비가 적게 와요. 12곳 가운데 한 해 강수량이 가장 적은 곳은 백령도({mmYear(bn)}mm)예요.</p>
+<p>막대 여러 개가 함께 길면 남해안이나 제주를 떠올려 보세요. 거제는 5월부터 8월까지 달마다 200mm 넘게 와요.</p>
+
+<h3>4. 겨울 막대: 12월·1월·2월에도 눈과 비가 많은가</h3>
+<p>마지막으로 그래프의 양쪽 끝을 보세요. 대부분 겨울 막대가 아주 짧은데, 울릉도만 달라요.</p>
+<ClimateGraphs ids={['seoul', 'ulleungdo']} mark={[1, 2, 12]} notes={[`겨울 강수량 ${winter(seoul)}%`, `겨울 강수량 ${winter(ul)}%`]} />
+<p>울릉도는 12~2월 강수량이 한 해의 {winter(ul)}%이고, 1월 강수량({mm(ul.rain[0])}mm)이 4월({mm(ul.rain[3])}mm)보다 많아요. 겨울의 찬 공기가 그보다 따뜻한 바다를 지나면 구름이 생기고, 그 구름이 울릉도의 산에 부딪혀 눈을 많이 내리기 때문이에요. 12곳 가운데 겨울 막대가 이렇게 긴 곳은 울릉도뿐이에요.</p>
+
+<h2>12곳을 지도와 표로 보면</h2>
+<p>1월이 추운 차례로 번호를 붙였어요. 지도에서 번호를 따라가 보면 앞 번호는 북쪽과 내륙, 뒤 번호는 남쪽 바닷가에 모여 있어요.</p>
+<ClimateMap label="전국 지도: 기후 그래프 12곳의 자리에 1월이 추운 차례로 1부터 12까지 번호를 붙임" />
+<div class="tbl"><table class="nums">
+  <thead><tr><th scope="col">곳</th><th scope="col" class="num">1월(℃)</th><th scope="col" class="num">8월(℃)</th><th scope="col" class="num">연교차(℃)</th><th scope="col" class="num">한 해 강수량(mm)</th><th scope="col" class="num">여름 비율</th><th scope="col" class="num">겨울 비율</th></tr></thead>
+  <tbody>{ROWS.map((s, i) => <tr><td>{i + 1}. {s.optKo ?? s.ko}</td><td class="num">{t1(jan(s))}</td><td class="num">{t1(aug(s))}</td><td class="num">{t1(gap(s))}</td><td class="num">{mmYear(s)}</td><td class="num">{summer(s)}%</td><td class="num">{winter(s)}%</td></tr>)}</tbody>
+</table></div>
+<p>여름 비율은 6~8월, 겨울 비율은 12~2월 강수량이 한 해 강수량에서 차지하는 몫이에요.</p>
+
+<h2>비슷한 그래프는 강수량으로 가려요</h2>
+<p>가까운 곳끼리는 꺾은선이 거의 겹쳐요. 이럴 때는 막대를 견줘 보세요.</p>
+<ClimateGraphs ids={['jeju', 'seogwipo']} mark={[5]} notes={[`5월 ${mm(jj.rain[4])}mm`, `5월 ${mm(sgp.rain[4])}mm`]} />
+<ul>
+  <li><b>제주와 서귀포</b>: 8월 평균기온은 {t1(aug(jj))}℃로 같아요. 그런데 5월 강수량은 제주가 {mm(jj.rain[4])}mm, 서귀포가 {mm(sgp.rain[4])}mm예요. 봄과 초여름 막대가 더 긴 쪽이 한라산 남쪽의 서귀포예요.</li>
+  <li><b>부산과 거제</b>: 8월 평균기온은 부산이 {t1(aug(bs))}℃, 거제가 {t1(aug(gj))}℃예요. 한 해 강수량은 부산이 {mmYear(bs)}mm, 거제가 {mmYear(gj)}mm로 거제가 더 많아요.</li>
+</ul>
+<p>차이가 작아서 그래프만으로 하나를 고르기 어려운 곳도 있어요. 그럴 때는 '남해안의 한 곳'처럼 지역까지만 좁혀도 잘 읽은 거예요.</p>
+
+<h2>읽을 때 조심할 점</h2>
+<ul>
+  <li><b>눈금부터 확인하세요.</b> 이 글의 그래프는 눈금이 모두 같아서 막대 길이를 바로 견줄 수 있어요. 책이나 시험지의 그래프는 눈금이 서로 다를 수 있으니 숫자를 먼저 보세요.</li>
+  <li><b>점과 막대의 높이는 서로 견주지 않아요.</b> 점은 ℃, 막대는 mm라서 점이 막대보다 위에 있어도 아무 뜻이 없어요.</li>
+  <li><b>점은 최고기온이 아니에요.</b> 낮과 밤의 기온을 모두 합쳐 낸 한 달 평균이에요. 8월의 점이 26℃여도 한낮에는 그보다 더워요.</li>
+</ul>
+<div class="cta"><b>그래프를 보고 어디인지 맞혀 보기</b><p>12곳 가운데 10문제가 나와요. 보기 네 곳은 그래프로 가를 수 있는 곳끼리 묶었어요.</p><a class="btn" href={href('/#/climate')}>기후 그래프 찾기</a></div>
+
+<h2>출처</h2>
+<ul class="src">
+  <li>기온과 강수량: 기상청, <a href="https://www.data.go.kr/data/15090165/fileData.do">기후평년값</a>(1991~2020년, 공공데이터포털). 평균과 비율은 이 값으로 셈했어요.</li>
+  <li>기후평년값의 뜻: 기상청 기상자료개방포털, <a href="https://data.kma.go.kr/normals/info1.do">기후평년값 안내</a></li>
+  <li>지역마다 다른 까닭(시베리아기단, 태백산맥, 해발고도, 장마, 영남 내륙, 울릉도의 눈): 한국민족문화대백과사전, <a href="https://encykorea.aks.ac.kr/Article/E0008503">기후</a></li>
+  <li>강릉의 겨울: 기상청 날씨누리, <a href="https://www.weather.go.kr/w/climate/statistics/region.do?area=2">강원 지역 기후특성</a></li>
+</ul>

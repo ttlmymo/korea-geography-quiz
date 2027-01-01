@@ -1,0 +1,41 @@
+---
+// 가이드의 기후 그래프: 한 장 또는 나란히 두 장(좁으면 위아래). 그림은 '기후 그래프 찾기' 판과 같은 graphSvg 로 빌드 때 그린다(JS 없이 보임).
+// mark = 노랑 띠로 짚을 달(1~12). 화면 읽기 프로그램에는 그래프마다 달 값을 한 줄로 읽어 준다
+import { graphSvg, stationOf } from '../app/climate';
+import { UI_EN, UI_KO } from '../app/text/ui';
+
+interface Props { ids: string[]; mark?: number[]; notes?: string[]; en?: boolean }
+const { ids, mark = [], notes = [], en = false } = Astro.props;
+const t = (en ? UI_EN : UI_KO).climate;
+const list = ids.map((id, i) => {
+  const s = stationOf(id), name = en ? s.en : s.ko;
+  const say = s.temp.map((v, m) => `${t.month(m + 1)} ${v.toFixed(1)}${en ? '°C' : '℃'} ${Math.round(s.rain[m])}mm`).join(', ');
+  return { name, note: notes[i], svg: graphSvg(s, 320, 232, t.graph, { fs: 14, mark, label: `${name}: ${say}` }) };
+});
+---
+<div class:list={['cgs', { one: list.length === 1 }]}>
+  {list.map((g) => <figure><figcaption><b>{g.name}</b>{g.note && <span>{g.note}</span>}</figcaption><Fragment set:html={g.svg} /></figure>)}
+  <p class="cgs-key" aria-hidden="true"><span><i class="r"></i>{t.keyRain}</span><span><i class="t"></i>{t.keyTemp}</span></p>
+</div>
+
+<style>
+  .cgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: var(--sp-4) var(--sp-5); padding-block: var(--sp-3); border-block: 1px solid var(--line); }
+  .cgs.one { max-width: 420px; }
+  figure { margin: 0; min-width: 0; }
+  figcaption { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; margin-bottom: 6px; font-size: var(--fs-16); line-height: 1.5; color: var(--ink-2); }
+  figcaption b { font-size: var(--fs-18); color: var(--ink); }
+  .cgs-key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 20px; margin: 0; font-size: var(--fs-16); line-height: 24px; color: var(--ink-2); }
+  .cgs-key span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .cgs-key i { display: inline-block; }
+  .cgs-key .r { width: 12px; height: 14px; background: #4A90CB; border-radius: 2px 2px 0 0; }
+  .cgs-key .t { width: 22px; height: 2px; background: var(--ink); }
+  /* 그래프 색은 app.css .cg 와 같다 */
+  .cgs :global(.cg) { display: block; width: 100%; height: auto; fill: var(--ink-3); font-family: var(--font-ui); }
+  .cgs :global(.cg-grid) { stroke: var(--line); }
+  .cgs :global(.cg-base) { stroke: var(--ink); }
+  .cgs :global(.cg-mark) { fill: var(--hl-soft); }
+  .cgs :global(.cg-rain) { fill: #4A90CB; }
+  .cgs :global(.cg-halo) { fill: none; stroke: var(--white); stroke-width: 5; stroke-linejoin: round; }
+  .cgs :global(.cg-line) { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+  .cgs :global(.cg-dot) { fill: var(--ink); stroke: var(--white); stroke-width: 1.5; }
+</style>
