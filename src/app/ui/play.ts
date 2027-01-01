@@ -182,7 +182,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, slot: Slot, onEnd: (e: Pl
     if (d.kind === 'type' && !r) return `${L.typeNatName} ${L.kind.type}`;
     // 옛 이름·세계유산 찾기: '옛 이름 찾기 · 강원'(지금 문제의 지역 — 어느 지도인지 알려 준다)
     const at = isNamed(d.kind) && q ? ctx.reg.place(q.id)?.region : null;
-    if (at) return `${L.kind[d.kind]} · ${L.region(at)}`;
+    if (at) return [L.kind[d.kind], L.region(at), isNamed(d.kind) && L.named[d.kind].asOfShort].filter(Boolean).join(' · ');
     return l ? `${L.region(r!)} ${L.lessonNo(l.no)} · ${L.lesson(l)}` : `${r ? `${L.region(r)} ` : ''}${L.kind[d.kind] ?? ''}`;
   }
 

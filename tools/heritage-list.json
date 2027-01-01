@@ -1,0 +1,19 @@
+[
+  {"site": 736, "ko": "석굴암·불국사", "en": "Seokguram Grotto and Bulguksa Temple", "dates": "1995", "parts": 1, "danger": false},
+  {"site": 737, "ko": "해인사 장경판전", "en": "Haeinsa Temple Janggyeong Panjeon, the Depositories for the Tripitaka Koreana Woodblocks", "dates": "1995", "parts": 1, "danger": false},
+  {"site": 738, "ko": "종묘", "en": "Jongmyo Shrine", "dates": "1995", "parts": 1, "danger": false},
+  {"site": 816, "ko": "창덕궁", "en": "Changdeokgung Palace Complex", "dates": "1997", "parts": 1, "danger": false},
+  {"site": 817, "ko": "화성", "en": "Hwaseong Fortress", "dates": "1997", "parts": 1, "danger": false},
+  {"site": 976, "ko": "경주역사유적지구", "en": "Gyeongju Historic Areas", "dates": "2000", "parts": 5, "danger": false},
+  {"site": 977, "ko": "고창·화순·강화 고인돌 유적", "en": "Gochang, Hwasun and Ganghwa Dolmen Sites", "dates": "2000", "parts": 3, "danger": false},
+  {"site": 1264, "ko": "제주 화산섬과 용암동굴", "en": "Jeju Volcanic Island and Lava Tubes", "dates": "2007", "parts": 7, "danger": false},
+  {"site": 1319, "ko": "조선왕릉", "en": "Royal Tombs of the Joseon Dynasty", "dates": "2009", "parts": 18, "danger": false},
+  {"site": 1324, "ko": "한국의 역사마을: 하회와 양동", "en": "Historic Villages of Korea: Hahoe and Yangdong", "dates": "2010", "parts": 5, "danger": false},
+  {"site": 1439, "ko": "남한산성", "en": "Namhansanseong", "dates": "2014", "parts": 2, "danger": false},
+  {"site": 1477, "ko": "백제역사유적지구", "en": "Baekje Historic Areas", "dates": "2015", "parts": 8, "danger": false},
+  {"site": 1498, "ko": "한국의 서원", "en": "Seowon, Korean Neo-Confucian Academies", "dates": "2019", "parts": 9, "danger": false},
+  {"site": 1562, "ko": "산사, 한국의 산지승원", "en": "Sansa, Buddhist Mountain Monasteries in Korea", "dates": "2018", "parts": 7, "danger": false},
+  {"site": 1591, "ko": "한국의 갯벌", "en": "Getbol, Korean Tidal Flats", "dates": "2021, 2026", "parts": 6, "danger": false},
+  {"site": 1666, "ko": "가야고분군", "en": "Gaya Tumuli", "dates": "2023", "parts": 7, "danger": false},
+  {"site": 1740, "ko": "반구천의 암각화", "en": "Petroglyphs along the Bangucheon Stream", "dates": "2025", "parts": 1, "danger": false}
+]

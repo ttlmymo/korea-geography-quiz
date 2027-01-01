@@ -1,6 +1,7 @@
 // 화면 글 두 벌(한국어·영어). 앱은 홈 문서의 lang 으로 하나를 고른다(설계서 7.2: /en/ 은 같은 앱, 영어 문구.
 // 위치 한 줄·가이드는 한국어만이라 영어 화면에는 위치 한 줄이 없다)
 import type { Dir8, Registry, UnitRef } from '../registry.ts';
+import { HERITAGE_CHECK } from '../heritage-check.ts';
 import type { Tap, Wrong } from '../core/judge.ts';
 import type { HintRef } from '../core/hint.ts';
 import type { CtxCell, Item, Lesson, Region, Screen } from '../types.ts';
@@ -23,6 +24,9 @@ const ends = (r: Region, ids?: string[]) => {
 const emdKinds = (e: ReturnType<typeof ends>) => (e.n && e.eup + e.myeon + e.dong === e.n ? [e.eup && '읍', e.myeon && '면', e.dong && '동'].filter(Boolean).join('·') : '');
 /** 구 고르기 낱말(L.unitWord): 홑 꼴(제목·'다른 ○ 고르기')과 겹 꼴(목록 머리 '25 districts'). 한국어는 둘이 같다 */
 export interface UnitWord { one: string; many: string }
+/** 세계유산 목록을 확인한 [해, 달]. SANSA = 홈 단추의 보기(통도사)가 든 '산사'가 아직 목록에 있는가 */
+const CHECKED = HERITAGE_CHECK.checked.split('-').map(Number);
+const SANSA = !HERITAGE_CHECK.removed.includes(1562);
 
 /* ---------- 한국어 ---------- */
 
@@ -287,12 +291,14 @@ export const UI_KO = {
   /* 옛 이름 찾기(#/old) · 세계유산 찾기(#/heritage), 2027-01-01. tag = 정답 카드 설명 앞 꼬리표 */
   named: {
     old: {
-      lead: '하슬라는 지금 어디일까요? 옛 이름으로 푸는 10문제', ask: '지금 어디일까요?', tag: '역사',
+      lead: '하슬라는 지금 어디일까요? 옛 이름으로 푸는 10문제', ask: '지금 어디일까요?', tag: '역사', asOf: '', asOfShort: '',
       tell: (name: string, now: string) => `${name} → 지금 ${now}`,
       end: (ok: number, n: number) => `옛 이름 찾기 끝! ${n}문제 중 ${ok}문제를 한 번에 찾았어요`,
     },
     heritage: {
-      lead: '통도사는 어디에 있을까요? 세계유산으로 푸는 10문제', ask: '어디에 있을까요?', tag: '세계유산',
+      lead: `${SANSA ? '통도사는 어디에 있을까요? ' : ''}세계유산으로 푸는 10문제`, ask: '어디에 있을까요?', tag: '세계유산',
+      // 유네스코 목록과 같다고 마지막으로 확인한 달. 달마다 자동으로 바뀐다(heritage-check.ts). asOfShort = 문제 화면
+      asOf: `${CHECKED[0]}년 ${CHECKED[1]}월 기준`, asOfShort: `${CHECKED[0]}년 ${CHECKED[1]}월 기준`,
       tell: (name: string, at: string) => `${name} → ${at}`,
       end: (ok: number, n: number) => `세계유산 찾기 끝! ${n}문제 중 ${ok}문제를 한 번에 찾았어요`,
     },
@@ -774,12 +780,12 @@ export const UI_EN: UI = {
   exitType: 'If you stop, this round starts over. Names you got right stay recorded',
   named: {
     old: {
-      lead: 'Where is Haseulla today? 10 questions with old names', ask: 'Where is it today?', tag: 'History',
+      lead: 'Where is Haseulla today? 10 questions with old names', ask: 'Where is it today?', tag: 'History', asOf: '', asOfShort: '',
       tell: (name: string, now: string) => `${name} → ${now} today`,
       end: (ok: number, n: number) => `Old names done! ${ok} of ${n} right on the first try`,
     },
     heritage: {
-      lead: 'Where is Tongdosa Temple? 10 questions with World Heritage Sites', ask: 'Where is it?', tag: 'World Heritage',
+      lead: `${SANSA ? 'Where is Tongdosa Temple? ' : ''}10 questions with World Heritage Sites`, ask: 'Where is it?', tag: 'World Heritage', asOf: `As of ${MONTHS_EN[CHECKED[1] - 1]} ${CHECKED[0]}`, asOfShort: `${MONTHS_EN[CHECKED[1] - 1].slice(0, 3)}\u00a0${CHECKED[0]}`,
       tell: (name: string, at: string) => `${name} → ${at}`,
       end: (ok: number, n: number) => `World Heritage done! ${ok} of ${n} right on the first try`,
     },

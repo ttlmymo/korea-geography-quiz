@@ -477,6 +477,7 @@ html[lang="en"] .h-title { font-size: 28px; letter-spacing: -.02em; }
 .h-named { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; margin-top: 30px; padding: 12px 16px; border: 1px solid var(--ink); border-radius: var(--r-btn); color: var(--ink); text-decoration: none; }
 .h-nt { font-size: 18px; line-height: 26px; font-weight: 700; }
 .h-ns { grid-column: 1; font-size: 16px; line-height: 24px; color: var(--ink-2); }
+.h-as { white-space: nowrap; }
 .h-named i { grid-area: 1 / 2 / span 2; font-style: normal; font-weight: 600; }
 .h-named + .h-named { margin-top: 12px; }
 .h-named:hover .h-nt { text-decoration: underline; text-underline-offset: 5px; }
