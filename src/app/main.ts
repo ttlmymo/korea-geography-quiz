@@ -227,6 +227,18 @@ async function boot() {
     climate.deck = createDeck('climate', qs, { seed: s });
     track('game_start', { mode: 'climate', region: 'korea' });
   }
+  /** 접경지역 찾기(2027-01-01): 위와 같이 처음 열 때만 받고 저장하지 않는다. 문제 목록이 없는 판이라 deck 대신 판 상태(app/border.ts) */
+  const border: { ui: typeof import('./ui/border.ts') | null; round: import('./border.ts').BorderRound | null; busy: boolean } = { ui: null, round: null, busy: false };
+  const borderFail = () => { toast(L.namedFail); ctx.go({ name: 'home' }, { replace: true }); };
+  function loadBorder() {
+    if (!root.firstElementChild) root.innerHTML = `<div class="page"><div class="pg-one"><p class="h-desc">${L.loading}</p></div></div>`;
+    if (border.busy) return;
+    border.busy = true;
+    const here = () => parseRoute(location.hash, location.search, known).route.name === 'border';
+    import('./ui/border.ts').then((m) => { border.ui = m; if (here()) render(true); })
+      .catch(() => { if (here()) borderFail(); })
+      .finally(() => { border.busy = false; });
+  }
   function newReview(): boolean {
     const today = ctx.today();
     const plan = todayReview(reg, ctx.mastery, today, dailyFor(ctx.daily, today).n, dailyFor(ctx.dailyEmd, today).n);
@@ -502,6 +514,31 @@ async function boot() {
             toast(L.climate.end(s.firstTry, s.total));
           },
           onExit: () => { climate.deck = null; ctx.go({ name: 'home' }); },
+        });
+        return;
+      }
+      case 'border': {
+        const m = border.ui;
+        if (!m) return loadBorder();
+        if (!(st.s === 'play' && border.round)) {
+          border.round = m.newRound();
+          track('game_start', { mode: 'border', region: 'korea' });
+        }
+        if (st.s !== 'play') history.replaceState(keepRoot({ s: 'play' }), '', location.href);
+        lastKey = keyOf(route, { s: 'play' });
+        ctx.homeRegion = null;
+        setFull(true);
+        document.title = titled(L.studying);
+        current = m.mountBorder(root, ctx, border.round, {
+          onRound: (v) => { border.round = v; },
+          onEnd: (alone, total) => {
+            border.round = null;
+            track('game_complete', { mode: 'border', region: 'korea', score: alone, total });
+            ctx.go({ name: 'home' }, { replace: true });
+            toast(L.border.end(alone, total));
+          },
+          onExit: () => { border.round = null; ctx.go({ name: 'home' }); },
+          onFail: () => { border.round = null; borderFail(); },
         });
         return;
       }

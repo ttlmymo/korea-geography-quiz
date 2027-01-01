@@ -1,6 +1,7 @@
 // 화면 글 두 벌(한국어·영어). 앱은 홈 문서의 lang 으로 하나를 고른다(설계서 7.2: /en/ 은 같은 앱, 영어 문구.
 // 위치 한 줄·가이드는 한국어만이라 영어 화면에는 위치 한 줄이 없다)
 import type { Dir8, Registry, UnitRef } from '../registry.ts';
+import { BORDER_CHECK } from '../border-check.ts';
 import { HERITAGE_CHECK } from '../heritage-check.ts';
 import type { Tap, Wrong } from '../core/judge.ts';
 import type { HintRef } from '../core/hint.ts';
@@ -27,6 +28,8 @@ export interface UnitWord { one: string; many: string }
 /** 세계유산 목록을 확인한 [해, 달]. SANSA = 홈 단추의 보기(통도사)가 든 '산사'가 아직 목록에 있는가 */
 const CHECKED = HERITAGE_CHECK.checked.split('-').map(Number);
 const SANSA = !HERITAGE_CHECK.removed.includes(1562);
+/** 접경지역 목록이 현행 시행령과 같다고 확인한 [해, 달](border-check.ts) */
+const BORDER_AS = BORDER_CHECK.checked.split('-').map(Number);
 
 /* ---------- 한국어 ---------- */
 
@@ -114,7 +117,7 @@ export const UI_KO = {
   sideAria: '이번에 공부할 곳',
   st: { no: '✕ 헷갈림', ok: '○ 맞힘', met: '살펴봄', new: '풀기 전' },
   confused: '헷갈린 곳',
-  kind: { review: '오늘 복습', mix: '전체 연습', check: '시험', type: '쓰기 연습', old: '옛 이름 찾기', heritage: '세계유산 찾기', climate: '기후 그래프 찾기' } as Record<string, string>,
+  kind: { review: '오늘 복습', mix: '전체 연습', check: '시험', type: '쓰기 연습', old: '옛 이름 찾기', heritage: '세계유산 찾기', climate: '기후 그래프 찾기', border: '접경지역 찾기' } as Record<string, string>,
   studying: '공부 중',
   // 문제 화면(합본 디자인 3.3): 문제 이름은 큰 글씨, 나머지는 작은 글씨. 이어 붙이면 prompt 와 같은 문장(pre · big · post)
   promptParts(reg: Registry, mode: 'meet' | 'choose' | 'find' | 'type', id: string): { pre: string; big: string; post: string } {
@@ -311,6 +314,19 @@ export const UI_KO = {
     opts: '보기', map: '보기 네 곳의 위치',
     picked: (name: string) => `${eulReul(name)} 골랐어요`, tell: (name: string) => `정답은 ${ieyo(name)}`,
     end: (ok: number, n: number) => `기후 그래프 찾기 끝! ${n}문제 중 ${ok}문제를 한 번에 맞혔어요`,
+  },
+  /* 접경지역 찾기(#/border), 2027-01-01. 목록은 접경지역 지원 특별법 시행령 제2조(출처는 /sources/) */
+  border: {
+    lead: '북한과 가까운 시·군 17곳을 지도에서 찾아요', asOf: `${BORDER_AS[0]}년 ${BORDER_AS[1]}월 기준`,
+    ask: (n: number) => `접경지역 ${n}곳을 모두 찾아 누르세요`, unit: '곳',
+    hint: (n: number) => `북한과 가까운 쪽부터 찾아보세요. ${n}곳 남았어요`,
+    touch: '북한과 맞닿은 곳', near: '가까워서 지정한 곳',
+    whyTouch: '북한과 맞닿아 있는 곳이에요.', whyNear: '민간인통제선과 가까워 접경지역으로 지정한 곳이에요.',
+    since: (y: number, m: number) => `${y}년 ${m}월에 새로 들어갔어요.`,
+    no: (name: string) => `✕ ${eunNeun(name)} 접경지역이 아니에요`, again: (n: number) => `다시 찾아보세요. ${n}곳 남았어요`,
+    exit: '그만하면 이번 판은 남지 않아요. 다음에는 처음부터 시작해요',
+    mapKeys: '지도 — 화살표 키로 칸을 옮기고 Enter 로 누르세요',
+    end: (ok: number, n: number) => `접경지역 찾기 끝! ${n}곳 중 ${ok}곳을 직접 찾았어요`,
   },
   exitNamed: '그만하면 이번 판은 남지 않아요. 다음에는 새 문제로 시작해요',
   namedFail: '문제를 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요',
@@ -646,7 +662,7 @@ export const UI_EN: UI = {
   sideAria: 'Places in this round',
   st: { no: '✕ Mixed up', ok: '○ Right', met: 'Met', new: 'Not yet' },
   confused: 'Mixed up',
-  kind: { review: "Today's review", mix: 'Full practice', check: 'Test', type: 'Typing practice', old: 'Old names', heritage: 'World Heritage', climate: 'Climate graphs' },
+  kind: { review: "Today's review", mix: 'Full practice', check: 'Test', type: 'Typing practice', old: 'Old names', heritage: 'World Heritage', climate: 'Climate graphs', border: 'Border areas' },
   studying: 'Studying',
   promptParts(reg: Registry, mode: 'meet' | 'choose' | 'find' | 'type', id: string) {
     const p = reg.place(id)!;
@@ -806,6 +822,18 @@ export const UI_EN: UI = {
     opts: 'Choices', map: 'Where the four places are',
     picked: (name: string) => `You chose ${name}`, tell: (name: string) => `The answer is ${name}`,
     end: (ok: number, n: number) => `Climate graphs done! ${ok} of ${n} right on the first try`,
+  },
+  border: {
+    lead: 'Find the 17 cities and counties near North Korea on the map', asOf: `As of ${MONTHS_EN[BORDER_AS[1] - 1]} ${BORDER_AS[0]}`,
+    ask: (n: number) => `Tap all ${n} border areas`, unit: 'places',
+    hint: (n: number) => `Start with the side closest to North Korea. ${n} left`,
+    touch: 'Next to North Korea', near: 'Named a border area for being close',
+    whyTouch: 'It lies right next to North Korea.', whyNear: 'It was named a border area because it is close to the Civilian Control Line.',
+    since: (y: number, m: number) => `It joined the list in ${MONTHS_EN[m - 1]} ${y}.`,
+    no: (name: string) => `✕ ${name} is not a border area`, again: (n: number) => `Try again. ${n} left`,
+    exit: 'If you stop, this round is not kept. Next time you start from the beginning',
+    mapKeys: 'Map — move between areas with the arrow keys and press Enter to tap',
+    end: (ok: number, n: number) => `Border areas done! You found ${ok} of ${n} on your own`,
   },
   exitNamed: 'If you stop, this round is not kept. Next time you start with new questions',
   namedFail: "Couldn't load the questions. Check your connection and try again",

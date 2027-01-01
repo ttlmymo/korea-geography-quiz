@@ -20,6 +20,7 @@ export type Route =
   | { name: 'review' }
   | { name: 'old' }                                  // 옛 이름 찾기(#/old, 2027-01-01 — 여러 지역이 섞인 10문제)
   | { name: 'climate' }                              // 기후 그래프 찾기(#/climate, 2027-01-01 — 지도를 누르지 않고 그래프를 보고 고르는 10문제)
+  | { name: 'border' }                               // 접경지역 찾기(#/border, 2027-01-01 — 지도에서 17곳을 모두 찾는 판)
   | { name: 'heritage' }                             // 세계유산 찾기(#/heritage, 2027-01-01 — 위와 같은 틀)
   | { name: 'rank' };
 
@@ -71,7 +72,7 @@ function match(parts: string[], k: Known): Route | null {
   if (a === 'review' && parts.length === 1) return { name: 'review' };
   if (a === 'rank' && parts.length === 1) return { name: 'rank' };
   if (a === 'type' && parts.length === 1) return { name: 'typeSet' };
-  if ((a === 'old' || a === 'heritage' || a === 'climate') && parts.length === 1) return { name: a };
+  if ((a === 'old' || a === 'heritage' || a === 'climate' || a === 'border') && parts.length === 1) return { name: a };
   if (a !== 'kr') return null;
   if (parts.length === 1) return { name: 'regions' };
   if (!k.region(region)) return null;
@@ -147,6 +148,7 @@ export function toHash(r: Route): string {
     case 'old': return '#/old';
     case 'heritage': return '#/heritage';
     case 'climate': return '#/climate';
+    case 'border': return '#/border';
     case 'rank': return '#/rank';
   }
 }

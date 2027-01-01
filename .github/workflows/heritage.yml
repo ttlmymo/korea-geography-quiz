@@ -1,5 +1,5 @@
-# 세계유산 목록 확인(2027-01-01 사용자 승인): 달마다 2일 오전에 유네스코 목록과 견준다(tools/heritage-check.mjs)
-# 3일에도 한 번 더 돈다: 2일에 못 읽었거나 목록에서 빠진 것을 다시 확인할 때만 일하고, 아니면 바로 끝난다
+# 세계유산·접경지역 목록 확인(2027-01-01 사용자 승인): 달마다 2일 오전에 유네스코 목록(tools/heritage-check.mjs)과 현행 시행령(tools/border-check.mjs)에 견준다
+# 3일에도 한 번 더 돈다: 2일에 못 읽었거나 세계유산 목록에서 빠진 것을 다시 확인할 때만 일하고, 아니면 바로 끝난다
 # 같으면 기준 달을 main 에 적고 다시 올린다. 결과는 그대로여도 텔레그램으로 알린다. 이 기록은 공개 저장소의 정기 작업이 60일 뒤 꺼지는 것도 막는다
 name: World Heritage check
 
@@ -25,8 +25,9 @@ jobs:
     permissions:
       contents: write
     outputs:
-      deploy: ${{ steps.check.outputs.deploy }}
+      deploy: ${{ steps.check.outputs.deploy == 'true' || steps.border.outputs.deploy == 'true' }}
       notes: ${{ steps.check.outputs.notes }}
+      border: ${{ steps.border.outputs.notes }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,11 +37,13 @@ jobs:
           node-version: '24'
       - id: check
         run: node tools/heritage-check.mjs --write ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
-      - if: steps.check.outputs.changed == 'true'
+      - id: border
+        run: node tools/border-check.mjs --write ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+      - if: steps.check.outputs.changed == 'true' || steps.border.outputs.changed == 'true'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m '세계유산 목록 확인 기록(자동)' -- src/app/heritage-check.ts
+          git commit -m '세계유산·접경지역 목록 확인 기록(자동)' -- src/app/heritage-check.ts src/app/border-check.ts
           git push origin HEAD:main
 
   deploy:
@@ -56,7 +59,7 @@ jobs:
 
   notify:
     needs: [check, deploy]
-    if: ${{ !cancelled() && (needs.check.outputs.notes != '' || contains(needs.*.result, 'failure') || inputs.test_notify) }}
+    if: ${{ !cancelled() && (needs.check.outputs.notes != '' || needs.check.outputs.border != '' || contains(needs.*.result, 'failure') || inputs.test_notify) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -65,15 +68,17 @@ jobs:
         with:
           ref: main
       - run: |
-          TEXT="[채움지도] 세계유산 목록 확인"
+          TEXT="[채움지도] 달마다 하는 목록 확인"
           if [ "$TEST" = 'true' ]; then TEXT="$TEXT"$'\n\n'"시험 알림이에요. 하실 일은 없어요."; fi
-          if [ -n "$NOTES" ]; then TEXT="$TEXT"$'\n\n'"$NOTES"; fi
+          if [ -n "$NOTES" ]; then TEXT="$TEXT"$'\n\n'"■ 세계유산"$'\n'"$NOTES"; fi
+          if [ -n "$BORDER" ]; then TEXT="$TEXT"$'\n\n'"■ 접경지역"$'\n'"$BORDER"; fi
           if [ "$FAILED" = 'true' ]; then TEXT="$TEXT"$'\n\n'"작업이 도중에 실패해서 사이트에 반영되지 않았을 수 있어요."$'\n'"$RUN_URL"; fi
           export TEXT
           node tools/telegram.mjs
         env:
           TEST: ${{ inputs.test_notify }}
           NOTES: ${{ needs.check.outputs.notes }}
+          BORDER: ${{ needs.check.outputs.border }}
           FAILED: ${{ contains(needs.*.result, 'failure') }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           CHAEUMJIDO_TELEGRAM_BOT_TOKEN: ${{ secrets.CHAEUMJIDO_TELEGRAM_BOT_TOKEN }}

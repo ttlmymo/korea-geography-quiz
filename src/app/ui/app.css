@@ -103,6 +103,7 @@ html.app-full #app { position: fixed; inset: 0; background: var(--paper); }
 .legend.pr-key { gap: 4px 14px; }
 .legend.pr-key span { gap: 6px; white-space: nowrap; }
 .pr-help { display: none; }
+.sw.s-touch { background: var(--m3); }
 .sw.s-pick { background: var(--m0); border: 2px solid var(--ink); }
 .sw.s-ctx { background: var(--map-ctx); border-color: var(--line-mid); }
 
@@ -114,6 +115,8 @@ html.app-full #app { position: fixed; inset: 0; background: var(--paper); }
 }
 .pl-act { grid-area: act; display: flex; flex-direction: column; gap: 8px; }
 .pl-opts { grid-area: opts; }
+/* 접경지역 찾기(ui/border.ts): 한 지도를 이어서 누르는 판이라, 답마다 판정 글 길이가 달라도 지도가 움직이지 않게 띠 높이를 잡아 둔다 */
+@media (max-width: 1023px) and (min-height: 640px) { .brd .pl-act { min-height: 176px; } }
 .pl-act:empty { display: none; }
 .pl-btns { display: flex; gap: 10px; }
 #app .play .pl-btns > * { flex: 1 1 0; width: auto; min-height: 52px; }
