@@ -15,7 +15,7 @@ import type { Ctx } from './ui/ctx.ts';
 import { inAppBrowser } from './ui/dom.ts';
 import { mountExplore } from './ui/explore.ts';
 import { mountMaps } from './ui/maps.ts';
-import { homePage, noReviewPage, pickPage, rankPage, regionsPage, resultPage, startPage, summaryPage, typePickFrom, typePickOf, typeSetPage, unitPage, type Page, type ResultState, type SummaryState } from './ui/pages.ts';
+import { homePage, noReviewPage, pickPage, rankPage, regionsPage, resultPage, startPage, studyPage, summaryPage, typePickFrom, typePickOf, typeSetPage, unitPage, type Page, type ResultState, type SummaryState } from './ui/pages.ts';
 import { mountPlay, type PlayEnd, type Slot } from './ui/play.ts';
 import { L, setLang } from './text/ui.ts';
 import { initAnalytics, track } from './analytics.ts';
@@ -196,7 +196,7 @@ async function boot() {
     if (!root.firstElementChild) root.innerHTML = `<div class="page"><div class="pg-one"><p class="h-desc">${L.loading}</p></div></div>`;
     if (x.busy) return;
     x.busy = true;
-    const here = () => parseRoute(location.hash, location.search, known).route.name === kind;
+    const here = () => { const r = parseRoute(location.hash, location.search, known).route; return r.name === kind || (r.name === 'studyQuiz' && r.kind === kind); };
     x.get().then((list) => { x.list = list; if (here()) render(true); })
       .catch(() => { if (here()) { toast(L.namedFail); ctx.go({ name: 'home' }, { replace: true }); } })
       .finally(() => { x.busy = false; });
@@ -208,6 +208,17 @@ async function boot() {
     for (const v of qs) x.seen.add(v.id);
     ctx.namedDeck = createDeck(kind, qs, { seed: s });
     track('game_start', { mode: kind, region: 'korea' });
+  }
+  /** 공부하기(2027-01-02): 자료와 화면을 처음 열 때만 받는다 */
+  const study: { ui: typeof import('./ui/study.ts') | null; busy: boolean } = { ui: null, busy: false };
+  function loadStudy() {
+    if (!root.firstElementChild) root.innerHTML = `<div class="page"><div class="pg-one"><p class="h-desc">${L.loading}</p></div></div>`;
+    if (study.busy) return;
+    study.busy = true;
+    const here = () => parseRoute(location.hash, location.search, known).route.name === 'studyMap';
+    import('./ui/study.ts').then((m) => { study.ui = m; if (here()) render(true); })
+      .catch(() => { if (here()) { toast(L.study.fail); ctx.go({ name: 'home' }, { replace: true }); } })
+      .finally(() => { study.busy = false; });
   }
   /** 기후 그래프 찾기(2027-01-01): 자료와 화면을 처음 열 때만 받는다. 판은 저장하지 않는다(위와 같다) */
   const climate: { ui: typeof import('./ui/climate.ts') | null; deck: Deck | null; seen: Set<string>; busy: boolean } = { ui: null, deck: null, seen: new Set(), busy: false };
@@ -309,7 +320,8 @@ async function boot() {
     } else if (isNamed(d.kind)) {
       ctx.namedDeck = null;
       track('game_complete', { mode: d.kind, region: 'korea', score: e.finished.firstTry, total: e.finished.total });
-      ctx.go({ name: 'home' }, { replace: true });
+      // 공부하기가 있는 판은 들어온 화면(고르는 화면 · 공부 지도)으로 되돌아간다
+      if (d.kind === 'heritage') ctx.back({ name: 'heritage' }); else ctx.go({ name: 'home' }, { replace: true });
       toast(L.named[d.kind].end(e.finished.firstTry, e.finished.total));
     } else if (d.kind === 'review') {
       ctx.otherDeck = null;
@@ -356,7 +368,7 @@ async function boot() {
     // 판에 든 동 단원(판 단원·문제 곳의 단원)의 지도 경계를 미리 받는다(prefetchTopo)
     const d = slot === 'lesson' ? ctx.lessonDeck : slot === 'other' ? ctx.otherDeck : slot === 'type' ? ctx.typeDeck : slot === 'named' ? ctx.namedDeck : ctx.checkDeck;
     if (d) prefetchTopo([d.region ?? '', ...d.queue.map((q) => reg.unitOf(q.id)?.key ?? '')]);
-    current = mountPlay(root, ctx, slot, onEnd, () => ctx.go(slot === 'type' ? { name: 'typeSet' } : { name: 'home' }));
+    current = mountPlay(root, ctx, slot, onEnd, () => (slot === 'named' && d?.kind === 'heritage' ? ctx.back({ name: 'heritage' }) : ctx.go(slot === 'type' ? { name: 'typeSet' } : { name: 'home' })));
   }
 
   /**
@@ -484,9 +496,18 @@ async function boot() {
         lastKey = keyOf(route, { s: 'play' });
         return play('other');
       }
+      case 'heritage': return showPage(studyPage(route.name));
+      case 'studyMap': {
+        if (!study.ui) return loadStudy();
+        ctx.homeRegion = null;
+        setFull(true);
+        document.title = titled(L.study.title);
+        current = study.ui.mountStudy(root, ctx, route.region);
+        return;
+      }
       case 'old':
-      case 'heritage': {
-        const d = ctx.namedDeck, kind = route.name;
+      case 'studyQuiz': {
+        const d = ctx.namedDeck, kind = route.name === 'old' ? route.name : route.kind;
         if (!(st.s === 'play' && d && d.kind === kind && !isDone(d))) {
           const list = named[kind].list;
           if (!list) return loadNamed(kind);
@@ -596,6 +617,7 @@ async function boot() {
         const mainArea = !!area && unitMain(reg, area);
         const up: Route = r.name === 'lesson' || r.name === 'place' || r.name === 'explore' || r.name === 'mix' || r.name === 'check' ? { name: 'unit', region: r.region }
           : r.name === 'type' ? { name: 'typeSet' }
+          : r.name === 'studyMap' || r.name === 'studyQuiz' ? { name: r.kind }
           : r.name === 'unit' && mainArea ? (area !== r.region && reg.emdUnits(area!).length > 1 ? { name: 'unit', region: area! } : { name: 'regions' })
           : r.name === 'unit' ? (area && area !== r.region ? (reg.region(r.region)?.unit?.gu ? { name: 'unit', region: area } : { name: 'emd', region: area }) : { name: 'regions' })
           : r.name === 'emd' ? (mainArea ? { name: 'regions' } : { name: 'unit', region: r.region }) : { name: 'home' };

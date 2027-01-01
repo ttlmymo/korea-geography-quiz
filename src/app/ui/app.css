@@ -1005,3 +1005,44 @@ html[lang="en"] .rg-later b { min-width: 7.5em; }
 /* 영어 보기: 눕힌 폰의 좁은 안쪽 여백(문제 화면 규칙)을 되돌리고, 가장 좁은 폰은 'Daegwallyeong' 이 낱말 가운데서 끊기지 않게 글자를 줄인다 */
 html[lang="en"] .clim .opt { padding: 4px 8px 4px 34px; }
 @media (max-width: 359px) { html[lang="en"] .clim .opt { padding: 4px 4px 4px 28px; font-size: 14px; } html[lang="en"] .clim .opt .k { left: 10px; } }
+
+/* ---------- 세계유산 공부하기(#/heritage/map — ui/study.ts, 2027-01-02): 둘러보기(.xpl)와 같은 틀. 아래(넓은 화면은 왼쪽)는 목록 · 설명 ---------- */
+.h-named.st-first { border-width: 2px; }
+.xpl.sd .pt-in { flex-wrap: nowrap; padding-top: 0; }
+.sd .sd-sel { flex: none; width: auto; max-width: 46%; min-height: 44px; font-size: 16px; padding-right: 36px; }
+.sd .x-band { gap: 8px; height: 44vh; height: 44dvh; max-height: none; padding-top: 8px; }
+.sd .pr-help { grid-area: note; display: block; margin: 0; padding: 6px var(--gutter); min-height: 32px; font-size: 14px; line-height: 20px; color: var(--ink-3); }
+#app .sd-help, #app .sd-co { display: block; }
+.sd-co[hidden] { visibility: hidden; }
+.sd-back { align-self: flex-start; }
+#app .sd .sd-back { padding: 0; min-height: 36px; }
+.sd-h { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.sd-h h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin: 0; font-size: 20px; line-height: 28px; letter-spacing: -.02em; }
+.sd-h h2 span { font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
+.sd-hide { min-height: 40px; padding: 0 14px; font-size: 15px; }
+#app .sd-p { margin: 0; font-size: 16px; line-height: 1.55; }
+.sd-l, .sd-s { list-style: none; margin: 0; padding: 0; }
+.sd-l li, .sd-s li { border-top: 1px solid var(--line); }
+.sd-l button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 16px; line-height: 22px; text-align: left; cursor: pointer; }
+.sd-l button:hover .sd-n { text-decoration: underline; text-underline-offset: 4px; }
+.sd-y { flex: none; width: 40px; color: var(--ink-2); }
+.sd-n { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.sd-n small { margin-left: 8px; font-size: 14px; font-weight: 400; color: var(--ink-2); }
+.sd-w { flex: 0 0 auto; max-width: 50%; text-align: right; color: var(--ink-2); overflow-wrap: normal; word-break: keep-all; }
+.sd-w.q { padding: 2px 10px; border: 1px dashed var(--ink); border-radius: 6px; color: var(--ink); font-size: 15px; white-space: nowrap; }
+.sd-s li { padding: 10px 0; }
+#app .sd-s h3 { margin: 0; font-size: 18px; line-height: 26px; }
+#app .sd-s p { margin: 2px 0 0; font-size: 16px; line-height: 1.55; }
+#app .sd .sd-s .btn-text { padding: 0; min-height: 40px; text-align: left; }
+#app .sd-go { flex: none; margin-top: 8px; }
+.sw.s-dot { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--m3); }
+@media (min-width: 1024px) {
+  .sd .x-band { height: auto; gap: 10px; padding-right: 14px; }
+  .sd .x-side { padding-top: 0; }
+  .xpl.sd .pr-help { display: flex; flex-direction: row-reverse; justify-content: space-between; gap: 20px; padding: 2px 0 12px; }
+}
+@media (max-width: 359px) {
+  .sd .sd-sel { max-width: 37%; }
+  #app .xpl.sd .pt-title { font-size: 16px; line-height: 20px; white-space: normal; word-break: keep-all; }
+}
+@media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) { .sd .x-band { height: auto; } }

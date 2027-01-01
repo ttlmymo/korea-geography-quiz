@@ -299,12 +299,22 @@ export const UI_KO = {
       end: (ok: number, n: number) => `옛 이름 찾기 끝! ${n}문제 중 ${ok}문제를 한 번에 찾았어요`,
     },
     heritage: {
-      lead: `${SANSA ? '통도사는 어디에 있을까요? ' : ''}세계유산으로 푸는 10문제`, ask: '어디에 있을까요?', tag: '세계유산',
+      lead: `${SANSA ? '통도사는 어디에 있을까요? ' : ''}지도로 익히고 10문제로 풀어요`, ask: '어디에 있을까요?', tag: '세계유산',
       // 유네스코 목록과 같다고 마지막으로 확인한 달. 달마다 자동으로 바뀐다(heritage-check.ts). asOfShort = 문제 화면
       asOf: `${CHECKED[0]}년 ${CHECKED[1]}월 기준`, asOfShort: `${CHECKED[0]}년 ${CHECKED[1]}월 기준`,
       tell: (name: string, at: string) => `${name} → ${at}`,
       end: (ok: number, n: number) => `세계유산 찾기 끝! ${n}문제 중 ${ok}문제를 한 번에 찾았어요`,
     },
+  },
+  /* 세계유산 공부하기(#/heritage/map), 2027-01-02. 자료는 heritage-study.ts */
+  study: {
+    title: '세계유산 공부하기', desc: '우리나라 세계유산이 어디에 있는지 익혀요',
+    view: ['지도로 공부하기', '지도와 설명을 보며 먼저 익혀요'] as [string, string], quiz: ['문제 풀기', '이름을 보고 어디에 있는지 지도에서 찾는 10문제'] as [string, string],
+    pick: '지역 고르기', all: (n: number) => `우리나라 세계유산 ${n}건`, order: '등재된 순서', listed: (y: number) => `${y}년 등재`,
+    places: (n: number) => `${n}곳`, count: (n: number) => `${n}곳`, inRegion: (r: string) => `${r}의 세계유산`, none: (r: string) => `${eunNeun(r)} 세계유산이 없는 지역이에요. 다른 지역을 골라 보세요`,
+    hide: '지역 이름 가리기', where: '어디일까요?', toAll: '전체 목록', toKorea: '전국 지도', toList: (r: string) => `${r} 목록`, more: (s: string) => `${s} 모두 보기`,
+    key: '세계유산이 있는 곳', helpKorea: '지역을 누르면 그 지역 지도가 열려요', helpRegion: '칠한 곳을 누르면 설명이 나와요', mapAria: (s: string) => `${s} 지도`,
+    fail: '공부 화면을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요',
   },
   /* 기후 그래프 찾기(#/climate), 2027-01-01. 값은 기상청 기후평년값(출처는 /sources/) */
   climate: {
@@ -811,10 +821,19 @@ export const UI_EN: UI = {
       end: (ok: number, n: number) => `Old names done! ${ok} of ${n} right on the first try`,
     },
     heritage: {
-      lead: `${SANSA ? 'Where is Tongdosa Temple? ' : ''}10 questions with World Heritage Sites`, ask: 'Where is it?', tag: 'World Heritage', asOf: `As of ${MONTHS_EN[CHECKED[1] - 1]} ${CHECKED[0]}`, asOfShort: `${MONTHS_EN[CHECKED[1] - 1].slice(0, 3)}\u00a0${CHECKED[0]}`,
+      lead: `${SANSA ? 'Where is Tongdosa Temple? ' : ''}Learn World Heritage Sites on the map, then try 10 questions`, ask: 'Where is it?', tag: 'World Heritage', asOf: `As of ${MONTHS_EN[CHECKED[1] - 1]} ${CHECKED[0]}`, asOfShort: `${MONTHS_EN[CHECKED[1] - 1].slice(0, 3)}\u00a0${CHECKED[0]}`,
       tell: (name: string, at: string) => `${name} → ${at}`,
       end: (ok: number, n: number) => `World Heritage done! ${ok} of ${n} right on the first try`,
     },
+  },
+  study: {
+    title: 'World Heritage', desc: "Learn where Korea's World Heritage Sites are",
+    view: ['Learn on the map', 'Look at the map and read about each site first'], quiz: ['Try the questions', '10 questions: see a name and find it on the map'],
+    pick: 'Choose a region', all: (n: number) => `${n} World Heritage Sites in Korea`, order: 'In order of listing', listed: (y: number) => `Listed in ${y}`,
+    places: (n: number) => `${n} places`, count: (n: number) => (n === 1 ? '1 place' : `${n} places`), inRegion: (r: string) => `World Heritage in ${r}`, none: (r: string) => `There is no World Heritage Site in ${r}. Choose another region`,
+    hide: 'Hide locations', where: 'Where is it?', toAll: 'Full list', toKorea: 'Map of Korea', toList: (r: string) => `List for ${r}`, more: (s: string) => `See all of ${s}`,
+    key: 'Has a World Heritage Site', helpKorea: 'Tap a region to open its map', helpRegion: 'Tap a colored place to read about it', mapAria: (s: string) => `Map: ${s}`,
+    fail: 'Could not load this page. Check your connection and try again',
   },
   climate: {
     lead: 'Which place gets plenty of snow and rain even in winter? 10 questions with temperature and rainfall', span: '1991–2020 average', ask: 'Which place has this climate graph?', tag: 'Climate',

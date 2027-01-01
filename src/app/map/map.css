@@ -104,6 +104,8 @@
 
 /* 복습할 곳: 먹색 점(흰 테두리) */
 .cm-badge circle { fill: var(--due-badge); stroke: var(--white); stroke-width: 2; }
+.cm-dot circle { fill: var(--m3); stroke: var(--white); stroke-width: 1.5; }
+.cm-dot text { font: 600 var(--cm-label, 14px)/1 var(--font-ui); fill: var(--ink); paint-order: stroke; stroke: var(--white); stroke-width: 3px; stroke-linejoin: round; }
 
 /* 맥락 이름(이웃 시도·한강)과 길잡이 이름(이번 과 밖의 이미 칠한 곳): 14px, 흐린 먹. 누름은 막지 않는다.
    글자색은 --ink-2(2026-11-17 — 전에는 --ink-3): 이웃 땅 이름이 바다 위에 걸칠 수 있어 바다색 위에서도 4.5:1 을 넘게(--ink-2 5.17:1 · --ink-3 은 3.42:1).

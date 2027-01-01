@@ -28,6 +28,8 @@ const WHEEL_IDLE_MS = 160;
 export const COMPACT_PX = 560;
 /** 복습 점: 반지름 4~7px(칸 크기에 맞춤). 내접원 지름이 이보다 작은 칸은 달지 않고 그 목록을 돌려준다 */
 const BADGE_MIN_PX = 12, BADGE_R = 7;
+/** setDots 의 점 반지름(px) */
+const DOT_R = 4.5;
 /** 칸 안에 글자가 안 드는 길잡이 이름을 이름표 점에 둘 수 있는 가장 작은 칸(내접원 지름 px). main 때와 같은 값 */
 const DIM_LABEL_PX = 36;
 /**
@@ -149,6 +151,8 @@ export interface LabelOpt {
   cleanPlates?: boolean;
 }
 
+export interface Dot { at: readonly [number, number]; text?: string }
+
 export interface SvgMap {
   el: HTMLElement;
   /** 지금 고를 수 있는 밝은 칸. null 이면 모든 칸. 일부만 밝으면(과 판) 나머지는 바탕색·옅은 선으로 낮추고 밝은 묶음 둘레를 굵게 긋는다 */
@@ -196,6 +200,11 @@ export interface SvgMap {
   setCallout(c: Callout): void;
   /** 복습할 곳의 먹색 점(흰 테두리). 칸이 너무 작아 달지 못한 곳을 돌려준다 */
   setBadges(ids: string[]): string[];
+  /**
+   * 점과 그 옆 이름(at = 지도 단위 자리, 크기는 화면 px 로 늘 같다) — 공부하기의 전국 지도에서 유산이 있는 시·군·구.
+   * 이름은 다른 점·이름과 겹치지 않는 자리가 있을 때만 단다(몰린 곳은 키우면 보인다). 누름은 밑의 칸으로 간다
+   */
+  setDots(list: readonly Dot[]): void;
   mark(m: Marks): void;
   clearMarks(): void;
   /** 기본 보기(과 범위)와 여백. 확대 한계·이동 범위도 이것 기준 */
@@ -292,6 +301,7 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
   const gSym = el('g', { class: 'cm-px cm-syms' }, svg);
   const gLab = el('g', { class: 'cm-labels' }, svg);
   const gBadge = el('g', { class: 'cm-badges' }, svg);
+  const gDot = el('g', { class: 'cm-dots' }, svg);
 
   // 섬 상자: 먼 섬(옹진 백령·대청·연평)을 귀퉁이에 따로 그린다(설계서 3.3). 축척이 본 지도와 달라 아래 칸에 '먼 섬'과 이 상자의 축척 막대를 둔다
   // (2026-11-15 사용자 지시 — 전에는 '먼 섬 · 축척 다름'). 상자 크기가 늘 같아(isles.ts farInset) 막대는 만들 때 한 번만 정한다
@@ -391,6 +401,8 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
   let labelMinW = COMPACT_PX;
   let labelClean = false;
   let badges: string[] = [];
+  let dots: readonly Dot[] = [];
+  let dotBoxes: Box[] = [];   // 점과 그 이름이 덮는 상자(지도 단위) — 이름표·바다 이름이 피한다
   let dimLabels: { id: string; text: string }[] = [];
   let litKey = '';             // 밝은 칸 묶음이 바뀔 때만 과 판 선을 다시 만든다
   let locLitIds: string[] = []; // 위치 지도에 칠할 밝은 칸(섬 상자 칸 포함) — paintCells 가 정한다
@@ -1106,6 +1118,7 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
       const [x1, y1] = toMap(rendered, size, e.offsetLeft + e.offsetWidth, e.offsetTop + e.offsetHeight);
       out.push([x0, y0, x1, y1]);
     }
+    out.push(...dotBoxes);
     // 확대 상자와 섬의 네모, 잇는 선을 덮는 상자(글자가 선에 걸치지 않게)
     if (co?.at && !co.root.hidden) for (const a of co.at) {
       const [x0, y0, x1, y1] = a.line;
@@ -1131,6 +1144,7 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
     if (syncZoom()) { home = fitView(homeBox, size, effPad()); return commit(home); }
     syncCallout();                     // 확대 상자와 선(이름표·바다 이름이 피하려면 먼저)
     syncLoc();                         // 위치 지도도(귀퉁이는 바뀔 때만 다시 정하고, 그리기마다는 보이는 범위 네모만)
+    if (dots.length) drawDots();       // 이름 자리는 배율에 따라 달라진다
     if (opt.contextNames || dimLabels.length) drawContext();
     if (labels.length) drawLabels();   // 칸 안·칸 밖·빼기는 배율에 따라 달라진다
     else drawSea();                    // 이름표가 없는 지도도 바다 이름은 둔다(drawLabels 는 끝에 바다 이름을 놓는다)
@@ -1624,6 +1638,31 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
     return skipped;
   }
 
+  function drawDots() {
+    dropPx(gDot);
+    dotBoxes = [];
+    const u = rendered.u, d = (DOT_R + 1) * u, px = labelPx(size.w), view = viewRect(2);
+    const boxAt = (x: number, y: number, w: number, h: number): Box => [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+    const all = dots.map(({ at: [x, y] }): Box => [x - d, y - d, x + d, y + d]);
+    const taken = [...screenBoxes(), ...all];
+    for (const { at: [x, y], text } of dots) {
+      const g = pxGroup(x, y, 'cm-dot', gDot);
+      el('circle', { cx: 0, cy: 0, r: DOT_R }, g);
+      if (!text) continue;
+      const b = labelBox(text, px), gap = DOT_R + 2;
+      // 오른쪽 → 왼쪽 → 위 → 아래
+      for (const [cx, cy] of [[gap + b.w / 2, 0], [-gap - b.w / 2, 0], [0, -gap - b.h / 2], [0, gap + b.h / 2]]) {
+        const box = boxAt(x + cx * u, y + cy * u, b.w * u, b.h * u);
+        if (!boxIn(view, x + cx * u, y + cy * u, b.w * u, b.h * u) || taken.some((k) => k[0] < box[2] && k[2] > box[0] && k[1] < box[3] && k[3] > box[1])) continue;
+        el('text', { x: cx.toFixed(1), y: (cy + baseline(text, px)).toFixed(1), 'text-anchor': 'middle' }, g).textContent = text;
+        taken.push(box);
+        dotBoxes.push(box);
+        break;
+      }
+    }
+    dotBoxes.push(...all);
+  }
+
   /** 이름표의 색: 다 익힌 칸(진초록) 위에서만 흰 글자. 노랑·초록·산호가 덮인 칸(강조·문제·판정)과 흐려진 칸은 먹 글자 */
   const toneOf = (l: MapLabel): 'ink' | 'white' => {
     if (l.tone) return l.tone;
@@ -2018,6 +2057,11 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
     setHighlight(ids) {
       highlight = ids ? new Set(ids) : null;
       paintCells();
+    },
+    setDots(list) {
+      dots = list;
+      drawDots();
+      if (labels.length) drawLabels(); else drawSea();
     },
     setBadges(ids) {
       badges = ids;

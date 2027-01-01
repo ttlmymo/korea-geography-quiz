@@ -237,11 +237,22 @@ export function scalePad(host: HTMLElement, shapes: Shapes, box: Box, ids: Itera
   return hit ? { ...base, b: Math.max(base.b, size.h - sc.offsetTop + 6) } : base;
 }
 
+/** 울릉도·독도 확대 상자 자료는 전국 지도를 열 때만 받는다. 못 받으면 상자 없이 지도만(지도를 막지 않는다) */
+export const loadEast = () => Promise.all([import('../map/east-isles.ts'), import('../map/callout.ts')]).catch(() => null);
+
+/** 확대 상자를 단다. 안내 줄([data-co])은 상자가 보일 때만 */
+export function putEast(map: SvgMap, host: HTMLElement, [d, { calloutPlace }]: NonNullable<Awaited<ReturnType<typeof loadEast>>>) {
+  const note = host.parentElement?.parentElement?.querySelector<HTMLElement>('[data-co]');
+  map.setCallout({
+    cell: d.EAST_CELL, place: calloutPlace, items: d.EAST_ISLES.map((s) => ({ text: L.lang === 'en' ? s.en : s.ko, box: boxOf(s.at), w: s.w, h: s.h, d: s.d })),
+    onPlace: (on) => { if (note) note.hidden = !on; },
+  });
+}
+
 export async function mountMap(ctx: Ctx, host: HTMLElement, spec: MapSpec): Promise<SvgMap> {
-  // 울릉도·독도 확대 상자 자료는 전국 지도를 열 때만 받는다. 못 받으면 상자 없이 지도만(지도를 막지 않는다)
   const [shapes, east] = await Promise.all([
     shapesOf(ctx, spec.region),
-    spec.eastIsles ? Promise.all([import('../map/east-isles.ts'), import('../map/callout.ts')]).catch(() => null) : null,
+    spec.eastIsles ? loadEast() : null,
   ]);
   const region = ctx.reg.region(spec.region);
   // 전국 시·도 지도(지역 고르기·시·도 단원)는 흰 판 이름표를 남의 시·도 칸 위에 두지 않는다(E10 검수 — 휴대폰에서 '충북' 판이 경기·충남 경계 위에 놓였다)
@@ -269,13 +280,7 @@ export async function mountMap(ctx: Ctx, host: HTMLElement, spec: MapSpec): Prom
     const p = scalePad(host, shapes, home, lit, pad);
     if (p !== pad) map.setHome(home, pad = p);
   }
-  if (east) {
-    const [d, { calloutPlace }] = east, note = host.parentElement?.parentElement?.querySelector<HTMLElement>('[data-co]');
-    map.setCallout({
-      cell: d.EAST_CELL, place: calloutPlace, items: d.EAST_ISLES.map((s) => ({ text: L.lang === 'en' ? s.en : s.ko, box: boxOf(s.at), w: s.w, h: s.h, d: s.d })),
-      onPlace: (on) => { if (note) note.hidden = !on; },
-    });
-  }
+  if (east) putEast(map, host, east);
   if (spec.isles?.length) map.setIsles(spec.isles);
   if (spec.question) map.setQuestion(spec.question);
   if (spec.highlight) map.setHighlight(spec.highlight);
