@@ -135,6 +135,11 @@ export interface MapSpec {
    * 이번 과가 지역 전체 지도에 너무 작게 그려질 때만 상자가 보인다(svgmap setZoom — 판정·자리는 지도가 실제 크기로 정한다)
    */
   zoom?: BBox;
+  /**
+   * 전국 지도의 울릉도·독도 확대 상자와 선(map/callout.ts — 2027-01-02 사용자 승인: 지역 고르기 · 전국 지도 보기 · 전국 공부 첫 화면 · 시험 결과).
+   * 문제 화면에는 쓰지 않는다(옛 이름 '우산국'처럼 이름이 답을 알려 준다)
+   */
+  eastIsles?: boolean;
   marks?: Marks;
   onTap?(tap: Tap): void;
   onZoomed?(z: boolean): void;
@@ -233,7 +238,11 @@ export function scalePad(host: HTMLElement, shapes: Shapes, box: Box, ids: Itera
 }
 
 export async function mountMap(ctx: Ctx, host: HTMLElement, spec: MapSpec): Promise<SvgMap> {
-  const shapes = await shapesOf(ctx, spec.region);
+  // 울릉도·독도 확대 상자 자료는 전국 지도를 열 때만 받는다. 못 받으면 상자 없이 지도만(지도를 막지 않는다)
+  const [shapes, east] = await Promise.all([
+    shapesOf(ctx, spec.region),
+    spec.eastIsles ? Promise.all([import('../map/east-isles.ts'), import('../map/callout.ts')]).catch(() => null) : null,
+  ]);
   const region = ctx.reg.region(spec.region);
   // 전국 시·도 지도(지역 고르기·시·도 단원)는 흰 판 이름표를 남의 시·도 칸 위에 두지 않는다(E10 검수 — 휴대폰에서 '충북' 판이 경기·충남 경계 위에 놓였다)
   const plateHome = spec.region === KOREA_MAP || region?.layer === 'sido';
@@ -259,6 +268,13 @@ export async function mountMap(ctx: Ctx, host: HTMLElement, spec: MapSpec): Prom
   if (spec.scaleBar) {
     const p = scalePad(host, shapes, home, lit, pad);
     if (p !== pad) map.setHome(home, pad = p);
+  }
+  if (east) {
+    const [d, { calloutPlace }] = east, note = host.parentElement?.parentElement?.querySelector<HTMLElement>('[data-co]');
+    map.setCallout({
+      cell: d.EAST_CELL, place: calloutPlace, items: d.EAST_ISLES.map((s) => ({ text: L.lang === 'en' ? s.en : s.ko, box: boxOf(s.at), w: s.w, h: s.h, d: s.d })),
+      onPlace: (on) => { if (note) note.hidden = !on; },
+    });
   }
   if (spec.isles?.length) map.setIsles(spec.isles);
   if (spec.question) map.setQuestion(spec.question);

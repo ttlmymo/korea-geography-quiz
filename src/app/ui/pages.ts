@@ -123,12 +123,12 @@ const guLink = (g: Region) => lk(link({ name: 'unit', region: g.key }), L.guGo(g
  * 지도 묶음(홈과 같은 모양): 캡션 줄(윗선 2px 먹, 넓은 화면만) → 틀 있는 지도(범위 비율 --ar, 화면 높이로 상한) → 범례 줄.
  * --ar 은 묶음에 둔다: 한 단 화면에서는 캡션·지도·범례가 함께 그 비율의 폭으로 줄어든다(app.css)
  */
-function mapColumn(o: { key: string; label: string; aria: string; ar: number; cap: string; note?: string; keys: KeyItem[]; desc?: string; tools?: string }): string {
+function mapColumn(o: { key: string; label: string; aria: string; ar: number; cap: string; note?: string; keys: KeyItem[]; desc?: string; tools?: string; east?: boolean }): string {
   return `<section class="h-mapcol" aria-label="${esc(o.label)}" style="--ar:${o.ar}">
       <div class="h-cap wide-only"><span class="h-ct">${esc(o.cap)}</span>${o.note ? `<span class="h-cs">${esc(o.note)}</span>` : ''}</div>${o.tools ?? ''}
       <div class="map-box h-map" data-map="${o.key}" role="img" aria-label="${esc(o.aria)}"></div>
       <div class="h-legend"><div class="h-lg" role="group" aria-label="${esc(L.legendAria)}">${keyHtml(o.keys)}</div>
-        ${o.desc ? `<p class="h-rd wide-only">${esc(o.desc)}</p>` : ''}</div>
+        ${o.desc ? `<p class="h-rd wide-only">${esc(o.desc)}</p>` : ''}${o.east ? `<p class="h-co" data-co hidden>${esc(L.eastNote)}</p>` : ''}</div>
     </section>`;
 }
 
@@ -455,7 +455,7 @@ export function homePage(ctx: Ctx): Page {
   const mapAria = `${L.fillMap(region)}: ${keyItems.filter((k) => k.n !== undefined).map((k) => `${k.label} ${k.n}`).join(', ')}`;
   // 지도 범위·섬 상자는 단원 쪽·지역 쪽과 같다(wholeView — 과 없는 지역은 주 단원, 지역은 화면 insets 가 있을 때만 섬 상자, E13 검수)
   const mv = wholeView(r);
-  const mapCol = mapColumn({ key: 'main', label: L.fillMap(region), aria: mapAria, ar: viewAspect(mv, ids), cap: `${full} · ${L.count(r)}`, note: asOf, keys: keyItems, desc: L.regionDesc[key]?.[0] });
+  const mapCol = mapColumn({ key: 'main', east: r.key === 'korea', label: L.fillMap(region), aria: mapAria, ar: viewAspect(mv, ids), cap: `${full} · ${L.count(r)}`, note: asOf, keys: keyItems, desc: L.regionDesc[key]?.[0] });
 
   /* 진도 블록(처음 온 사람은 그 자리에 '이렇게 공부해요' 세 걸음). 저장 안내·저장 못 하는 창·앱 안 브라우저 경고를 함께 */
   const warn = warnNotes(ctx);
@@ -548,7 +548,7 @@ export function homePage(ctx: Ctx): Page {
   const inRegion = inShown;
   // 일반구(E7)는 그 일반구가 든 시 칸
   const reviewCells = [...new Set(reviewHere.map((id) => (inRegion.has(id) ? id : reg.place(id)?.item.si ?? cellOfUnitKey(reg, reg.unitOf(id)?.key ?? reg.place(id)?.region.key ?? '') ?? id)))].filter((id) => inRegion.has(id));
-  const maps: Record<string, MapSpec> = { main: { ...homeMap(ctx, r, f, { focus: focusIds, review: reviewCells, reviewDay, unit: unitCells.filter((id) => inRegion.has(id)) }), ...viewSpec(r, mv) } };
+  const maps: Record<string, MapSpec> = { main: { ...homeMap(ctx, r, f, { focus: focusIds, review: reviewCells, reviewDay, unit: unitCells.filter((id) => inRegion.has(id)) }), ...viewSpec(r, mv), eastIsles: r.key === 'korea' } };
   // 옛 이름 찾기 · 세계유산 찾기 · 기후 그래프 찾기 · 접경지역 찾기(2027-01-01): 지역과 상관없는 판이라 지역 구역(h-main)과 과 목록 사이에 한 줄씩
   const leads = { old: L.named.old, heritage: L.named.heritage, climate: { lead: L.climate.lead, asOf: '' }, border: L.border };
   const named = (['old', 'heritage', 'climate', 'border'] as const).map((k) => `<a class="h-named" href="${link({ name: k })}" data-card="${k}"><span class="h-nt">${esc(L.kind[k])}</span><span class="h-ns">${esc(leads[k].lead)}${leads[k].asOf && ` <span class="h-as">· ${esc(leads[k].asOf)}</span>`}</span><i aria-hidden="true">→</i></a>`).join('');
@@ -647,12 +647,12 @@ export function regionsPage(ctx: Ctx): Page {
   const keyItems: KeyItem[] = [{ s: 'none', label: L.pickKey[0] }, { s: 'learning', label: L.legend[1] }, { s: 'mastered', label: L.legend[3] }, ...(allOpen ? [] : [{ s: 'ctx', label: L.soon } as KeyItem])];
   // 라벨은 '지역 고르기'(열린 수는 지도 캡션에 — 넓은 화면에서 같은 줄이 두 번 보이지 않게)
   const head = headBlock(L.homeTabs, null, esc(L.regionsTitle));
-  const mapCol = mapColumn({ key: 'kr', label: L.pickerMap, aria: L.pickerMap, ar: aspectOf(KOREA_FIT), cap: L.pickerCap(nOpen, SIDOS.length), note: asOfText(ctx.ver), keys: keyItems });
+  const mapCol = mapColumn({ key: 'kr', east: true, label: L.pickerMap, aria: L.pickerMap, ar: aspectOf(KOREA_FIT), cap: L.pickerCap(nOpen, SIDOS.length), note: asOfText(ctx.ver), keys: keyItems });
   return {
     title: L.regionsTitle,
     maps: {
       kr: {
-        region: KOREA_MAP, home: KOREA_FIT, scaleBar: true, active, fills,
+        region: KOREA_MAP, home: KOREA_FIT, scaleBar: true, eastIsles: true, active, fills,
         // 열린 지역 이름은 늘 꼭 보이게(must — 칸에 안 들면 칸 밖 빈 바탕, 그것도 없으면 흰 판). 전국 지도는 16칸뿐이라 이름표 수가 16을 넘지 않는다.
         // E10 결정(E8 이 넘긴 일): fit 이면 16곳을 다 열었을 때 안쪽 작은 칸(서울·대구·대전·세종)의 이름이 빠져, 시·도 단원 둘러보기·홈 지도와 같은 규칙으로 맞춘다
         labels: active.map((c) => ({ id: c, text: L.region(reg.region(keyOfCell.get(c)!)!) })), labelMode: 'must', labelMinWidth: 0,
@@ -729,7 +729,7 @@ export function unitPage(ctx: Ctx, regionKey: string): Page {
       <p class="h-note narrow-only">${esc(full)}${asOf ? ` · ${esc(asOf)}` : ''}</p>${warnNotes(ctx)}</section>`;
   const keyItems: KeyItem[] = [...(reviewDay ? [{ s: 'due', label: L.kind.review, n: due.length }] : []), ...stats, ...riverKey(r)];
   const view = wholeView(r);
-  const mapCol = mapColumn({ key: 'unit', label: L.fillMap(region), aria: L.unitMapLabel(region), ar: viewAspect(view, ids), cap: `${full} · ${L.count(r)}`, note: asOf, keys: keyItems });
+  const mapCol = mapColumn({ key: 'unit', east: r.key === 'korea', label: L.fillMap(region), aria: L.unitMapLabel(region), ar: viewAspect(view, ids), cap: `${full} · ${L.count(r)}`, note: asOf, keys: keyItems });
 
   /* 과 카드 줄(홈과 같은 칸) → 전체 연습 · 시험 → 글자 링크 */
   const cells = lessonCells(ctx, r, f, {
@@ -771,6 +771,7 @@ export function unitPage(ctx: Ctx, regionKey: string): Page {
         ...homeMap(ctx, r, f, { focus: focusIds, review: due, reviewDay }),
         // 본 땅 화면의 범위와 섬 상자(map/isles.ts — 동 단원, 지역은 화면 insets 가 있을 때만)
         ...viewSpec(r, view),
+        eastIsles: r.key === 'korea',
         interaction: 'tap',
         onTap: (tp) => { if (tp.type === 'cell') ctx.go({ name: 'explore', region: r.key, slug: reg.place(tp.id)!.item.slug }, { state: { src: 'unit_map' } }); },
       },
@@ -908,12 +909,12 @@ export function resultPage(ctx: Ctx, s: ResultState): Page {
   const prog = `<section class="h-prog${names ? '' : ' gap'}" aria-labelledby="pg-wrong"><div class="h-ph"><h2 class="h-pt" id="pg-wrong">${esc(L.wrongList)}${s.wrong.length ? ` <span class="num">${s.wrong.length}</span>` : ''}</h2></div>${list}</section>`;
   const view = wholeView(r);
   const mapCol = mapColumn({
-    key: 'res', label: L.resultTitle(region), aria: L.resultMap, ar: viewAspect(view, r.items.map((it) => it.id)), cap: `${L.regionFull(r)} · ${L.count(r)}`, note: asOfText(ctx.ver),
+    key: 'res', east: r.key === 'korea', label: L.resultTitle(region), aria: L.resultMap, ar: viewAspect(view, r.items.map((it) => it.id)), cap: `${L.regionFull(r)} · ${L.count(r)}`, note: asOfText(ctx.ver),
     keys: [{ s: 'learning', label: L.resultKey }, { s: 'pick', label: L.wrongList }, ...riverKey(r)],
   });
   return {
     title: L.resultTitle(region),
-    maps: { res: { region: r.key, fills, bold: wrongIds, scaleBar: true, labels: s.wrong.map(([id]) => ({ id, text: nm(ctx, id) })), ...viewSpec(r, view) } },
+    maps: { res: { region: r.key, fills, bold: wrongIds, scaleBar: true, labels: s.wrong.map(([id]) => ({ id, text: nm(ctx, id) })), ...viewSpec(r, view), eastIsles: r.key === 'korea' } },
     html: `<div class="page">${backRow()}
       <div class="h-main">${head}${names}${acts}${prog}${mapCol}</div></div>`,
   };

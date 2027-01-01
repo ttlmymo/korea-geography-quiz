@@ -103,6 +103,9 @@ html.app-full #app { position: fixed; inset: 0; background: var(--paper); }
 .legend.pr-key { gap: 4px 14px; }
 .legend.pr-key span { gap: 6px; white-space: nowrap; }
 .pr-help { display: none; }
+/* 전국 지도 보기의 '크게 옮겨 그렸어요' 한 줄: 숨어도 자리를 지킨다(사라지면 지도 칸이 커져 상자 자리를 다시 정하는 일이 되풀이될 수 있다) */
+.pr-co { grid-area: note; margin: 0; padding: 6px max(var(--gutter), env(safe-area-inset-right, 0px)) 6px var(--gutter); font-size: 14px; line-height: 20px; color: var(--ink-3); }
+.pr-co[hidden] { display: block; visibility: hidden; }
 .sw.s-touch { background: var(--m3); }
 .sw.s-pick { background: var(--m0); border: 2px solid var(--ink); }
 .sw.s-ctx { background: var(--map-ctx); border-color: var(--line-mid); }
@@ -284,6 +287,7 @@ html.kb .play .pl-eye, html.kb .play .pr-cap, html.kb .play .pl-note { display: 
   .legend.pr-key span { gap: 7px; }
   .play-stage { flex: 1 1 0; min-height: 240px; }
   .play-stage::after { border-width: 1px; }
+  #app .xpl .pr-co { padding: 2px 0 0; margin-bottom: -32px; }   /* 조작 안내(오른쪽 정렬)와 같은 줄의 왼쪽 */
   .pr-help { display: block; margin: 0; padding: 2px 0 12px; border-bottom: 1px solid var(--ink); font-size: 14px; line-height: 20px; color: var(--ink-3); text-align: right; }
   .pr-help .ht { display: none; }
   /* 섬 상자 격자(끌기·확대 없음): 안내 글만 감춘다(밑줄 칸은 그대로) */
@@ -466,6 +470,7 @@ html[lang="en"] .h-title { font-size: 28px; letter-spacing: -.02em; }
 .h-lg .lg { display: inline-flex; align-items: center; gap: 5px; }
 .h-lg .n { color: var(--ink); font-weight: 700; margin-left: 2px; }
 .h-rd { font-size: 14px; line-height: 20px; color: var(--ink-3); }
+.h-co { flex: 1 0 100%; margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-3); }
 @media (max-width: 599px) {
   #app .h-map { width: calc(100% + 2 * var(--gutter)); margin-inline: calc(-1 * var(--gutter)); }
   /* 낮은 폰(높이 660 안팎)에서도 지도 아래 주 단추가 첫 화면에 들게(계획서 3.3) 지도 높이를 화면 높이에 묶는다.
@@ -841,7 +846,7 @@ html[lang="en"] .rg-later b { min-width: 7.5em; }
 
 .x-body {
   flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: "map" "key" "band";
+  grid-template-rows: minmax(0, 1fr) auto auto auto; grid-template-areas: "map" "note" "key" "band";
 }
 .x-side, .x-right { display: contents; }
 .xpl:not(.fill) .pr-cap { display: none; }
@@ -892,7 +897,7 @@ html[lang="en"] .rg-later b { min-width: 7.5em; }
 @media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
   .xpl .pt-in { flex-wrap: nowrap; padding-top: 0; }
   .x-tools { flex: none; padding: 0; }
-  .x-body { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "band map" "band key"; }
+  .x-body { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: "band map" "band note" "band key"; }
   .x-band { min-height: 0; max-height: none; border-top: 0; border-right: 1px solid var(--ink); padding-right: var(--gutter); }
 }
 

@@ -37,7 +37,7 @@ export function mountExplore(root: HTMLElement, ctx: Ctx, regionKey: string, slu
         <div class="pr-cap"><span class="pr-ct">${esc(`${L.regionFull(r)} · ${L.count(r)}`)}</span><span class="legend pr-key" role="group" aria-label="${esc(L.legendAria)}"></span></div>
         <div class="play-stage"><div class="play-map" data-map="x" role="img" aria-label="${esc(L.exploreAria(rn))}"></div>
           <button class="map-reset" type="button" data-xact="reset" hidden>${esc(L.resetView)}</button></div>
-        <p class="pr-help"><span class="hm">${esc(L.mapHelp[0])}</span><span class="ht">${esc(L.mapHelp[1])}</span></p>
+        ${r.key === 'korea' ? `<p class="pr-co" data-co hidden>${esc(L.eastNote)}</p>` : ''}<p class="pr-help"><span class="hm">${esc(L.mapHelp[0])}</span><span class="ht">${esc(L.mapHelp[1])}</span></p>
       </div>
     </div></div>`;
   const shell = root.querySelector<HTMLElement>('.xpl')!;
@@ -154,7 +154,7 @@ export function mountExplore(root: HTMLElement, ctx: Ctx, regionKey: string, slu
   // 이름 이야기·자세히 읽기 주소는 받는 대로 카드에 더한다(받기 전에는 위치 한 줄만)
   loadStories(ctx.base, () => { if (alive) card(); });
   paint();
-  mountMap(ctx, host, { region: r.key, interaction: 'full', contextNames: true, scaleBar: true, scaleMinWidth: STAGE_SCALE_MIN, pad: pad(), onTap, onZoomed: (z) => { resetBtn.hidden = !z; }, ...viewSpec(r, view) })
+  mountMap(ctx, host, { region: r.key, interaction: 'full', contextNames: true, scaleBar: true, scaleMinWidth: STAGE_SCALE_MIN, pad: pad(), onTap, onZoomed: (z) => { resetBtn.hidden = !z; }, ...viewSpec(r, view), eastIsles: r.key === 'korea' })
     .then(async (m) => {
       if (!alive) { m.destroy(); return; }
       map = m;

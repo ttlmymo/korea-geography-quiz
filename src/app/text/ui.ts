@@ -434,6 +434,7 @@ export const UI_KO = {
   mixEnd: (r: string) => `${r} 전체 연습 끝!`,
   back: '뒤로',
   /** 섬 상자 글(축척은 상자마다 막대로 — map/isles.ts insetScale. 2026-11-15 전에는 '먼 섬 · 축척 다름') */
+  eastNote: '울릉도와 독도는 크게 옮겨 그렸어요',
   inset: '먼 섬',
   isles: '섬',
   /** 확대 상자 글(과 시작·요약 지역 전체 지도에서 이번 과가 아주 작을 때 — map/zoombox.ts). 옆에 그 상자의 축척 막대 */
@@ -913,6 +914,7 @@ export const UI_EN: UI = {
   reviewEnd: "Today's review is done! Your filled places are stronger now",
   mixEnd: (r: string) => `All of ${r} done!`,
   back: 'Back',
+  eastNote: 'Ulleungdo and Dokdo are shown enlarged',
   inset: 'Far islands',
   isles: 'Islands',
   zoom: 'Zoomed in',

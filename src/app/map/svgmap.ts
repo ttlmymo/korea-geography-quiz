@@ -16,6 +16,7 @@ import { edgeDist, inside, probeAt, type Shapes } from './shapes.ts';
 import { SEA_KO, coastSeas, landMask, outDIn, seaCode, seaSpots, type SeaKey, type SeaSpot } from './sea.ts';
 import { clampView, contains, cssBetween, fitView, toMap, viewBox, zoomAround, NO_PAD, type Pad, type Size, type View } from './view.ts';
 import type { CtxCell } from '../types.ts';
+import type { Callout, CalloutBox } from './callout.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
 /** 이만큼 넘게 움직여야 끌기로 본다(그 안이면 누름) */
@@ -188,6 +189,11 @@ export interface SvgMap {
    * note = 상자 아래 칸 글('확대'). null 이면 없앤다
    */
   setZoom(z: { fit: Box; note: string } | null): void;
+  /**
+   * 확대 상자와 잇는 선(map/callout.ts — 전국 지도의 울릉도·독도, 2027-01-02): 섬의 실제 자리에 작은 네모, 크게 옮겨 그린 상자(이름 포함), 그 사이 선.
+   * 기본 보기에서만 보이고 확대·이동하면 숨는다(옮긴 지도를 덮지 않고, 키우면 본 지도의 섬이 커진다). 둘 자리가 없으면 두지 않는다
+   */
+  setCallout(c: Callout): void;
   /** 복습할 곳의 먹색 점(흰 테두리). 칸이 너무 작아 달지 못한 곳을 돌려준다 */
   setBadges(ids: string[]): string[];
   mark(m: Marks): void;
@@ -440,6 +446,9 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
   /** 작은 지도 칠·이름표가 맞춰져 있는지 견주는 서명(이번 과 칸 · 상자 이름표 칸) */
   const zSig = () => (zOn ? `${[...zIds].join(',')}|${[...zLab].join(',')}` : '');
 
+  // 확대 상자와 잇는 선(setCallout). root = 지도 칸 전체를 덮는 얇은 층(누름은 밑의 지도로 간다), key = 자리를 정한 지도 칸 크기·기본 보기, at = 고른 자리(없으면 null)
+  let co: { c: Callout; root: HTMLElement; lines: SVGSVGElement; boxes: { el: HTMLElement; svg: SVGSVGElement; path: SVGPathElement; name: HTMLElement }[]; key: string; at: CalloutBox[] | null } | null = null;
+
   /** 섬 상자 줄 배치면 본 지도 여백을 그만큼 늘린다(격자면 본 지도를 숨겨 그대로) */
   const isleShift = (p: Pad): Pad => (isleL && isleL.mode !== 'grid' ? { ...p, l: p.l + isleL.shift.l, r: p.r + isleL.shift.r, b: p.b + isleL.shift.b } : p);
   /** 본 지도 여백: 섬 상자 줄 몫 + 확대 상자를 줄에 두었으면 그 몫(아래 줄 높이 · 옆 줄 폭) */
@@ -491,6 +500,7 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
   /** 섬 상자: 공부할 칸에 먼 섬이 있거나 채움 지도일 때만(insetAlways 면 늘) 보이고, 칸 상태(문제·정답·오답·채움·강조)를 본 지도와 같게 */
   function paintInset() {
     paintIsles();
+    paintCallout();
     if (!inset) return;
     inset.box.hidden = !(opt.insetAlways || fills || inset.paths.some((p) => active.has(p.id)));
     for (const p of inset.paths) {
@@ -1025,10 +1035,50 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
     r.setAttribute('height', Math.max(0, y1 - y0).toFixed(1));
   }
 
+  /* ---------- 확대 상자와 잇는 선(map/callout.ts) ---------- */
+
+  /** 상자 안 섬은 본 지도의 그 칸(경북)과 같은 상태로 칠한다 */
+  function paintCallout() {
+    if (co) for (const b of co.boxes) b.path.setAttribute('class', isleCls(co.c.cell, co.c.cell));
+  }
+
+  /** 자리는 지도 칸 크기·기본 보기가 바뀔 때만 다시 정한다. 기본 보기에서만 보인다 */
+  function syncCallout() {
+    if (!co) return;
+    const key = `${Math.round(size.w)}x${Math.round(size.h)}|${home.cx.toFixed(0)},${home.cy.toFixed(0)},${home.u.toPrecision(6)}`;
+    if (key !== co.key) {
+      co.key = key;
+      const [vx, vy] = viewBox(home, size), u = home.u;
+      // 이름표를 두지 않는 좁은 칸에서도 상자 이름은 늘 14px(사이트 글자 하한)
+      co.at = co.c.place({
+        size, textW: co.c.items.map((it) => textWidth(it.text, labelPx(0))),
+        isles: co.c.items.map(({ box: b }) => ({ x: (b[0] - vx) / u, y: (b[1] - vy) / u, w: (b[2] - b[0]) / u, h: (b[3] - b[1]) / u })),
+        avoid: [inset?.box, scale?.box, loc?.box].filter((e): e is HTMLDivElement => !!e && !e.hidden && !!e.offsetWidth).map((e) => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })),
+        hits: (r) => {
+          const b: Box = [vx + r.x * u, vy + r.y * u, vx + (r.x + r.w) * u, vy + (r.y + r.h) * u];
+          return obstacles.some((ob) => ob.box[0] < b[2] && ob.box[2] > b[0] && ob.box[1] < b[3] && ob.box[3] > b[1] && boxHits(ob.rings, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b[2] - b[0], b[3] - b[1]));
+        },
+      });
+      co.lines.replaceChildren();
+      co.at?.forEach((a, i) => {
+        const b = co!.boxes[i];
+        Object.assign(b.el.style, { left: `${a.box.x}px`, top: `${a.box.y}px`, width: `${a.box.w}px`, height: `${a.box.h}px` });
+        Object.assign(b.svg.style, { left: `${a.pad}px`, top: `${a.pad}px`, width: `${a.box.w - 2 - 2 * a.pad}px`, height: `${a.box.h - 2 - a.cap - a.pad}px` });
+        b.name.style.lineHeight = `${a.cap}px`;
+        const n = (v: number) => v.toFixed(1);
+        el('rect', { x: n(a.mark.x), y: n(a.mark.y), width: n(a.mark.w), height: n(a.mark.h) }, co!.lines);
+        el('line', { x1: n(a.line[0]), y1: n(a.line[1]), x2: n(a.line[2]), y2: n(a.line[3]) }, co!.lines);
+      });
+      co.c.onPlace?.(!!co.at);
+    }
+    co.root.hidden = !co.at || movedFrom(rendered);
+  }
+
   /* ---------- 보기 ---------- */
 
   function show(v: View) {
     shown = v;
+    if (co && movedFrom(v)) co.root.hidden = true;   // 옮기는 동안 상자·선이 지도와 어긋나 보이지 않게(돌아오면 commit 이 다시 보인다)
     const { k, tx, ty } = cssBetween(rendered, v, size);
     svg.style.transform = Math.abs(k - 1) < 1e-9 && Math.abs(tx) < 0.01 && Math.abs(ty) < 0.01 ? '' : `translate(${tx}px, ${ty}px) scale(${k})`;
   }
@@ -1056,6 +1106,11 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
       const [x1, y1] = toMap(rendered, size, e.offsetLeft + e.offsetWidth, e.offsetTop + e.offsetHeight);
       out.push([x0, y0, x1, y1]);
     }
+    // 확대 상자와 섬의 네모, 잇는 선을 덮는 상자(글자가 선에 걸치지 않게)
+    if (co?.at && !co.root.hidden) for (const a of co.at) {
+      const [x0, y0, x1, y1] = a.line;
+      for (const r of [a.box, a.mark, { x: Math.min(x0, x1) - 3, y: Math.min(y0, y1), w: Math.abs(x1 - x0) + 6, h: Math.abs(y1 - y0) }]) out.push([...toMap(rendered, size, r.x, r.y), ...toMap(rendered, size, r.x + r.w, r.y + r.h)] as Box);
+    }
     return out;
   }
 
@@ -1074,6 +1129,7 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
     paintScale();                      // 이름표가 축척 막대를 피하려면 막대가 먼저 자리를 잡아야 한다
     // 확대 상자(지도 칸 크기가 바뀌면 다시 정한다). 아래 줄 높이가 바뀌면 늘린 지도 칸으로 본 지도를 다시 맞춰 그린다(배율·자리는 늘리기 전과 같다)
     if (syncZoom()) { home = fitView(homeBox, size, effPad()); return commit(home); }
+    syncCallout();                     // 확대 상자와 선(이름표·바다 이름이 피하려면 먼저)
     syncLoc();                         // 위치 지도도(귀퉁이는 바뀔 때만 다시 정하고, 그리기마다는 보이는 범위 네모만)
     if (opt.contextNames || dimLabels.length) drawContext();
     if (labels.length) drawLabels();   // 칸 안·칸 밖·빼기는 배율에 따라 달라진다
@@ -2030,6 +2086,30 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
       if (moved) { home = fitView(homeBox, size, effPad()); if (!zoomedFlag) commit(home); }
       // 이번 과 이름표가 상자로 옮겨 가거나 돌아올 때만 다시 놓는다(본 지도를 다시 그렸으면 그때 놓았다). 상자가 붙지 않는 지도는 이름표를 다시 놓지 않는다
       if (zSig() !== s0 && !(moved && !zoomedFlag)) drawLabels();
+    },
+    setCallout(c) {
+      if (co) return;
+      const root = document.createElement('div');
+      root.className = 'cm-call';
+      root.setAttribute('aria-hidden', 'true');   // 그림의 일부: 지도 칸의 설명(aria-label)만 읽힌다
+      const lines = el('svg', { class: 'cm-call-lines', focusable: 'false' });
+      root.appendChild(lines);
+      const boxes = c.items.map((it) => {
+        const box = document.createElement('div');
+        box.className = 'cm-call-box';
+        const isvg = el('svg', { class: 'cm-inset-svg', viewBox: `0 0 ${it.w} ${it.h}`, focusable: 'false' });
+        const path = el('path', { d: it.d, class: 'cm-cell' }, isvg);
+        const name = document.createElement('span');
+        name.textContent = it.text;
+        box.append(isvg, name);
+        root.appendChild(box);
+        return { el: box, svg: isvg, path, name };
+      });
+      host.appendChild(root);
+      co = { c, root, lines, boxes, key: '', at: null };
+      paintCallout();
+      syncCallout();
+      if (labels.length) drawLabels(); else drawSea();   // 이미 놓은 글자가 상자를 비킨다
     },
     isZoomed: () => zoomedFlag,
     unitsPerPx: () => shown.u,
