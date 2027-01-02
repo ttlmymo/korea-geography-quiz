@@ -403,7 +403,7 @@ html.kb .play .pl-eye, html.kb .play .pr-cap, html.kb .play .pl-note { display: 
 @media (max-width: 599px) {
   .h-topbar { display: block; padding-top: 0; border-bottom: 0; }
   .h-topbar .h-tabs { border-bottom: 1px solid var(--line); }
-  .h-tab.h-sub { height: 50px; font-size: 16px; line-height: 20px; }
+  .h-tab.h-sub { height: 50px; font-size: 15px; line-height: 19px; white-space: normal; text-align: center; }
   .h-sub .fd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
@@ -1020,6 +1020,18 @@ html[lang="en"] .clim .opt { padding: 4px 8px 4px 34px; }
 
 /* ---------- 공부하기(#/{이름}/map — ui/study.ts, 2027-01-02): 둘러보기(.xpl)와 같은 틀. 아래(넓은 화면은 왼쪽)는 목록 · 설명 ---------- */
 .h-named.st-first { border-width: 2px; }
+
+/* 교육과정으로 공부하기(#/school): 학년 단추 넷(폰은 두 줄) · 단원 제목 · 공부 화면 줄 · 지역 단추 */
+.sc-lv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.sc-lv .ty-opt { min-width: 0; }
+.sc-sub { font-size: 16px; line-height: 24px; color: var(--ink-3); }
+.sc-u { padding-top: 16px; }
+#app .sc-h { font-size: 20px; line-height: 28px; font-weight: 700; text-wrap: balance; }
+.sc .sc-u .h-named { margin-top: 12px; }
+.sc-as { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#app .page .sc-a { width: auto; min-width: 64px; min-height: 44px; padding: 0 14px; justify-content: center; display: inline-flex; align-items: center; }
+.sc .h-note { margin-top: 20px; }
+@media (max-width: 599px) { .sc-lv { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .xpl.sd .pt-in { flex-wrap: nowrap; padding-top: 0; }
 .sd .sd-sel { flex: none; width: auto; max-width: 46%; min-height: 44px; font-size: 16px; padding-right: 36px; }
 .sd .x-band { gap: 8px; height: 44vh; height: 44dvh; max-height: none; padding-top: 8px; }

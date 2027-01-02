@@ -2,7 +2,7 @@
 // 화면이 바뀔 때만 기록(history)을 쌓고 문제마다 쌓지 않는다. 과 요약·시험 결과는 replaceState
 import { loadGeo, loadUnitFile, loadUnitTopo } from './data.ts';
 import { createRegistry, unitKeyReads, unitOptions } from './registry.ts';
-import { parseRoute, toHash, type Known, type Route, type StudyKind } from './router.ts';
+import { parseRoute, toHash, type Known, type Route, type SchoolLevel, type StudyKind } from './router.ts';
 import type { StudyData } from './study-data.ts';
 import { better, browserKV, checkBests, checkBestUnits, checkDaily, checkDeck, checkLast, checkLastUnit, checkMastery, checkSettings, DEFAULT_SETTINGS, keys, openStore } from './store.ts';
 import { createDeck, isDone, isNamed, type Deck, type NamedKind } from './core/deck.ts';
@@ -16,7 +16,7 @@ import type { Ctx } from './ui/ctx.ts';
 import { inAppBrowser } from './ui/dom.ts';
 import { mountExplore } from './ui/explore.ts';
 import { mountMaps } from './ui/maps.ts';
-import { homePage, noReviewPage, pickPage, rankPage, regionsPage, resultPage, startPage, studyPage, summaryPage, typePickFrom, typePickOf, typeSetPage, unitPage, type Page, type ResultState, type SummaryState } from './ui/pages.ts';
+import { homePage, noReviewPage, pickPage, rankPage, regionsPage, resultPage, schoolPage, startPage, studyPage, summaryPage, typePickFrom, typePickOf, typeSetPage, unitPage, type Page, type ResultState, type SummaryState } from './ui/pages.ts';
 import { mountPlay, type PlayEnd, type Slot } from './ui/play.ts';
 import { L, setLang } from './text/ui.ts';
 import { initAnalytics, track } from './analytics.ts';
@@ -508,6 +508,7 @@ async function boot() {
       case 'emd': return showPage(pickPage(ctx, route.region));
       case 'rank': return showPage(rankPage());
       case 'typeSet': return showPage(typeSetPage(ctx));
+      case 'school': return showPage(schoolPage(ctx, route.level));
       case 'explore':
         // 둘러보기도 문제 화면처럼 화면 전체 지도(머리글·바닥글 없이, 스크롤 없음 — 합본 디자인 3.3)
         setFull(true);
@@ -638,6 +639,11 @@ async function boot() {
         root.querySelector<HTMLElement>(`[data-act="pickScreen"][data-arg="${arg}"]`)?.focus({ preventScroll: true });
         return;
       }
+      case 'schoolLevel':
+        // 학년 바꾸기: 기록을 쌓지 않는다('뒤로'는 늘 들어온 화면으로). 누른 단추로 초점을 되돌린다
+        ctx.go({ name: 'school', level: arg as SchoolLevel }, { replace: true });
+        root.querySelector<HTMLElement>(`[data-act="schoolLevel"][data-arg="${arg}"]`)?.focus({ preventScroll: true });
+        return;
       case 'typeUnit':
       case 'typeRnd': {
         // 쓰기 연습 고르기(2026-12-25): 단위 단추 · 아무 곳(지역 또는 동 단원). 다시 그린 뒤 누른 단추로 초점을 되돌린다

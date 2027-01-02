@@ -10,6 +10,10 @@ export const STUDY_KINDS = ['old', 'heritage', 'climate', 'border'] as const;
 export type StudyKind = (typeof STUDY_KINDS)[number];
 const isStudy = (k: string): k is StudyKind => (STUDY_KINDS as readonly string[]).includes(k);
 
+/** 교육과정으로 공부하기의 학년 묶음(school.ts 와 같은 차례) */
+export type SchoolLevel = 'e34' | 'e56' | 'mid' | 'high';
+const isLevel = (k: string): k is SchoolLevel => k === 'e34' || k === 'e56' || k === 'mid' || k === 'high';
+
 export type Route =
   | { name: 'home' }
   | { name: 'regions' }
@@ -26,6 +30,7 @@ export type Route =
   | { name: StudyKind }                              // 옛 이름 · 세계유산 · 기후 그래프 · 접경지역(#/old · #/heritage · #/climate · #/border): 지도로 공부하기 · 문제 풀기 가운데 고른다
   | { name: 'studyMap'; kind: StudyKind; region: string } // 공부하기(#/heritage/map/{지역}). 지역이 없으면 전국. 기후 그래프는 전국뿐
   | { name: 'studyQuiz'; kind: StudyKind }           // 그 문제(#/heritage/quiz)
+  | { name: 'school'; level: SchoolLevel }           // 교육과정으로 공부하기(#/school = 초등 3~4학년, #/school/{e56|mid|high})
   | { name: 'rank' };
 
 /** 경로가 가리키는 지역·과·곳이 있는지 묻는다(색인에서). lesson·slug 의 region 은 동 단원 키일 수도 있다(단원 파일을 받기 전에는 동 색인으로 판정) */
@@ -76,6 +81,7 @@ function match(parts: string[], k: Known): Route | null {
   if (a === 'review' && parts.length === 1) return { name: 'review' };
   if (a === 'rank' && parts.length === 1) return { name: 'rank' };
   if (a === 'type' && parts.length === 1) return { name: 'typeSet' };
+  if (a === 'school' && parts.length <= 2) return isLevel(region ?? 'e34') ? { name: 'school', level: (region ?? 'e34') as SchoolLevel } : null;
   if (a && isStudy(a)) {
     if (parts.length === 1) return { name: a };
     if (region === 'quiz' && parts.length === 2) return { name: 'studyQuiz', kind: a };
@@ -159,6 +165,7 @@ export function toHash(r: Route): string {
     case 'border': return `#/${r.name}`;
     case 'studyMap': return `#/${r.kind}/map${r.region === 'korea' ? '' : `/${r.region}`}`;
     case 'studyQuiz': return `#/${r.kind}/quiz`;
+    case 'school': return r.level === 'e34' ? '#/school' : `#/school/${r.level}`;
     case 'rank': return '#/rank';
   }
 }

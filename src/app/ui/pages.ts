@@ -16,6 +16,7 @@ import { toHash } from '../router.ts';
 import type { Registry, UnitRef } from '../registry.ts';
 import type { BBox, Region } from '../types.ts';
 import { fillOf, fillsOf, type Ctx } from './ctx.ts';
+import { LEVELS, SCHOOL, type Level, type SchoolItem } from '../school.ts';
 import { backRow, esc } from './dom.ts';
 import { KOREA_MAP, viewSpec, wholeView, type MapSpec, type MapView } from './maps.ts';
 import { COMPACT_PX, type MapLabel } from '../map/svgmap.ts';
@@ -552,7 +553,8 @@ export function homePage(ctx: Ctx): Page {
   // 옛 이름 찾기 · 세계유산 찾기 · 기후 그래프 찾기 · 접경지역 찾기: 지역과 상관없는 판이라 맨 위 탭 줄에 둔다(2027-01-02 사용자 지시 '위쪽으로' — 전에는 과 목록 앞 네 줄).
   // 넓은 화면은 지역 단추와 같은 줄, 폰은 그 아래 한 줄. 폰에서는 '찾기'를 감춰 네 칸에 든다(읽어 주는 글에는 있다)
   const leads = { old: L.named.old, heritage: L.named.heritage, climate: L.climate, border: L.border };
-  const named = (['old', 'heritage', 'climate', 'border'] as const).map((k) => `<a class="h-tab h-sub" href="${link({ name: k })}" data-card="${k}" title="${esc(leads[k].lead)}"><span>${esc(L.kind[k]).replace(/ 찾기$/, '<span class="fd"> 찾기</span>')}</span></a>`).join('');
+  const named = (['old', 'heritage', 'climate', 'border'] as const).map((k) => `<a class="h-tab h-sub" href="${link({ name: k })}" data-card="${k}" title="${esc(leads[k].lead)}"><span>${esc(L.kind[k]).replace(/ 찾기$/, '<span class="fd"> 찾기</span>')}</span></a>`).join('')
+    + `<a class="h-tab h-sub" href="${link({ name: 'school', level: 'e34' })}" data-card="school" title="${esc(L.school.desc)}"><span>${esc(L.school.tab)}</span></a>`;
   const html = `<div class="page home"><div class="h-topbar">${tabs}<nav class="h-tabs h-learn" aria-label="${esc(L.learnTabs)}">${named}</nav></div>
     <div class="h-main">${hero}${prog}${mapCol}</div>
     ${path}${more}</div>`;
@@ -1155,6 +1157,28 @@ export function studyPage(kind: StudyKind): Page {
       <h1 class="pg-title">${esc(L.kind[kind])}</h1>
       <p class="h-desc">${esc(o.desc)}${asOf ? `<br>${esc(asOf)}` : ''}</p>
       <div>${row(link({ name: 'studyMap', kind, region: 'korea' }), o.view, true)}${row(link({ name: 'studyQuiz', kind }), [t.quiz, o.quiz])}</div></div></div>`,
+  };
+}
+
+/* ---------- 교육과정으로 공부하기(#/school): 학년 단추 + 단원마다 이어지는 공부 화면(school.ts) ---------- */
+
+export function schoolPage(ctx: Ctx, level: Level): Page {
+  const t = L.school, en = L.lang === 'en', { reg } = ctx;
+  const row = (it: SchoolItem) => {
+    const [name, text] = en ? it.en : it.ko;
+    return `<a class="h-named" href="${it.to === 'blank' ? `${ctx.base}${L.path('blank-map/')}` : link(it.to)}"><span class="h-nt">${esc(name)}</span><span class="h-ns">${esc(text)}</span><i aria-hidden="true">→</i></a>`;
+  };
+  const areas = (ks: readonly string[]) => `<div class="sc-as">${ks.map((k) => reg.region(k)).filter((r) => !!r).map((r) => `<a class="btn2 sc-a" href="${link({ name: 'unit', region: r!.key })}">${rk(r!)}</a>`).join('')}</div>`;
+  const units = SCHOOL[level].map((u) => `<section class="sc-u"><h2 class="sc-h">${esc(en ? u.en : u.ko)}</h2>${u.items.map(row).join('')}${u.areas ? areas(u.areas) : ''}</section>`).join('');
+  return {
+    title: t.title,
+    html: `<div class="page">${backRow()}<div class="pg-one sc">
+      <h1 class="pg-title">${esc(t.title)}</h1>
+      <p class="h-desc">${esc(t.desc)}</p>
+      <div class="sc-lv" role="group" aria-label="${esc(t.levelAria)}">${LEVELS.map((k) => `<button class="ty-opt" type="button" data-act="schoolLevel" data-arg="${k}" aria-pressed="${k === level}">${esc(t.level[k])}</button>`).join('')}</div>
+      <p class="sc-sub">${esc(t.subject[level])}</p>
+      ${units}
+      <p class="h-note">${esc(t.note)}</p></div></div>`,
   };
 }
 
