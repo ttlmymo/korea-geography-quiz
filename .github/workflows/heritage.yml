@@ -1,11 +1,12 @@
 # 세계유산·접경지역 목록 확인(2027-01-01 사용자 승인): 달마다 2일 오전에 유네스코 목록(tools/heritage-check.mjs)과 현행 시행령(tools/border-check.mjs)에 견준다
-# 3일에도 한 번 더 돈다: 2일에 못 읽었거나 세계유산 목록에서 빠진 것을 다시 확인할 때만 일하고, 아니면 바로 끝난다
+# 행정구역·교육과정·인구도 함께 확인해 알린다(2027-01-02 사용자 승인, tools/monthly-check.mjs). 이 셋은 알리기만 하고 사이트는 고치지 않는다
+# 3·5일에도 돈다: 앞에서 못 읽었거나, 세계유산 목록에서 빠진 것을 다시 확인하거나, 인구가 그제야 나왔을 때만 일하고 아니면 바로 끝난다
 # 같으면 기준 달을 main 에 적고 다시 올린다. 결과는 그대로여도 텔레그램으로 알린다. 이 기록은 공개 저장소의 정기 작업이 60일 뒤 꺼지는 것도 막는다
 name: World Heritage check
 
 on:
   schedule:
-    - cron: '17 0 2,3 * *'
+    - cron: '17 0 2,3,5 * *'
   workflow_dispatch:
     inputs:
       test_notify:
@@ -28,6 +29,7 @@ jobs:
       deploy: ${{ steps.check.outputs.deploy == 'true' || steps.border.outputs.deploy == 'true' }}
       notes: ${{ steps.check.outputs.notes }}
       border: ${{ steps.border.outputs.notes }}
+      monthly: ${{ steps.monthly.outputs.notes }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -39,11 +41,15 @@ jobs:
         run: node tools/heritage-check.mjs --write ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
       - id: border
         run: node tools/border-check.mjs --write ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
-      - if: steps.check.outputs.changed == 'true' || steps.border.outputs.changed == 'true'
+      - id: monthly
+        run: node tools/monthly-check.mjs --write ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - if: steps.check.outputs.changed == 'true' || steps.border.outputs.changed == 'true' || steps.monthly.outputs.changed == 'true'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m '세계유산·접경지역 목록 확인 기록(자동)' -- src/app/heritage-check.ts src/app/border-check.ts
+          git commit -m '달마다 하는 목록 확인 기록(자동)' -- src/app/heritage-check.ts src/app/border-check.ts tools/monthly-check.json
           git push origin HEAD:main
 
   deploy:
@@ -59,7 +65,7 @@ jobs:
 
   notify:
     needs: [check, deploy]
-    if: ${{ !cancelled() && (needs.check.outputs.notes != '' || needs.check.outputs.border != '' || contains(needs.*.result, 'failure') || inputs.test_notify) }}
+    if: ${{ !cancelled() && (needs.check.outputs.notes != '' || needs.check.outputs.border != '' || needs.check.outputs.monthly != '' || contains(needs.*.result, 'failure') || inputs.test_notify) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -72,6 +78,7 @@ jobs:
           if [ "$TEST" = 'true' ]; then TEXT="$TEXT"$'\n\n'"시험 알림이에요. 하실 일은 없어요."; fi
           if [ -n "$NOTES" ]; then TEXT="$TEXT"$'\n\n'"■ 세계유산"$'\n'"$NOTES"; fi
           if [ -n "$BORDER" ]; then TEXT="$TEXT"$'\n\n'"■ 접경지역"$'\n'"$BORDER"; fi
+          if [ -n "$MONTHLY" ]; then TEXT="$TEXT"$'\n\n'"$MONTHLY"; fi
           if [ "$FAILED" = 'true' ]; then TEXT="$TEXT"$'\n\n'"작업이 도중에 실패해서 사이트에 반영되지 않았을 수 있어요."$'\n'"$RUN_URL"; fi
           export TEXT
           node tools/telegram.mjs
@@ -79,6 +86,7 @@ jobs:
           TEST: ${{ inputs.test_notify }}
           NOTES: ${{ needs.check.outputs.notes }}
           BORDER: ${{ needs.check.outputs.border }}
+          MONTHLY: ${{ needs.check.outputs.monthly }}
           FAILED: ${{ contains(needs.*.result, 'failure') }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           CHAEUMJIDO_TELEGRAM_BOT_TOKEN: ${{ secrets.CHAEUMJIDO_TELEGRAM_BOT_TOKEN }}
