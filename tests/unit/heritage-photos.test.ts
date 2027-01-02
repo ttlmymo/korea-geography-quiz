@@ -39,12 +39,12 @@ test('사진 파일: 목록과 폴더가 꼭 같고(큰 것·작은 것), 모두
   }
 });
 
-test('작은 사진 칸: 처음에는 여섯 장과 모두 보기, 펼치면 전부. 사진이 없으면 아무것도 그리지 않는다', () => {
+test('작은 사진 칸: 처음에는 여섯 장과 "사진 더보기", 펼치면 전부. 사진이 없으면 아무것도 그리지 않는다', () => {
   const set = { dir: '02', photos: Array.from({ length: 9 }, () => ['가', 'k', '나', 'B', 1] as [string, 'k', string, string, 1]) };
   const n = (h: string) => h.split('data-sd="photo"').length - 1;
   const shut = photosHtml('/', set, 1, '불국사', false), open = photosHtml('/', set, 1, '불국사', true);
   assert.equal(n(shut), 6);
-  assert.match(shut, /사진 9장 모두 보기/);
+  assert.match(shut, /사진 더보기/);
   assert.match(shut, /src="\/photos\/heritage\/02\/1s\.webp"/);
   assert.equal(n(open), 9);
   assert.ok(!open.includes('data-sd="photos"'));

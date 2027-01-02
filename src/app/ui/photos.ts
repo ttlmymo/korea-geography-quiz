@@ -22,12 +22,12 @@ export const photoKey = (o: StudyItem) => (o.preKo ? `${o.ko} ${o.preKo}` : o.ko
 export const loadPhotos = (base: string) => loadJSON<PhotoFile>(`${base.replace(/\/$/, '')}/data/heritage-photos.json`);
 const fileOf = (base: string, set: PhotoSet, n: number, small: boolean) => `${base.replace(/\/$/, '')}/photos/heritage/${set.dir}/${n + 1}${small ? 's' : ''}.webp`;
 
-/** 작은 사진 칸. 처음에는 여섯 장, '모두 보기'를 누르면 전부 */
+/** 작은 사진 칸. 처음에는 여섯 장, '사진 더보기'를 누르면 전부 */
 export function photosHtml(base: string, set: PhotoSet | undefined, item: number, name: string, open: boolean): string {
   if (!set) return '';
   const t = L.study, n = set.photos.length, list = open ? set.photos : set.photos.slice(0, FIRST);
   return `<ul class="sd-ph">${list.map((_, i) => `<li><button type="button" data-sd="photo" data-arg="${item}" data-n="${i}" aria-label="${esc(t.photoOpen(name, i + 1))}"><img src="${fileOf(base, set, i, true)}" width="240" height="180" alt="" loading="lazy" decoding="async"></button></li>`).join('')}</ul>${
-    n > FIRST && !open ? `<button class="btn-text sd-pm" type="button" data-sd="photos" data-arg="${item}">${esc(t.photoAll(n))}</button>` : ''}`;
+    n > FIRST && !open ? `<button class="btn-text sd-pm" type="button" data-sd="photos" data-arg="${item}">${esc(t.photoMore)}</button>` : ''}`;
 }
 
 /** 크게 보기. 닫기·Esc·뒤로 단추로 닫힌다(연 때 기록을 한 칸 쌓고, 닫으면 그 칸을 되돌린다) */
