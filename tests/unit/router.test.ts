@@ -31,7 +31,13 @@ test('설계서 7.3 경로를 모두 읽고, 되돌려 만들면 같은 주소',
     ['#/heritage/map/gyeongbuk', { name: 'studyMap', kind: 'heritage', region: 'gyeongbuk' }],
     ['#/heritage/quiz', { name: 'studyQuiz', kind: 'heritage' }],
     ['#/climate', { name: 'climate' }],
+    ['#/climate/map', { name: 'studyMap', kind: 'climate', region: 'korea' }],
+    ['#/climate/quiz', { name: 'studyQuiz', kind: 'climate' }],
     ['#/border', { name: 'border' }],
+    ['#/border/map/incheon', { name: 'studyMap', kind: 'border', region: 'incheon' }],
+    ['#/border/quiz', { name: 'studyQuiz', kind: 'border' }],
+    ['#/old/map/incheon', { name: 'studyMap', kind: 'old', region: 'incheon' }],
+    ['#/old/quiz', { name: 'studyQuiz', kind: 'old' }],
     ['#/kr/korea/type/all', { name: 'type', region: 'korea', set: 'all' }],
     ['#/kr/korea/type/rand', { name: 'type', region: 'korea', set: 'rand' }],
   ];
@@ -56,7 +62,7 @@ test('끝 빗금은 봐준다', () => {
 test('모르는 경로는 홈으로 보내고 주소를 고친다(검색 문자열은 남김)', () => {
   // 열지 않은 지역(E11 부터 부산, E12 부터 대구·대전·울산·세종, E13 부터 강원·충북·전북·제주, E14 부터 충남·경북은 열림 — 지역 표 차례 첫째 OFF_KEY 로 본다)
   for (const h of [...(OFF_KEY ? [`#/kr/${OFF_KEY}`] : []), '#/kr/seoul/sgg/p6', '#/kr/seoul/sgg/p0', '#/kr/seoul/sgg/p01', '#/kr/seoul/sgg/@nope',
-    '#/kr/seoul/explore/nope', '#/kr/seoul/emd/p1', '#/kr/seoul/mix/1', '#/what', '#/review/x', '#/kr/seoul/sgg/%E0%A4%A']) {
+    '#/kr/seoul/explore/nope', '#/kr/seoul/emd/p1', '#/kr/seoul/mix/1', '#/what', '#/review/x', '#/old/x', '#/old/quiz/1', '#/climate/map/seoul', '#/border/map/nope', '#/kr/seoul/sgg/%E0%A4%A']) {
     assert.deepEqual(parse(h), { route: { name: 'home' }, fix: '' }, h);
   }
   assert.deepEqual(parse('#/nope', '?utm_source=x'), { route: { name: 'home' }, fix: '?utm_source=x' });

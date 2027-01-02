@@ -3,8 +3,8 @@
 // 강원 → 경기 → 인천. 맞히면 칸을 칠하고(맞닿은 곳 진초록 · 지정한 곳 연초록) 이름을 적는다. 틀리면 ✕ 를 보이고 계속 찾는다. 숙달·복습·오늘 푼 수는 바꾸지 않는다
 import type { Tap } from '../core/judge.ts';
 import { arrowOf, moveCursor, startCursor } from '../core/keynav.ts';
-import { BORDER, BORDER_TOTAL, isLast, leftOf, newRound, nextRegion, placeAt, tapPlace, tellPlace, type BorderRound } from '../border.ts';
-import { boxOf, project, unionBox, type Box } from '../map/project.ts';
+import { BORDER, BORDER_TOTAL, isLast, leftOf, newRound, nextRegion, placeAt, tapPlace, tellPlace, withNorth, type BorderRound } from '../border.ts';
+import { boxOf, type Box } from '../map/project.ts';
 import type { Shapes } from '../map/shapes.ts';
 import { createSvgMap, type SvgMap } from '../map/svgmap.ts';
 import type { Pad } from '../map/view.ts';
@@ -16,16 +16,6 @@ import { STAGE_SCALE_MIN, insetPad, shapesOf, wholeView } from './maps.ts';
 
 export { newRound };
 export interface BorderHooks { onRound(r: BorderRound): void; onEnd(alone: number, total: number): void; onExit(): void; onFail(): void }
-
-/**
- * 지도에 적는 '북한'의 자리(경도·위도). 지도 자료의 자리는 지역 전체 보기의 위쪽 밖이라 이름이 안 보인다 — 이 판은 어느 쪽이 북한인지가 길잡이라 보이는 땅 안으로 옮긴다.
- * 모양 자료는 다른 화면과 나눠 쓰므로 고치지 않고 이름 목록만 바꾼 사본을 쓴다
- */
-const NORTH: Record<string, [number, number]> = { gangwon: [127.72, 38.47], gyeonggi: [126.58, 38.1], incheon: [126.5, 37.9] };
-const withNorth = (s: Shapes, key: string): Shapes => {
-  const [x, y] = project(...NORTH[key]);
-  return { ...s, names: s.names.map((n) => (n.sido === 'kp' ? { ...n, x, y } : n)) };
-};
 
 export function mountBorder(root: HTMLElement, ctx: Ctx, first: BorderRound, on: BorderHooks) {
   let round = first;
@@ -120,11 +110,10 @@ export function mountBorder(root: HTMLElement, ctx: Ctx, first: BorderRound, on:
     ui.reset.hidden = true;
     shapes = s;
     cells = r.items.map((i) => i.id);
-    // 인천은 강화도 바로 위에서 보기가 끝나 북한 땅이 안 든다: '북한' 글자가 들 만큼(위도 0.03도) 위로 넓힌다. 강원·경기는 이미 들어 그대로다
-    const [nx, ny] = project(NORTH[key][0], NORTH[key][1] + 0.03);
-    home = unionBox(boxOf(wholeView(r).fit), [nx, ny, nx, ny]);
+    const v = withNorth(s, key, boxOf(wholeView(r).fit));
+    home = v.home;
     map = createSvgMap(ui.mapHost, {
-      shapes: withNorth(s, key), interaction: 'full', contextNames: true, scaleBar: true, scaleMinWidth: STAGE_SCALE_MIN, ctxName: ctxNamer(ctx.reg), insetNote: L.inset, isleNote: L.isles, insetAlways: true,
+      shapes: v.shapes, interaction: 'full', contextNames: true, scaleBar: true, scaleMinWidth: STAGE_SCALE_MIN, ctxName: ctxNamer(ctx.reg), insetNote: L.inset, isleNote: L.isles, insetAlways: true,
       onTap, onZoomed: (z) => { ui.reset.hidden = !z; },
     });
     map.setActive(cells);

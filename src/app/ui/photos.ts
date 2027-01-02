@@ -2,7 +2,7 @@
 // 사진은 public/photos/heritage/{번호}/ 에 있고(큰 것 {n}.webp · 작은 것 {n}s.webp), 목록(public/data/heritage-photos.json)은 공부 화면을 열 때 받는다.
 // 모두 공공누리 제1유형(출처 표시, 상업적 이용·변형 가능) 또는 제0유형(자유 이용) 사진이다. 크게 본 사진 밑에 기관과 찍은 이를 적는다
 import { loadJSON } from '../data.ts';
-import type { StudyItem } from '../heritage-study.ts';
+import type { StudyItem } from '../study-data.ts';
 import { L } from '../text/ui.ts';
 import { ICON, esc } from './dom.ts';
 

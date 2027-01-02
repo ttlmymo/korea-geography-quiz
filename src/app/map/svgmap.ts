@@ -1650,8 +1650,9 @@ export function createSvgMap(host: HTMLElement, opt: MapOptions): SvgMap {
       el('circle', { cx: 0, cy: 0, r: DOT_R }, g);
       if (!text) continue;
       const b = labelBox(text, px), gap = DOT_R + 2;
-      // 오른쪽 → 왼쪽 → 위 → 아래
-      for (const [cx, cy] of [[gap + b.w / 2, 0], [-gap - b.w / 2, 0], [0, -gap - b.h / 2], [0, gap + b.h / 2]]) {
+      // 오른쪽 → 왼쪽 → 위 → 아래 → 비스듬히(지도 가장자리의 점 — 전국 지도의 서귀포)
+      const sx = gap + b.w / 2, sy = gap + b.h / 2, q = b.h / 3;
+      for (const [cx, cy] of [[sx, 0], [-sx, 0], [0, -sy], [0, sy], [sx, -q], [-sx, -q], [sx, q], [-sx, q]]) {
         const box = boxAt(x + cx * u, y + cy * u, b.w * u, b.h * u);
         if (!boxIn(view, x + cx * u, y + cy * u, b.w * u, b.h * u) || taken.some((k) => k[0] < box[2] && k[2] > box[0] && k[1] < box[3] && k[3] > box[1])) continue;
         el('text', { x: cx.toFixed(1), y: (cy + baseline(text, px)).toFixed(1), 'text-anchor': 'middle' }, g).textContent = text;

@@ -1144,17 +1144,17 @@ export function typeSetPage(ctx: Ctx): Page {
   };
 }
 
-/* ---------- 공부하기가 있는 판의 첫 화면(#/heritage, 2027-01-02): 지도로 공부하기 · 문제 풀기 ---------- */
+/* ---------- 공부하기가 있는 판의 첫 화면(#/old · #/heritage · #/climate · #/border, 2027-01-02): 지도로 공부하기 · 문제 풀기 ---------- */
 
 export function studyPage(kind: StudyKind): Page {
-  const t = L.study;
+  const t = L.study, o = t.of[kind], asOf = kind === 'climate' ? L.climate.span : kind === 'border' ? L.border.asOf : L.named[kind].asOf;
   const row = (href: string, [name, text]: readonly string[], first = false) => `<a class="h-named${first ? ' st-first' : ''}" href="${href}"><span class="h-nt">${esc(name)}</span><span class="h-ns">${esc(text)}</span><i aria-hidden="true">→</i></a>`;
   return {
     title: L.kind[kind],
     html: `<div class="page">${backRow()}<div class="pg-one">
       <h1 class="pg-title">${esc(L.kind[kind])}</h1>
-      <p class="h-desc">${esc(t.desc)}<br>${esc(L.named[kind].asOf)}</p>
-      <div>${row(link({ name: 'studyMap', kind, region: 'korea' }), t.view, true)}${row(link({ name: 'studyQuiz', kind }), t.quiz)}</div></div></div>`,
+      <p class="h-desc">${esc(o.desc)}${asOf ? `<br>${esc(asOf)}` : ''}</p>
+      <div>${row(link({ name: 'studyMap', kind, region: 'korea' }), o.view, true)}${row(link({ name: 'studyQuiz', kind }), [t.quiz, o.quiz])}</div></div></div>`,
   };
 }
 

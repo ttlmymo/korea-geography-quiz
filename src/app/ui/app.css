@@ -1018,7 +1018,7 @@ html[lang="en"] .rg-later b { min-width: 7.5em; }
 html[lang="en"] .clim .opt { padding: 4px 8px 4px 34px; }
 @media (max-width: 359px) { html[lang="en"] .clim .opt { padding: 4px 4px 4px 28px; font-size: 14px; } html[lang="en"] .clim .opt .k { left: 10px; } }
 
-/* ---------- 세계유산 공부하기(#/heritage/map — ui/study.ts, 2027-01-02): 둘러보기(.xpl)와 같은 틀. 아래(넓은 화면은 왼쪽)는 목록 · 설명 ---------- */
+/* ---------- 공부하기(#/{이름}/map — ui/study.ts, 2027-01-02): 둘러보기(.xpl)와 같은 틀. 아래(넓은 화면은 왼쪽)는 목록 · 설명 ---------- */
 .h-named.st-first { border-width: 2px; }
 .xpl.sd .pt-in { flex-wrap: nowrap; padding-top: 0; }
 .sd .sd-sel { flex: none; width: auto; max-width: 46%; min-height: 44px; font-size: 16px; padding-right: 36px; }
@@ -1047,6 +1047,17 @@ html[lang="en"] .clim .opt { padding: 4px 8px 4px 34px; }
 #app .sd-s p { margin: 2px 0 0; font-size: 16px; line-height: 1.55; }
 #app .sd .sd-s .btn-text { padding: 0; min-height: 40px; text-align: left; }
 #app .sd-go { flex: none; margin-top: 8px; }
+/* 지역별 목록의 지역 이름(옛 이름 · 접경지역) */
+#app .sd-g { margin: 12px 0 4px; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--ink-2); }
+.sd-w .sw, .sd-tone .sw { margin-right: 6px; vertical-align: -1px; }
+#app .sd-tone { margin: 0; font-size: 16px; line-height: 24px; color: var(--ink-2); }
+/* 기후 그래프: 곳 | 1월 | 8월 | 한 해 */
+.sd-c button, .sd-ch { display: grid; grid-template-columns: minmax(0, 1fr) 58px 58px 88px; gap: 0 6px; align-items: center; }
+.sd-c span.num, .sd-ch span:not(:first-child) { text-align: right; }
+.sd-c span.num { white-space: nowrap; }
+.sd-l .sd-ch { padding: 4px 0; border-top: 0; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.sd-cg { flex: none; }
+@media (max-width: 359px) { .sd-c button, .sd-ch { grid-template-columns: minmax(0, 1fr) 50px 50px 78px; } html[lang="en"] .sd-c button, html[lang="en"] .sd-ch { grid-template-columns: minmax(0, 1fr) 42px 42px 68px; column-gap: 4px; } }
 /* 유산 사진(ui/photos.ts): 세 칸씩. 크게 보기는 화면을 다 쓰는 어두운 창 */
 .sd-ph { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 10px 0 0; padding: 0; }
 #app .sd-s .sd-ph li, .sd-ph li { padding: 0; border: 0; }

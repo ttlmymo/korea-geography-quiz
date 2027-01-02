@@ -5,8 +5,10 @@
 // 쓰기 연습(2026-12-22): 지역·단원 아래 /type(전체 연습 /mix 와 같은 자리).
 // 일반구 단원(계획서 N5 · E7): #/kr/{지역}/gu 와 그 아래(동 단원과 같은 마디). region 에는 단원 키('{지역}/gu')가 들어간다
 
-/** 문제 앞에 공부하는 화면이 있는 판(2027-01-02) */
-export type StudyKind = 'heritage';
+/** 문제 앞에 공부하는 화면이 있는 판(2027-01-02): #/{이름} 에서 공부하기 · 문제 풀기를 고른다 */
+export const STUDY_KINDS = ['old', 'heritage', 'climate', 'border'] as const;
+export type StudyKind = (typeof STUDY_KINDS)[number];
+const isStudy = (k: string): k is StudyKind => (STUDY_KINDS as readonly string[]).includes(k);
 
 export type Route =
   | { name: 'home' }
@@ -21,12 +23,9 @@ export type Route =
   | { name: 'typeSet' }                              // 쓰기 연습 고르기(#/type, 2026-12-25 — 지역·단위를 여기서 고른다)
   | { name: 'explore'; region: string; slug: string | null }
   | { name: 'review' }
-  | { name: 'old' }                                  // 옛 이름 찾기(#/old, 2027-01-01 — 여러 지역이 섞인 10문제)
-  | { name: 'climate' }                              // 기후 그래프 찾기(#/climate, 2027-01-01 — 지도를 누르지 않고 그래프를 보고 고르는 10문제)
-  | { name: 'border' }                               // 접경지역 찾기(#/border, 2027-01-01 — 지도에서 17곳을 모두 찾는 판)
-  | { name: 'heritage' }                             // 세계유산(#/heritage — 지도로 공부하기 · 문제 풀기 가운데 고른다, 2027-01-02)
-  | { name: 'studyMap'; kind: StudyKind; region: string } // 공부하기(#/heritage/map/{지역}). 지역이 없으면 전국
-  | { name: 'studyQuiz'; kind: StudyKind }           // 그 문제(#/heritage/quiz — 전에는 #/heritage 로 바로 열렸다)
+  | { name: StudyKind }                              // 옛 이름 · 세계유산 · 기후 그래프 · 접경지역(#/old · #/heritage · #/climate · #/border): 지도로 공부하기 · 문제 풀기 가운데 고른다
+  | { name: 'studyMap'; kind: StudyKind; region: string } // 공부하기(#/heritage/map/{지역}). 지역이 없으면 전국. 기후 그래프는 전국뿐
+  | { name: 'studyQuiz'; kind: StudyKind }           // 그 문제(#/heritage/quiz)
   | { name: 'rank' };
 
 /** 경로가 가리키는 지역·과·곳이 있는지 묻는다(색인에서). lesson·slug 의 region 은 동 단원 키일 수도 있다(단원 파일을 받기 전에는 동 색인으로 판정) */
@@ -77,9 +76,11 @@ function match(parts: string[], k: Known): Route | null {
   if (a === 'review' && parts.length === 1) return { name: 'review' };
   if (a === 'rank' && parts.length === 1) return { name: 'rank' };
   if (a === 'type' && parts.length === 1) return { name: 'typeSet' };
-  if ((a === 'old' || a === 'heritage' || a === 'climate' || a === 'border') && parts.length === 1) return { name: a };
-  if (a === 'heritage' && region === 'quiz' && parts.length === 2) return { name: 'studyQuiz', kind: a };
-  if (a === 'heritage' && region === 'map' && parts.length <= 3) return k.region(b ?? 'korea') ? { name: 'studyMap', kind: a, region: b ?? 'korea' } : null;
+  if (a && isStudy(a)) {
+    if (parts.length === 1) return { name: a };
+    if (region === 'quiz' && parts.length === 2) return { name: 'studyQuiz', kind: a };
+    return region === 'map' && parts.length <= (a === 'climate' ? 2 : 3) && k.region(b ?? 'korea') ? { name: 'studyMap', kind: a, region: b ?? 'korea' } : null;
+  }
   if (a !== 'kr') return null;
   if (parts.length === 1) return { name: 'regions' };
   if (!k.region(region)) return null;
@@ -152,12 +153,12 @@ export function toHash(r: Route): string {
     case 'explore': return `#/kr/${at(r.region)}/explore${r.slug ? `/${r.slug}` : ''}`;
     case 'review': return '#/review';
     case 'typeSet': return '#/type';
-    case 'old': return '#/old';
-    case 'heritage': return '#/heritage';
+    case 'old':
+    case 'heritage':
+    case 'climate':
+    case 'border': return `#/${r.name}`;
     case 'studyMap': return `#/${r.kind}/map${r.region === 'korea' ? '' : `/${r.region}`}`;
     case 'studyQuiz': return `#/${r.kind}/quiz`;
-    case 'climate': return '#/climate';
-    case 'border': return '#/border';
     case 'rank': return '#/rank';
   }
 }

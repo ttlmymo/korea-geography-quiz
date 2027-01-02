@@ -4,11 +4,7 @@
 // - 새 등재 · 이름이 바뀌면 tools/heritage-list.json 과 함께 SITES 를 고친다(tests/unit/heritage-study.test.ts 가 견준다)
 import { HERITAGE } from './heritage.ts';
 import { HERITAGE_CHECK } from './heritage-check.ts';
-
-/** 유네스코 목록의 한 건. note = 묶음 소개(없으면 유산이 하나라 그 설명을 보인다) */
-export interface Site { site: number; year: number; ko: string; en: string; noteKo?: string; noteEn?: string }
-/** 지도에서 보는 유산 하나. ids = 있는 시·군·구(갯벌 · 한라산은 여럿) */
-export interface StudyItem { site: number; ids: readonly string[]; ko: string; en: string; preKo?: string; preEn?: string; storyKo: string; storyEn: string }
+import type { Site, StudyData, StudyItem } from './study-data.ts';
 
 const SITES_ALL: readonly Site[] = [
   { site: 736, year: 1995, ko: '석굴암·불국사', en: 'Seokguram Grotto and Bulguksa Temple',
@@ -77,3 +73,4 @@ export const ITEMS: readonly StudyItem[] = [
   ...EXTRA.filter(live),
 ];
 export const itemsOfSite = (site: number): StudyItem[] => ITEMS.filter((o) => o.site === site);
+export const DATA: StudyData = { kind: 'heritage', items: ITEMS, sites: SITES };

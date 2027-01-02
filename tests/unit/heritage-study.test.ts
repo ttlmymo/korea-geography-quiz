@@ -51,5 +51,6 @@ test('묶음: 구성 유산 수가 유네스코와 같고(경주는 소개에서
 
 test('문구: 두 말에 같은 글이 있다', () => {
   assert.deepEqual(Object.keys(UI_KO.study).sort(), Object.keys(UI_EN.study).sort());
-  assert.equal(UI_KO.study.none('부산'), '부산은 세계유산이 없는 지역이에요. 다른 지역을 골라 보세요');
+  assert.deepEqual(Object.keys(UI_KO.study.of), Object.keys(UI_EN.study.of));
+  assert.equal(UI_KO.study.of.heritage.none('부산'), '부산은 세계유산이 없는 지역이에요. 다른 지역을 골라 보세요');
 });

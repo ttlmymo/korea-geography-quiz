@@ -3,6 +3,7 @@
 import type { Dir8, Registry, UnitRef } from '../registry.ts';
 import { BORDER_CHECK } from '../border-check.ts';
 import { HERITAGE_CHECK } from '../heritage-check.ts';
+import type { StudyKind } from '../router.ts';
 import type { Tap, Wrong } from '../core/judge.ts';
 import type { HintRef } from '../core/hint.ts';
 import type { CtxCell, Item, Lesson, Region, Screen } from '../types.ts';
@@ -26,6 +27,11 @@ const emdKinds = (e: ReturnType<typeof ends>) => (e.n && e.eup + e.myeon + e.don
 /** 구 고르기 낱말(L.unitWord): 홑 꼴(제목·'다른 ○ 고르기')과 겹 꼴(목록 머리 '25 districts'). 한국어는 둘이 같다 */
 export interface UnitWord { one: string; many: string }
 /** 세계유산 목록을 확인한 [해, 달]. SANSA = 홈 단추의 보기(통도사)가 든 '산사'가 아직 목록에 있는가 */
+/** 공부하기 네 가지마다 다른 글(study.of). view = 고르는 화면의 첫 단추, quiz = 둘째 단추의 설명. hide 가 비면 '이름 가리기'가 없다 */
+export interface StudyText {
+  title: string; desc: string; view: [string, string]; quiz: string;
+  all(n: number): string; order: string; count(n: number): string; inRegion(r: string): string; none(r: string): string; hide: string; where: string; key: string;
+}
 const CHECKED = HERITAGE_CHECK.checked.split('-').map(Number);
 const SANSA = !HERITAGE_CHECK.removed.includes(1562);
 /** 접경지역 목록이 현행 시행령과 같다고 확인한 [해, 달](border-check.ts) */
@@ -307,14 +313,34 @@ export const UI_KO = {
       end: (ok: number, n: number) => `세계유산 찾기 끝! ${n}문제 중 ${ok}문제를 한 번에 찾았어요`,
     },
   },
-  /* 세계유산 공부하기(#/heritage/map), 2027-01-02. 자료는 heritage-study.ts */
+  /* 공부하기(#/{이름}/map), 2027-01-02. of = 네 가지마다 다른 글. 자료는 study-data.ts */
   study: {
-    title: '세계유산 공부하기', desc: '우리나라 세계유산이 어디에 있는지 익혀요',
-    view: ['지도로 공부하기', '지도와 설명을 보며 먼저 익혀요'] as [string, string], quiz: ['문제 풀기', '이름을 보고 어디에 있는지 지도에서 찾는 10문제'] as [string, string],
-    pick: '지역 고르기', all: (n: number) => `우리나라 세계유산 ${n}건`, order: '등재된 순서', listed: (y: number) => `${y}년 등재`,
-    places: (n: number) => `${n}곳`, count: (n: number) => `${n}곳`, inRegion: (r: string) => `${r}의 세계유산`, none: (r: string) => `${eunNeun(r)} 세계유산이 없는 지역이에요. 다른 지역을 골라 보세요`,
-    hide: '지역 이름 가리기', where: '어디일까요?', toAll: '전체 목록', toKorea: '전국 지도', toList: (r: string) => `${r} 목록`, more: (s: string) => `${s} 모두 보기`,
-    key: '세계유산이 있는 곳', helpKorea: '지역을 누르면 그 지역 지도가 열려요', helpRegion: '칠한 곳을 누르면 설명이 나와요', mapAria: (s: string) => `${s} 지도`,
+    quiz: '문제 풀기', pick: '지역 고르기', listed: (y: number) => `${y}년 등재`, places: (n: number) => `${n}곳`,
+    toAll: '전체 목록', toKorea: '전국 지도', toList: (r: string) => `${r} 목록`, more: (s: string) => `${s} 모두 보기`,
+    helpKorea: '지역을 누르면 그 지역 지도가 열려요', helpRegion: '칠한 곳을 누르면 설명이 나와요', mapAria: (s: string) => `${s} 지도`,
+    of: {
+      old: {
+        title: '옛 이름 공부하기', desc: '지금의 시·군·구를 옛날에는 뭐라고 불렀는지 익혀요', view: ['지도로 공부하기', '지도와 설명을 보며 먼저 익혀요'], quiz: '옛 이름을 보고 지금 어디인지 지도에서 찾는 10문제',
+        all: (n: number) => `옛 이름 ${n}개`, order: '옛 나라 이름도 있어요', count: (n: number) => `${n}개`, inRegion: (r: string) => `${r}의 옛 이름`, none: (r: string) => `${eunNeun(r)} 이 퀴즈에 옛 이름이 나오지 않는 지역이에요. 다른 지역을 골라 보세요`,
+        hide: '지금 이름 가리기', where: '지금 어디일까요?', key: '옛 이름이 나오는 곳',
+      },
+      heritage: {
+        title: '세계유산 공부하기', desc: '우리나라 세계유산이 어디에 있는지 익혀요', view: ['지도로 공부하기', '지도와 설명을 보며 먼저 익혀요'], quiz: '이름을 보고 어디에 있는지 지도에서 찾는 10문제',
+        all: (n: number) => `우리나라 세계유산 ${n}건`, order: '등재된 순서', count: (n: number) => `${n}곳`, inRegion: (r: string) => `${r}의 세계유산`, none: (r: string) => `${eunNeun(r)} 세계유산이 없는 지역이에요. 다른 지역을 골라 보세요`,
+        hide: '지역 이름 가리기', where: '어디일까요?', key: '세계유산이 있는 곳',
+      },
+      climate: {
+        title: '기후 그래프 공부하기', desc: '곳마다 기온과 강수량이 어떻게 다른지 익혀요', view: ['그래프로 공부하기', '열두 곳의 그래프와 설명을 보며 먼저 익혀요'], quiz: '그래프를 보고 어느 곳인지 고르는 10문제',
+        all: (n: number) => `기후 그래프 ${n}곳`, order: '1991~2020년 평균', count: (n: number) => `${n}곳`, inRegion: () => '', none: () => '', hide: '', where: '', key: '그래프가 있는 곳',
+      },
+      border: {
+        title: '접경지역 공부하기', desc: '북한과 가까운 시·군이 어디인지 익혀요', view: ['지도로 공부하기', '지도와 설명을 보며 먼저 익혀요'], quiz: '접경지역 17곳을 지도에서 모두 찾아요',
+        all: (n: number) => `접경지역 ${n}곳`, order: `${BORDER_AS[0]}년 ${BORDER_AS[1]}월 기준`, count: (n: number) => `${n}곳`, inRegion: (r: string) => `${r}의 접경지역`, none: (r: string) => `${eunNeun(r)} 접경지역이 없는 지역이에요. 다른 지역을 골라 보세요`,
+        hide: '', where: '', key: '접경지역',
+      },
+    } as Record<StudyKind, StudyText>,
+    climateCols: ['곳', '1월(℃)', '8월(℃)', '한 해 강수량'] as readonly string[], climateAll: '전체', climateHelp: '점을 누르면 그곳의 그래프가 나와요',
+    borderNote: (a: number, b: number) => `북한과 맞닿은 곳이 ${a}곳, 가까워서 지정한 곳이 ${b}곳이에요.`,
     fail: '공부 화면을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요',
     photoMore: '사진 더보기', photoOpen: (s: string, n: number) => `${s} 사진 ${n} 크게 보기`, photoAlt: (s: string, n: number) => `${s} 사진 ${n}`, photoAria: (s: string) => `${s} 사진`,
     photoClose: '닫기', photoPrev: '이전 사진', photoNext: '다음 사진', photoFail: '사진을 불러오지 못했어요', photoBy: '사진:',
@@ -832,12 +858,32 @@ export const UI_EN: UI = {
     },
   },
   study: {
-    title: 'World Heritage', desc: "Learn where Korea's World Heritage Sites are",
-    view: ['Learn on the map', 'Look at the map and read about each site first'], quiz: ['Try the questions', '10 questions: see a name and find it on the map'],
-    pick: 'Choose a region', all: (n: number) => `${n} World Heritage Sites in Korea`, order: 'In order of listing', listed: (y: number) => `Listed in ${y}`,
-    places: (n: number) => `${n} places`, count: (n: number) => (n === 1 ? '1 place' : `${n} places`), inRegion: (r: string) => `World Heritage in ${r}`, none: (r: string) => `There is no World Heritage Site in ${r}. Choose another region`,
-    hide: 'Hide locations', where: 'Where is it?', toAll: 'Full list', toKorea: 'Map of Korea', toList: (r: string) => `List for ${r}`, more: (s: string) => `See all of ${s}`,
-    key: 'Has a World Heritage Site', helpKorea: 'Tap a region to open its map', helpRegion: 'Tap a colored place to read about it', mapAria: (s: string) => `Map: ${s}`,
+    quiz: 'Try the questions', pick: 'Choose a region', listed: (y: number) => `Listed in ${y}`, places: (n: number) => `${n} places`,
+    toAll: 'Full list', toKorea: 'Map of Korea', toList: (r: string) => `List for ${r}`, more: (s: string) => `See all of ${s}`,
+    helpKorea: 'Tap a region to open its map', helpRegion: 'Tap a colored place to read about it', mapAria: (s: string) => `Map: ${s}`,
+    of: {
+      old: {
+        title: 'Old names', desc: "Learn what today's cities and counties used to be called", view: ['Learn on the map', 'Look at the map and read about each name first'], quiz: '10 questions: see an old name and find where it is today',
+        all: (n: number) => `${n} old names`, order: 'Some were small states', count: (n: number) => (n === 1 ? '1 name' : `${n} names`), inRegion: (r: string) => `Old names in ${r}`, none: (r: string) => `This quiz has no old names in ${r}. Choose another region`,
+        hide: "Hide today's names", where: 'Where is it today?', key: 'Has an old name here',
+      },
+      heritage: {
+        title: 'World Heritage', desc: "Learn where Korea's World Heritage Sites are", view: ['Learn on the map', 'Look at the map and read about each site first'], quiz: '10 questions: see a name and find it on the map',
+        all: (n: number) => `${n} World Heritage Sites in Korea`, order: 'In order of listing', count: (n: number) => (n === 1 ? '1 place' : `${n} places`), inRegion: (r: string) => `World Heritage in ${r}`, none: (r: string) => `There is no World Heritage Site in ${r}. Choose another region`,
+        hide: 'Hide locations', where: 'Where is it?', key: 'Has a World Heritage Site',
+      },
+      climate: {
+        title: 'Climate graphs', desc: 'Learn how temperature and rainfall differ from place to place', view: ['Learn from the graphs', 'Look at the graphs of 12 places and read about them first'], quiz: '10 questions: see a graph and choose the place',
+        all: (n: number) => `Climate graphs of ${n} places`, order: '1991–2020 average', count: (n: number) => `${n} places`, inRegion: () => '', none: () => '', hide: '', where: '', key: 'Has a graph',
+      },
+      border: {
+        title: 'Border areas', desc: 'Learn which cities and counties are near North Korea', view: ['Learn on the map', 'Look at the map and read about each place first'], quiz: 'Find all 17 border areas on the map',
+        all: (n: number) => `${n} border areas`, order: `As of ${MONTHS_EN[BORDER_AS[1] - 1]} ${BORDER_AS[0]}`, count: (n: number) => (n === 1 ? '1 place' : `${n} places`), inRegion: (r: string) => `Border areas in ${r}`, none: (r: string) => `There is no border area in ${r}. Choose another region`,
+        hide: '', where: '', key: 'Border area',
+      },
+    },
+    climateCols: ['Place', 'Jan. (°C)', 'Aug. (°C)', 'Yearly total'], climateAll: 'All', climateHelp: 'Tap a dot to see the graph of that place',
+    borderNote: (a: number, b: number) => `${a} lie right next to North Korea, and ${b} were named border areas for being close.`,
     fail: 'Could not load this page. Check your connection and try again',
     photoMore: 'More photos', photoOpen: (s: string, n: number) => `Enlarge photo ${n} of ${s}`, photoAlt: (s: string, n: number) => `${s}, photo ${n}`, photoAria: (s: string) => `Photos of ${s}`,
     photoClose: 'Close', photoPrev: 'Previous photo', photoNext: 'Next photo', photoFail: 'Could not load this photo', photoBy: 'Photo:',
