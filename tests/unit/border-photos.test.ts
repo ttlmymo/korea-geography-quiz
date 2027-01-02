@@ -53,7 +53,7 @@ test('작은 사진 밑에 곳 이름이 나온다(세계유산 사진에는 없
 
 test('왜 생겼을까요?: 해의 차례대로이고 두 말에 글이 있으며, 마지막은 지금의 곳 수와 해다', () => {
   const why = DATA.why!;
-  assert.deepEqual(why.map((w) => w.year), [1953, 1954, 2000, 2011, 2025]);
+  assert.deepEqual(why.map((w) => w.year), [1945, 1950, 1951, 1953, 1954, 2000, 2011, 2025]);
   for (const w of why) {
     assert.ok(w.ko && w.en && !/[가-힣]/.test(w.en));
     if (w.photo !== undefined) assert.ok(file.why.photos[w.photo]);
