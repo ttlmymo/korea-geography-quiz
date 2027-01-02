@@ -5,4 +5,6 @@ import type { StudyKind } from './router.ts';
 export interface Site { site: number; year: number; ko: string; en: string; noteKo?: string; noteEn?: string }
 /** 지도에서 보는 것 하나. ids = 있는 시·군·구. tone = 칸의 칠(1 연초록 · 3 진초록, 없으면 1) */
 export interface StudyItem { site: number; ids: readonly string[]; ko: string; en: string; preKo?: string; preEn?: string; storyKo: string; storyEn: string; tone?: 1 | 3 }
-export interface StudyData { kind: StudyKind; items: readonly StudyItem[]; sites: readonly Site[] }
+/** '왜 생겼을까요?'의 한 줄(접경지역). photo = 그 줄 아래 사진(photos 목록의 'why' 몇째) */
+export interface WhyStep { year: number; ko: string; en: string; photo?: number }
+export interface StudyData { kind: StudyKind; items: readonly StudyItem[]; sites: readonly Site[]; why?: readonly WhyStep[] }

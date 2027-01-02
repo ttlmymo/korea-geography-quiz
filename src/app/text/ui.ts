@@ -346,10 +346,11 @@ export const UI_KO = {
     } as Record<StudyKind, StudyText>,
     climateCols: ['곳', '1월(℃)', '8월(℃)', '한 해 강수량'] as readonly string[], climateAll: '전체', climateHelp: '점을 누르면 그곳의 그래프가 나와요',
     borderNote: (a: number, b: number) => `북한과 맞닿은 곳이 ${a}곳, 가까워서 지정한 곳이 ${b}곳이에요.`,
+    whyTitle: '접경지역은 왜 생겼을까요?', whySub: '전쟁이 멈춘 뒤부터 지금까지', year: (y: number) => `${y}년`,
     fail: '공부 화면을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요',
     photoMore: '사진 더보기', photoOpen: (s: string, n: number) => `${s} 사진 ${n} 크게 보기`, photoAlt: (s: string, n: number) => `${s} 사진 ${n}`, photoAria: (s: string) => `${s} 사진`,
     photoClose: '닫기', photoPrev: '이전 사진', photoNext: '다음 사진', photoFail: '사진을 불러오지 못했어요', photoBy: '사진:',
-    photoOrg: { k: '한국관광공사', h: '국가유산청' } as Record<'k' | 'h', string>, photoType: (n: number) => `공공누리 제${n}유형`,
+    photoOrg: { k: '한국관광공사', h: '국가유산청', n: '미국 국립문서기록관리청' } as Record<'k' | 'h' | 'n', string>, photoFree: '저작권 없음', photoType: (n: number) => `공공누리 제${n}유형`,
   },
   /* 기후 그래프 찾기(#/climate), 2027-01-01. 값은 기상청 기후평년값(출처는 /sources/) */
   climate: {
@@ -894,10 +895,11 @@ export const UI_EN: UI = {
     },
     climateCols: ['Place', 'Jan. (°C)', 'Aug. (°C)', 'Yearly total'], climateAll: 'All', climateHelp: 'Tap a dot to see the graph of that place',
     borderNote: (a: number, b: number) => `${a} lie right next to North Korea, and ${b} were named border areas for being close.`,
+    whyTitle: 'Why are there border areas?', whySub: 'From the end of the fighting to today', year: (y: number) => `${y}`,
     fail: 'Could not load this page. Check your connection and try again',
     photoMore: 'More photos', photoOpen: (s: string, n: number) => `Enlarge photo ${n} of ${s}`, photoAlt: (s: string, n: number) => `${s}, photo ${n}`, photoAria: (s: string) => `Photos of ${s}`,
     photoClose: 'Close', photoPrev: 'Previous photo', photoNext: 'Next photo', photoFail: 'Could not load this photo', photoBy: 'Photo:',
-    photoOrg: { k: 'Korea Tourism Organization', h: 'Korea Heritage Service' }, photoType: (n: number) => `KOGL Type ${n}`,
+    photoOrg: { k: 'Korea Tourism Organization', h: 'Korea Heritage Service', n: 'U.S. National Archives' }, photoFree: 'Public domain', photoType: (n: number) => `KOGL Type ${n}`,
   },
   climate: {
     lead: 'Which place gets plenty of snow and rain even in winter? 10 questions with temperature and rainfall', span: '1991–2020 average', ask: 'Which place has this climate graph?', tag: 'Climate',

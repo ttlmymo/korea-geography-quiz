@@ -1075,6 +1075,30 @@ html[lang="en"] .clim .opt { padding: 4px 8px 4px 34px; }
 #app .sd-s .sd-ph li, .sd-ph li { padding: 0; border: 0; }
 .sd-ph button { display: block; width: 100%; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--line); cursor: zoom-in; }
 .sd-ph img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+/* 접경지역: 작은 사진 밑의 곳 이름 · '왜 생겼을까요?' 단추와 연도별 까닭. 까닭을 보는 동안 좁은 화면은 지도를 접는다 */
+.sd-ph small { display: block; margin-top: 2px; font-size: 14px; line-height: 18px; color: var(--ink-2); word-break: keep-all; overflow-wrap: anywhere; }
+/* 아주 좁은 화면의 영어 이름은 한 낱말이 칸보다 길어 두 칸으로 */
+@media (max-width: 359px) { html[lang="en"] .sd-ph:has(small) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sd-why { flex: none; display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0; padding: 10px 12px; border: 1.5px solid var(--ink); border-radius: var(--r-btn); background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sd-why:hover { background: var(--sunk); }
+.sd-why img { flex: none; width: 84px; height: 63px; object-fit: cover; border-radius: 6px; }
+.sd-why span { flex: 1 1 auto; min-width: 0; }
+.sd-why b { display: block; font-size: 16px; line-height: 22px; word-break: keep-all; }
+.sd-why small { display: block; font-size: 14px; line-height: 20px; color: var(--ink-2); word-break: keep-all; }
+.sd-why svg { flex: none; width: 20px; height: 20px; }
+.sd-y5 { list-style: none; margin: 0; padding: 0; }
+.sd-y5 li { display: grid; grid-template-columns: 58px minmax(0, 1fr); column-gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.55; }
+.sd-y5 b { color: var(--m3); }
+#app .sd-y5 p { margin: 0; }
+.sd-y5 figure { grid-column: 1 / -1; margin: 8px 0 0; }
+.sd-y5 figure button { display: block; width: 100%; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--line); cursor: zoom-in; }
+.sd-y5 img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.sd-y5 figcaption { margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+@media (max-width: 1023px) {
+  .sd-w5 .x-right > * { display: none !important; }
+  .sd-w5 .x-body { display: block; }
+  .sd.sd-w5 .x-band { height: 100%; border: 0; padding-right: max(var(--gutter), env(safe-area-inset-right, 0px)); }
+}
 #app .sd .sd-pm { display: block; align-self: flex-start; padding: 0; min-height: 44px; }
 .sd-v { box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #12171a; color: #fff; overscroll-behavior: contain; }
 .sd-v[open] { display: flex; flex-direction: column; }

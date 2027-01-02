@@ -2,6 +2,7 @@
 // 틀은 둘러보기(ui/explore.ts · app.css .xpl)와 같다: 머리(← 뒤로 · 제목 · 지역 고르기) → 지도 | 목록 · 설명.
 // 세계유산의 보기 넷: 전국(시·도마다 몇 곳 · 등재된 차례 목록) → 유산 한 건(전국 지도에 점 · 소개 · 있는 곳 목록) / 지역(시·군·구를 칠함 · 유산 목록) → 시·군·구 하나(그곳 유산의 설명).
 // 옛 이름 · 접경지역: 전국(시·도마다 몇 곳 · 지역별 목록) → 지역 → 시·군·구 하나. 지도에는 옛 이름을 적고(목록에서 지금 이름과 견준다), 접경지역은 맞닿은 곳과 가까워서 지정한 곳을 나눠 칠한다.
+// 접경지역의 전국 목록 맨 위에는 '왜 생겼을까요?'(연도별 까닭과 사진)가 있다. 좁은 화면에서는 그동안 지도를 접는다.
 // 기후 그래프: 전국 지도의 점 열두 개와 표 → 한 곳의 그래프와 설명. 지역 지도는 없다.
 // '이름 가리기'는 지도와 목록의 곳 이름을 가린다. 목록 줄을 누르면 그 줄의 이름만 보인다. 기록(숙달·복습)은 바꾸지 않는다
 import type { Tap } from '../core/judge.ts';
@@ -18,7 +19,7 @@ import { L, ctxNamer } from '../text/ui.ts';
 import type { Ctx } from './ctx.ts';
 import { ICON, esc } from './dom.ts';
 import { STAGE_SCALE_MIN, insetPad, loadEast, putEast, shapesOf, wholeView } from './maps.ts';
-import { loadPhotos, openViewer, photoKey, photosHtml, type PhotoFile } from './photos.ts';
+import { capOf, fileOf, loadPhotos, openViewer, photoKey, photosHtml, type PhotoFile } from './photos.ts';
 
 const en = L.lang === 'en';
 const storyOf = (o: StudyItem) => (en ? o.storyEn : o.storyKo);
@@ -37,7 +38,7 @@ export function mountStudy(root: HTMLElement, ctx: Ctx, data: StudyData, region:
   const itemsOfSite = (site: number) => ITEMS.filter((o) => o.site === site);
   const inside = new Map(reg.regions.map((r) => [r.key, climate ? [] : itemsIn(reg, data, r.key)]));
   const regions = reg.regions.filter((r) => inside.get(r.key)!.length).map((r) => r.key);
-  const st = { region: reg.region(region) ? region : 'korea', site: null as number | null, sel: null as string | null, from: null as number | null, hide: false, shown: new Set<number>() };
+  const st = { region: reg.region(region) ? region : 'korea', site: null as number | null, sel: null as string | null, from: null as number | null, why: false, hide: false, shown: new Set<number>() };
   let map: SvgMap | null = null;
   let shapes: Shapes | null = null;
   let home: Box | null = null;
@@ -90,10 +91,20 @@ export function mountStudy(root: HTMLElement, ctx: Ctx, data: StudyData, region:
     }).join('')}</ul>`;
   }
 
+  /** 까닭으로 가는 줄. 사진 목록을 못 받았으면 글만 */
+  const whyBtn = () => !data.why ? '' : `<button class="sd-why" type="button" data-sd="why">${photos.why ? `<img src="${fileOf(ctx.base, photos.why, 2, true)}" width="84" height="63" alt="" decoding="async">` : ''}<span><b>${esc(t.whyTitle)}</b><small>${esc(t.whySub)}</small></span>${ICON.next}</button>`;
+  function whyHtml(): string {
+    const set = photos.why;
+    return `${back('all', t.toAll)}${head(t.whyTitle, '')}<ol class="sd-y5">${data.why!.map((w) => {
+      const p = w.photo === undefined ? undefined : set?.photos[w.photo];
+      return `<li><b class="num">${esc(t.year(w.year))}</b><p>${esc(en ? w.en : w.ko)}</p>${p ? `<figure><button type="button" data-sd="photo" data-arg="-1" data-n="${w.photo}" aria-label="${esc(t.photoOpen(capOf(p), w.photo! + 1))}"><img src="${fileOf(ctx.base, set!, w.photo!, false)}" alt="" decoding="async"></button><figcaption>${esc(capOf(p))}</figcaption></figure>` : ''}</li>`;
+    }).join('')}</ol>`;
+  }
+
   /** 전국(옛 이름 · 접경지역): 지역별 목록 */
   function groupsHtml(): string {
     const n = (v: number) => ITEMS.filter((o) => o.tone === v).length;
-    return `${head(tk.all(ITEMS.length), tk.order, hideBtn())}${border ? `<p class="sd-p">${esc(t.borderNote(n(3), n(1)))}</p>` : ''}
+    return `${head(tk.all(ITEMS.length), tk.order, hideBtn())}${border ? `<p class="sd-p">${esc(t.borderNote(n(3), n(1)))}</p>${whyBtn()}` : ''}
       ${regions.map((k) => `<div><h3 class="sd-g">${esc(L.region(reg.region(k)!))}</h3>${rows(inside.get(k)!)}</div>`).join('')}${quizBtn()}`;
   }
 
@@ -140,7 +151,7 @@ export function mountStudy(root: HTMLElement, ctx: Ctx, data: StudyData, region:
     // 옛 이름 · 접경지역은 한 곳에 하나다
     if (!SITES.length) {
       const o = ITEMS.find((x) => x.ids.includes(id))!, name = L.name(sggOf(id));
-      return `${back('region', t.toList(L.region(reg.region(st.region)!)))}${old ? head(nameOf(o), L.named.old.tell('', name).trim()) : head(name, '')}${border ? `<p class="sd-tone">${tone(o)}</p>` : ''}<p class="sd-p">${esc(storyOf(o))}</p>`;
+      return `${back('region', t.toList(L.region(reg.region(st.region)!)))}${old ? head(nameOf(o), L.named.old.tell('', name).trim()) : head(name, '')}${border ? `<p class="sd-tone">${tone(o)}</p>` : ''}<p class="sd-p">${esc(storyOf(o))}</p>${pics(o)}`;
     }
     const order = new Map(SITES.map((s, i) => [s.site, i]));
     const list = ITEMS.filter((o) => o.ids.includes(id)).sort((a, b) => order.get(a.site)! - order.get(b.site)!);
@@ -156,7 +167,8 @@ export function mountStudy(root: HTMLElement, ctx: Ctx, data: StudyData, region:
   function paint() {
     ui.pick.value = climate && st.site !== null ? `s${st.site}` : st.region;
     const site = st.site === null ? null : SITES.find((s) => s.site === st.site)!;
-    ui.band.innerHTML = site ? (climate ? graphHtml(site) : siteHtml(site)) : korea() ? (climate ? climateHtml() : SITES.length ? sitesHtml() : groupsHtml()) : st.sel ? placeHtml(st.sel) : regionHtml();
+    root.firstElementChild!.classList.toggle('sd-w5', st.why);
+    ui.band.innerHTML = st.why ? whyHtml() : site ? (climate ? graphHtml(site) : siteHtml(site)) : korea() ? (climate ? climateHtml() : SITES.length ? sitesHtml() : groupsHtml()) : st.sel ? placeHtml(st.sel) : regionHtml();
     if (climate) drawGraph();
     const title = site ? nameOf(site) : climate ? tk.all(SITES.length) : tk.inRegion(L.region(reg.region(st.region)!));
     ui.cap.textContent = title;
@@ -233,12 +245,13 @@ export function mountStudy(root: HTMLElement, ctx: Ctx, data: StudyData, region:
   }
 
   /** 보기를 바꾼다. 지역이 그대로면 지도는 두고 칠·이름·글만 */
-  function go(next: { region?: string; site?: number | null; sel?: string | null; from?: number | null }) {
+  function go(next: { region?: string; site?: number | null; sel?: string | null; from?: number | null; why?: boolean }) {
     const from = st.region;
     st.region = next.region ?? st.region;
     st.site = next.site ?? null;
     st.sel = next.sel ?? null;
     st.from = next.from ?? null;
+    st.why = next.why ?? false;
     st.shown.clear();
     history.replaceState(history.state, '', location.pathname + location.search + toHash({ name: 'studyMap', kind, region: st.region }));
     if (from !== st.region) void load(); else paint();
@@ -278,7 +291,7 @@ export function mountStudy(root: HTMLElement, ctx: Ctx, data: StudyData, region:
         paint();
         ui.band.scrollTop = y;
         cell(n)?.focus({ preventScroll: true });
-      } else if (!viewer) viewer = openViewer(root, ctx.base, photos[photoKey(ITEMS[arg])], nameOf(ITEMS[arg]), at, (n) => { viewer = null; (cell(n) ?? cell(at))?.focus(); });
+      } else if (!viewer) viewer = openViewer(root, ctx.base, arg < 0 ? { ...photos.why, photos: photos.why.photos.slice(0, 2) } : photos[photoKey(ITEMS[arg])], arg < 0 ? t.whyTitle : nameOf(ITEMS[arg]), at, (n) => { viewer = null; (cell(n) ?? cell(at))?.focus(); });
       return;
     }
     if (a === 'hide' || a === 'show') {
@@ -289,13 +302,15 @@ export function mountStudy(root: HTMLElement, ctx: Ctx, data: StudyData, region:
       ui.band.querySelector<HTMLElement>(a === 'hide' ? '[data-sd="hide"]' : `[data-sd="item"][data-arg="${arg}"]`)?.focus({ preventScroll: true });
       return;
     }
-    if (a === 'site') go({ region: 'korea', site: arg });
+    const fromWhy = st.why;
+    if (a === 'why') go({ region: 'korea', why: true });
+    else if (a === 'site') go({ region: 'korea', site: arg });
     else if (a === 'all' || a === 'korea') go({ region: 'korea' });
     else if (a === 'region') go({});
     else if (a === 'from') go({ region: 'korea', site: st.from });
     // 유산을 누르면 그 지역 지도에서 그 시·군·구를 보인다(지역 지도에서 눌렀으면 그 지역 안의 곳)
     else if (a === 'item') { const o = ITEMS[arg], id = o.ids.find((x) => regionOf(reg, x) === st.region) ?? o.ids[0]; last = arg; go({ region: regionOf(reg, id), sel: id, from: st.site }); }
-    const row = a === 'region' || a === 'from' ? ui.band.querySelector<HTMLElement>(`[data-sd="item"][data-arg="${last}"]`) : null;
+    const row = fromWhy && a === 'all' ? ui.band.querySelector<HTMLElement>('.sd-why') : a === 'region' || a === 'from' ? ui.band.querySelector<HTMLElement>(`[data-sd="item"][data-arg="${last}"]`) : null;
     if (row) { row.scrollIntoView({ block: 'center' }); row.focus({ preventScroll: true }); return; }
     ui.band.querySelector<HTMLElement>('.sd-back')?.focus({ preventScroll: true });
     // 한 시·군·구에 유산이 여럿이면 누른 유산이 바로 보이게(첫 유산이면 맨 위 그대로)
@@ -319,7 +334,7 @@ export function mountStudy(root: HTMLElement, ctx: Ctx, data: StudyData, region:
   ro?.observe(ui.host);
 
   void load();
-  if (kind === 'heritage') loadPhotos(ctx.base).then((f) => { if (!alive) return; photos = f; const y = ui.band.scrollTop; if (st.sel || st.site !== null) { paint(); ui.band.scrollTop = y; } }, () => {});
+  if (kind === 'heritage' || border) loadPhotos(ctx.base, border ? 'border' : 'heritage').then((f) => { if (!alive) return; photos = f; const y = ui.band.scrollTop; if (border || st.sel || st.site !== null) { paint(); ui.band.scrollTop = y; } }, () => {});
   return {
     /** 뒤로 단추: 사진을 크게 보던 중이면 사진만 닫는다 */
     pop() { if (!viewer) return false; viewer.close(); return true; },

@@ -1,32 +1,35 @@
-// 세계유산 사진(2027-01-02): 공부 화면(ui/study.ts)의 유산 설명 아래 작은 사진과 크게 보기.
-// 사진은 public/photos/heritage/{번호}/ 에 있고(큰 것 {n}.webp · 작은 것 {n}s.webp), 목록(public/data/heritage-photos.json)은 공부 화면을 열 때 받는다.
-// 모두 공공누리 제1유형(출처 표시, 상업적 이용·변형 가능) 또는 제0유형(자유 이용) 사진이다. 크게 본 사진 밑에 기관과 찍은 이를 적는다
+// 공부 화면(ui/study.ts)의 사진(세계유산 · 접경지역, 2027-01-02): 설명 아래 작은 사진과 크게 보기.
+// 사진은 public/photos/heritage/{번호}/ · public/photos/border/{시·군·구 번호}/ 에 있고(큰 것 {n}.webp · 작은 것 {n}s.webp), 목록(public/data/{heritage · border}-photos.json)은 공부 화면을 열 때 받는다.
+// 모두 공공누리 제1유형(출처 표시, 상업적 이용·변형 가능) 또는 제0유형(자유 이용) 사진이다. 정전협정 사진(n) 하나는 미국 국립문서기록관리청의 저작권 없는 사진이다. 크게 본 사진 밑에 기관과 찍은 이를 적는다
 import { loadJSON } from '../data.ts';
 import type { StudyItem } from '../study-data.ts';
 import { L } from '../text/ui.ts';
 import { ICON, esc } from './dom.ts';
 
-/** [제목(한국어), 기관(k 한국관광공사 · h 국가유산청), 찍은 이, 찍은 이(영문), 공공누리 유형] */
-export type Photo = [title: string, org: 'k' | 'h', by: string, byEn: string, type: 0 | 1];
+/** [제목(한국어), 기관(k 한국관광공사 · h 국가유산청 · n 미국 국립문서기록관리청), 찍은 이, 찍은 이(영문), 공공누리 유형, 제목(영문)]. 영문 제목이 있으면(접경지역) 작은 사진 밑에도 제목을 적는다 */
+export type Photo = [title: string, org: 'k' | 'h' | 'n', by: string, byEn: string, type: 0 | 1, titleEn?: string];
 export interface PhotoSet { dir: string; photos: Photo[] }
 export type PhotoFile = Record<string, PhotoSet>;
 
 export const PHOTO_MAX = 30;
 /** 접어 둔 때 보이는 장수(세 칸 두 줄) */
 const FIRST = 6;
-const ORG = { k: 'https://conlab.visitkorea.or.kr/', h: 'https://www.heritage.go.kr/' } as const;
+const ORG = { k: 'https://conlab.visitkorea.or.kr/', h: 'https://www.heritage.go.kr/', n: 'https://catalog.archives.gov/id/520995' } as const;
 const KOGL = 'https://www.kogl.or.kr/info/license.do';
 
 /** 이름이 같은 유산(장릉 셋)은 앞말로 가른다 */
 export const photoKey = (o: StudyItem) => (o.preKo ? `${o.ko} ${o.preKo}` : o.ko);
-export const loadPhotos = (base: string) => loadJSON<PhotoFile>(`${base.replace(/\/$/, '')}/data/heritage-photos.json`);
-const fileOf = (base: string, set: PhotoSet, n: number, small: boolean) => `${base.replace(/\/$/, '')}/photos/heritage/${set.dir}/${n + 1}${small ? 's' : ''}.webp`;
+export const loadPhotos = (base: string, kind: 'heritage' | 'border') => loadJSON<PhotoFile>(`${base.replace(/\/$/, '')}/data/${kind}-photos.json`);
+/** 세계유산의 dir 은 번호만, 접경지역은 'border/번호' */
+export const fileOf = (base: string, set: PhotoSet, n: number, small: boolean) => `${base.replace(/\/$/, '')}/photos/${set.dir.includes('/') ? '' : 'heritage/'}${set.dir}/${n + 1}${small ? 's' : ''}.webp`;
+/** 작은 사진 밑의 제목(접경지역만) */
+export const capOf = (p: Photo): string => (p[5] ? (L.lang === 'en' ? p[5] : p[0]) : '');
 
 /** 작은 사진 칸. 처음에는 여섯 장, '사진 더보기'를 누르면 전부 */
 export function photosHtml(base: string, set: PhotoSet | undefined, item: number, name: string, open: boolean): string {
   if (!set) return '';
   const t = L.study, n = set.photos.length, list = open ? set.photos : set.photos.slice(0, FIRST);
-  return `<ul class="sd-ph">${list.map((_, i) => `<li><button type="button" data-sd="photo" data-arg="${item}" data-n="${i}" aria-label="${esc(t.photoOpen(name, i + 1))}"><img src="${fileOf(base, set, i, true)}" width="240" height="180" alt="" loading="lazy" decoding="async"></button></li>`).join('')}</ul>${
+  return `<ul class="sd-ph">${list.map((p, i) => `<li><button type="button" data-sd="photo" data-arg="${item}" data-n="${i}" aria-label="${esc(t.photoOpen(capOf(p) || name, i + 1))}"><img src="${fileOf(base, set, i, true)}" width="240" height="180" alt="" loading="lazy" decoding="async"></button>${capOf(p) ? `<small>${esc(capOf(p))}</small>` : ''}</li>`).join('')}</ul>${
     n > FIRST && !open ? `<button class="btn-text sd-pm" type="button" data-sd="photos" data-arg="${item}">${esc(t.photoMore)}</button>` : ''}`;
 }
 
@@ -43,12 +46,12 @@ export function openViewer(host: HTMLElement, base: string, set: PhotoSet, name:
   let closed = false;
 
   function paint() {
-    const [title, org, by, byEn, type] = set.photos[at], who = en ? byEn : by;
+    const [title, org, by, byEn, type, titleEn] = set.photos[at], who = en ? byEn : by, head = en ? titleEn ?? '' : title;
     fail.hidden = true;
     img.src = fileOf(base, set, at, false);
     img.alt = t.photoAlt(name, at + 1);
     no.textContent = `${at + 1} / ${n}`;
-    cap.innerHTML = `${en || title === name ? '' : `<p class="sv-h">${esc(title)}</p>`}<p>${esc(t.photoBy)} <a href="${ORG[org]}" target="_blank" rel="noopener">${esc(t.photoOrg[org])}</a>${who ? ` · ${esc(who)}` : ''} · <a href="${KOGL}" target="_blank" rel="noopener">${esc(t.photoType(type))}</a></p>`;
+    cap.innerHTML = `${!head || head === name ? '' : `<p class="sv-h">${esc(head)}</p>`}<p>${esc(t.photoBy)} <a href="${ORG[org]}" target="_blank" rel="noopener">${esc(t.photoOrg[org])}</a>${who ? ` · ${esc(who)}` : ''}${org === 'n' ? ` · ${esc(t.photoFree)}` : ` · <a href="${KOGL}" target="_blank" rel="noopener">${esc(t.photoType(type))}</a>`}</p>`;
     // 다음 사진을 미리 받아 둔다
     if (n > 1) new Image().src = fileOf(base, set, (at + 1) % n, false);
   }
